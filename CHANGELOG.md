@@ -19,6 +19,8 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ### Changed
 
+- Dependabot npm `cooldown` is 14 days (was 3): version updates are proposed only for versions published at least two weeks ago; security updates are not delayed (PEND-FIX; Guindaste).
+
 - Dependabot ignore rules: `@types/node` from 25 up (was 26 up) and the `node` Docker image from 25 up, because the runtime is Node 24 (D-10); `typescript` from 7 up stays ignored.
 
 ## [1.0.1] - 2026-11-17
