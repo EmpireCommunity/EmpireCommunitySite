@@ -9,6 +9,14 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+### Security
+
+- Dev dependency audit (B-P209a; Guindaste): `pnpm-workspace.yaml` pins `minimatch` to 11.0.9 (published 2026-11-16) through an override, because `eslint` and `@typescript-eslint/typescript-estree` still resolve the vulnerable 10.x (two moderate advisories, development scope only). The critical `cross-spawn` advisory (command injection when spawning batch files on Windows; fixed in 7.1.0, published 2026-11-28) is not applied yet: the fixed version is under the 2-week rule, and nothing here runs on Windows. It lands on or after 2026-12-12.
+
+### Changed
+
+- Dependabot ignore rules: `@types/node` from 25 up (was 26 up) and the `node` Docker image from 25 up, because the runtime is Node 24 (D-10); `typescript` from 7 up stays ignored.
+
 ## [1.0.1] - 2026-11-17
 
 First public release: the site opens with the member-count relay and the donations service (the v1.0.0 tag failed its release guards and published nothing; 1.0.1 is the first published version).
