@@ -12,6 +12,13 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 ### Fixed
 
 - Test and check fixes from the Forja audit (PEND-FIX, Medium; scripts and tests only, the built site is unchanged). B-T23-HSTS: `scripts/http-test.ts` now requires a positive HSTS `max-age` at the public URL (`max-age=0` switches HSTS off), through `hstsProblem` in `scripts/lib/security-headers.ts`, the one rule the integrity monitor (`publicHeaders`) also uses. B-T23-MS: `liveMembers` compares the exact instant against the five-minute future margin, so a fraction past the millisecond (`.0001Z`) no longer passes. B-HTML: `mainContent` (the legal pages' WhatsApp scan) and the D-41 scan of HTML files in `check-dist` also read the parse5 tree (both readings of the page), next to the raw text: a `</main>` in a comment or an attribute no longer cuts the page short, and a reference such as `chat&#x000002e;whatsapp.com` is decoded by the standard. The tree drops tokens the old text scan refused (a duplicate attribute, an end tag's attributes, a stray end tag, a doctype's identifiers, tags ignored inside `select` or `frameset`), so both scans keep the raw text: `whatsappInviteLink` scans the raw text and the tree, `mainContent` returns the serialized `main` and the raw source between its tags (Crivo on PR 58); a table of those dropped-token cases is tested. The parse5 helpers moved from `donations-checks.ts` to `scripts/lib/html-tree.ts`. The gate and chooser page checks still slice the raw `<main>` by position. B-P209b: `charsetFirst` documents that the meta and the `Content-Type` charset are each required on their own; a test runs `http-test.ts` against a throwaway server (no charset, HSTS absent, `max-age=0`, and a good answer), and `htmlCharsetProblem` gains rows for status 299 and 300 and for a `text/html` that is not the start of the type.
+### Security
+
+- Dev dependency audit (B-P209a; Guindaste): `pnpm-workspace.yaml` pins `minimatch` to 11.0.9 (published 2026-11-16) through an override, because `eslint` and `@typescript-eslint/typescript-estree` still resolve the vulnerable 10.x (two moderate advisories, development scope only). The critical `cross-spawn` advisory (command injection when spawning batch files on Windows; fixed in 7.1.0, published 2026-11-28) is not applied yet: the fixed version is under the 2-week rule, and nothing here runs on Windows. It lands on or after 2026-12-12.
+
+### Changed
+
+- Dependabot ignore rules: `@types/node` from 25 up (was 26 up) and the `node` Docker image from 25 up, because the runtime is Node 24 (D-10); `typescript` from 7 up stays ignored.
 
 ## [1.0.1] - 2026-11-17
 
