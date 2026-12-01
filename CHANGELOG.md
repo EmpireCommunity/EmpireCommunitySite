@@ -9,6 +9,10 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+### Fixed
+
+- Site data contract (B-LEG3; Alicerce; docs only): align the Logs sentence in `docs/contracts/site-data.md` (section 11) with Privacy 1.1 (`D-93`) and 2.0 (`D-108`), noting that only version 1.0 was written under `D-20` alone.
+
 ## [1.0.1] - 2026-11-17
 
 First public release: the site opens with the member-count relay and the donations service (the v1.0.0 tag failed its release guards and published nothing; 1.0.1 is the first published version).

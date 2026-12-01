@@ -501,8 +501,9 @@ effectiveDate: <launch day>     # YYYY-MM-DD, identical in both locales; absent 
   section 7.5). **The Privacy text, version 2.0, MUST say this, with the figure ("up to 90 days") and the provider's
   image, and MUST NOT say that no access log is kept.** It also says that a removal request does not reach these
   lines, which expire by age. The earlier rule that no text or contract may state a retention period for access logs
-  is withdrawn. Version 1 was written under D-20 alone; version 2.0 replaces its sentences about access logs (the
-  P2-09 copy writes it, the owner approves). D-20 was decided by the owner, and a legal review of the log-keeping obligations that may apply to the site (Marco Civil da Internet) is to be done before
+  is withdrawn. Version 1.0 was written under D-20 alone; version 1.1 (D-93) already declared the host proxy access
+  log, and version 2.0 (D-108, approved by the owner) carries the launch wording covering the donation routes above.
+  D-20 was decided by the owner, and a legal review of the log-keeping obligations that may apply to the site (Marco Civil da Internet) is to be done before
   donations open (D-28; depends on the owner).
 - Cloudflare, as processor of the connection, keeps its own records outside this site's control; the Privacy text
   names it and says so plainly without describing its internals (D-91). The proxy on the host is not such a third
