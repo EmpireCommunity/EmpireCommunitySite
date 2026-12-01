@@ -10,22 +10,11 @@
 // referrer meta or a form-tied button inside a `noscript`; tests/donations-checks.test.ts pins both.) Any parse error the standard names is a finding too:
 // Astro writes clean HTML, and markup that needs error recovery to mean anything is markup to refuse. Attribute values are the
 // decoded ones the browser sees: `&#47;` is a slash here as it is there.
-import { parse } from 'parse5';
-import type { DefaultTreeAdapterMap } from 'parse5';
 import { CHECKOUT_PATH } from '../../src/lib/donation-amount.ts';
 import { err } from './dist-checks.ts';
 import type { Finding } from './dist-checks.ts';
-
-type Node = DefaultTreeAdapterMap['node'];
-type Element = DefaultTreeAdapterMap['element'];
-
-interface Item {
-  element: Element;
-  /** Lower-case tag name. */
-  name: string;
-  /** Attribute names lower-cased, values decoded; the first of a duplicate wins, as in a browser. */
-  attrs: Map<string, string>;
-}
+import { attrsOf, elementsOf, isElement, parsedReadings, textOf } from './html-tree.ts';
+import type { Element, Item } from './html-tree.ts';
 
 interface Reading {
   /** Every element of the tree in document order. */
@@ -33,49 +22,12 @@ interface Reading {
   parseErrors: string[];
 }
 
-const isElement = (node: Node): node is Element => 'tagName' in node;
-
-function attrsOf(element: Element): Map<string, string> {
-  const attrs = new Map<string, string>();
-  for (const attribute of element.attrs) {
-    const name = attribute.name.toLowerCase();
-    if (!attrs.has(name)) attrs.set(name, attribute.value);
-  }
-  return attrs;
-}
-
-const childrenOf = (node: Node): Node[] => ('childNodes' in node ? node.childNodes : []);
-const contentOf = (node: Node): Node | undefined => (node as { content?: Node }).content;
-
-/** Every element of a tree in document order, the content of `template` elements included. */
-function elementsOf(root: Node): Item[] {
-  const items: Item[] = [];
-  const visit = (node: Node): void => {
-    if (isElement(node)) items.push({ element: node, name: node.tagName.toLowerCase(), attrs: attrsOf(node) });
-    const content = contentOf(node);
-    if (content !== undefined) visit(content);
-    for (const child of childrenOf(node)) visit(child);
-  };
-  visit(root);
-  return items;
-}
-
 /** The elements inside one element, itself excluded. */
 const insideOf = (element: Element): Set<Element> => new Set(elementsOf(element).map((item) => item.element).filter((other) => other !== element));
 
-function textOf(node: Node): string {
-  if (node.nodeName === '#text') return (node as { value: string }).value;
-  const content = contentOf(node);
-  return [...(content === undefined ? [] : [content]), ...childrenOf(node)].map(textOf).join('');
-}
-
 /** The two readings of a page: scripting on and off (what a `noscript` element means differs between them). */
 function readings(html: string): Reading[] {
-  return [true, false].map((scriptingEnabled) => {
-    const parseErrors: string[] = [];
-    const document = parse(html, { scriptingEnabled, onParseError: (error) => parseErrors.push(error.code) });
-    return { items: elementsOf(document), parseErrors };
-  });
+  return parsedReadings(html).map(({ document, parseErrors }) => ({ items: elementsOf(document), parseErrors }));
 }
 
 /** The one address the donation form may post to (donations contract section 2): the service, on the same origin. */
@@ -257,6 +209,9 @@ export function noReferrerMeta(html: string, file: string): Finding[] {
  * The page declares its encoding first: `<meta charset="utf-8">` is the first element of `head`, so a browser that is not told the
  * encoding by the server still reads the page as UTF-8 (the server also sends it, nginx `charset`). Without either, a browser may
  * guess another encoding and read markup differently from the way these checks do. Both readings.
+ *
+ * Symmetric on purpose: the meta and the `Content-Type` charset header (`htmlCharsetProblem`, scripts/http-test.ts) are each required
+ * on their own, and a finding in either reading counts. Neither is relaxed because the other is present.
  */
 export function charsetFirst(html: string, file: string): Finding[] {
   const wrong = readings(html).some(({ items }) => {

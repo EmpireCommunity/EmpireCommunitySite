@@ -5,7 +5,7 @@ import { INTEGRITY_PENDING } from './lib/integrity-pending.ts';
 // HTTP header test (docs/contracts/routing-locale.md section 6). Runs against the built image in CI and against the
 // public URL after a deploy.
 // Usage: BASE_URL=http://127.0.0.1:18080 node scripts/http-test.ts      (add PUBLIC=1 for the proxy-layer headers)
-import { DEFAULT_CSP, SUPPORT_CSP, PERMISSIONS_POLICY, htmlCharsetProblem } from './lib/security-headers.ts';
+import { DEFAULT_CSP, SUPPORT_CSP, PERMISSIONS_POLICY, hstsProblem, htmlCharsetProblem } from './lib/security-headers.ts';
 import { PENDING } from './lib/pending.ts';
 import { isIntendedEdgeBlock } from './lib/edge-block.ts';
 import { membersAnswerSide, workerMembersProblems } from './lib/members-headers.ts';
@@ -45,9 +45,12 @@ async function checkPath(expected: Expectation, init: RequestInit = {}, probed?:
   if (server !== null && /\d/.test(server)) fail(where, `Server header exposes a version: ${server}`);
   if (response.headers.get('set-cookie') !== null) fail(where, 'Set-Cookie present');
   if (publicUrl) {
-    for (const header of ['x-content-type-options', 'referrer-policy', 'strict-transport-security']) {
+    for (const header of ['x-content-type-options', 'referrer-policy']) {
       if (response.headers.get(header) === null) fail(where, `${header} missing at the public URL`);
     }
+    // B-T23-HSTS: present is not enough, `max-age=0` switches HSTS off; the integrity monitor holds the same rule.
+    const hsts = hstsProblem(response.headers.get('strict-transport-security'));
+    if (hsts !== undefined) fail(where, `${hsts} at the public URL`);
   }
   return response;
 }
