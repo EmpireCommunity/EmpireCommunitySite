@@ -1,4 +1,5 @@
 import { HTML_LANG, LOCALES, routePath, type Locale } from '../../src/lib/routes.ts';
+import { elementsOf, innerHtml, parsedReadings, publishedText } from './html-tree.ts';
 
 // Pure checks over the built site (docs/contracts/site-data.md section 12, routing-locale sections 4 and 6).
 // Each function takes text and returns findings; scripts/check-dist.ts reads the files and prints them.
@@ -37,10 +38,21 @@ export function inlineExecutable(html: string, file: string): Finding[] {
 /**
  * The `<main>` of a page, or the whole text when there is none. The legal pages are scanned for WhatsApp on their own
  * text only: the pt-BR footer is shared chrome that lists the channel (information-architecture section 4).
+ *
+ * Read from the parsed tree (B-HTML), so a `<main>` or `</main>` inside a comment, an attribute or a script is not a boundary:
+ * the content is the serialized inside of every `main` element, in both readings of the page (scripting on and off).
  */
 export function mainContent(html: string): string {
-  return /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(html)?.[1] ?? html;
+  const contents = parsedReadings(html).flatMap(({ document }) => elementsOf(document).filter((item) => item.name === 'main').map((item) => innerHtml(item.element)));
+  return contents.length > 0 ? contents.join('\n') : html;
 }
+
+/**
+ * The raw markup between the first `<main>` and the next `</main>` of the already-cleaned `visibleHtml` of a gate or chooser page.
+ * Those checks read the markup by position (`indexOf`, the regexes of `classGroups` and `anchors`), which a serialized tree would
+ * change, so they keep this slice; `mainContent` is the parser's reading, for scanning text.
+ */
+const rawMain = (html: string): string => /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(html)?.[1] ?? html;
 
 const WHATSAPP = /whats\s?app|\bwa\.me\b|api\.whatsapp\.com/i;
 
@@ -65,7 +77,10 @@ function decodeReferences(text: string): string {
  * resolves to the same host (`chat&#46;whatsapp.com`).
  */
 export function whatsappInviteLink(text: string, file: string, isInvitePage: boolean): Finding[] {
-  return !isInvitePage && /chat\.whatsapp\.com/i.test(decodeReferences(text)) ? [err(file, 'the WhatsApp community link may appear only on the pt-BR gate page (D-41, D-78)')] : [];
+  // An HTML page is read as a browser reads it (B-HTML): references decoded by the standard, comments and attribute names included.
+  // Every other file (CSS, JSON, XML, JS, SVG, txt) is plain text, read after the references this file knows.
+  const seen = file.endsWith('.html') ? publishedText(text) : decodeReferences(text);
+  return !isInvitePage && /chat\.whatsapp\.com/i.test(seen) ? [err(file, 'the WhatsApp community link may appear only on the pt-BR gate page (D-41, D-78)')] : [];
 }
 
 const PERSON_BLOCK = /<article\b[^>]*\bdata-person-id=[^>]*>[\s\S]*?<\/article>/gi;
@@ -172,7 +187,7 @@ export function discordPage(source: string, file: string, expected: DiscordPageE
   const html = visibleHtml(source);
   const findings = [...gateSafety(html, file), ...htmlLang(html, file, HTML_LANG[expected.locale])];
   const fail = (message: string) => findings.push(err(file, message));
-  const main = mainContent(html);
+  const main = rawMain(html);
   const groups = classGroups(main, 'gate');
   const group = groups[0] ?? '';
   if (groups.length !== 1) fail('expected exactly one gate group in main');
@@ -214,7 +229,7 @@ export function discordChooser(source: string, file: string, rulesText: readonly
   const html = visibleHtml(source);
   const findings = [...gateSafety(html, file), ...htmlLang(html, file, 'en-US'), ...whatsappAbsent(source, file)];
   const fail = (message: string) => findings.push(err(file, message));
-  const links = anchors(mainContent(html));
+  const links = anchors(rawMain(html));
   if (links.length !== 2) fail('chooser main needs exactly two language links');
   for (const [index, locale] of LOCALES.entries()) {
     const link = links[index];
@@ -224,7 +239,7 @@ export function discordChooser(source: string, file: string, rulesText: readonly
   if (/<link\b[^>]*\brel=["'](?:canonical|alternate)["']/i.test(html)) fail('chooser has no canonical or hreflang alternates');
   if (/<input\b/i.test(html) || classGroups(html, 'gate').length > 0) fail('chooser must not contain a gate');
   if ((decodeReferences(source).match(DISCORD_URL) ?? []).length > 0) fail('chooser must not contain a Discord URL');
-  const text = plainText(mainContent(html));
+  const text = plainText(rawMain(html));
   if (rulesText.some((rule) => rule.trim() !== '' && text.includes(plainText(rule)))) fail('chooser must not contain community rules');
   return findings;
 }

@@ -163,6 +163,9 @@ test('public header invariants detect missing headers, CSP changes, cookies and 
 test('member timestamps cannot be in the future beyond the five-minute clock-skew margin (regression)', () => {
   for (const [updatedAt, valid] of [
     ['2026-11-12T00:05:00Z', true], ['2026-11-12T00:05:00.001Z', false], ['2099-01-01T00:00:00Z', false],
+    // B-T23-MS: Date.parse drops what is past the millisecond, so a sub-millisecond excess used to pass the margin.
+    ['2026-11-12T00:05:00.0000Z', true], ['2026-11-12T00:05:00.0001Z', false], ['2026-11-12T00:05:00.000999Z', false], ['2026-11-12T00:04:59.9999Z', true],
+    ['2026-11-12T01:05:00.0001+01:00', false], ['2026-11-12T01:05:00.0000+01:00', true],
   ] as const) {
     const text = JSON.stringify({ schema: 1, discord: { members: 888, source: 'discord-invite', updatedAt } });
     assert.equal(liveMembers(text, now).length === 0, valid, updatedAt);

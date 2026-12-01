@@ -9,6 +9,10 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+### Fixed
+
+- Test and check fixes from the Forja audit (PEND-FIX, Medium; scripts and tests only, the built site is unchanged). B-T23-HSTS: `scripts/http-test.ts` now requires a positive HSTS `max-age` at the public URL (`max-age=0` switches HSTS off), through `hstsProblem` in `scripts/lib/security-headers.ts`, the one rule the integrity monitor (`publicHeaders`) also uses. B-T23-MS: `liveMembers` compares the exact instant against the five-minute future margin, so a fraction past the millisecond (`.0001Z`) no longer passes. B-HTML: `mainContent` (the legal pages' WhatsApp scan) and the D-41 scan of HTML files in `check-dist` read the parsed tree (parse5, in both readings of the page) instead of regular expressions, so a `</main>` in a comment or an attribute no longer cuts the page short and a reference such as `chat&#x000002e;whatsapp.com` is decoded as a browser does; the parse5 helpers moved from `donations-checks.ts` to `scripts/lib/html-tree.ts`. The gate and chooser page checks still slice the raw `<main>` by position. B-P209b: `charsetFirst` documents that the meta and the `Content-Type` charset are each required on their own; a test runs `http-test.ts` against a throwaway server (no charset, HSTS absent, `max-age=0`, and a good answer), and `htmlCharsetProblem` gains rows for status 299 and 300 and for a `text/html` that is not the start of the type.
+
 ## [1.0.1] - 2026-11-17
 
 First public release: the site opens with the member-count relay and the donations service (the v1.0.0 tag failed its release guards and published nothing; 1.0.1 is the first published version).

@@ -1,7 +1,7 @@
 import { HTML_LANG, LOCALES, routePath, type Locale } from '../../src/lib/routes.ts';
 // Pure decisions for deploy section 8. Inputs are public, untrusted responses; time is supplied by the caller.
 import ts from 'typescript';
-import { DEFAULT_CSP, SUPPORT_CSP, PERMISSIONS_POLICY } from './security-headers.ts';
+import { DEFAULT_CSP, SUPPORT_CSP, PERMISSIONS_POLICY, hstsProblem } from './security-headers.ts';
 import { membersFromPayload } from '../../src/lib/members.ts';
 import { discordLinks, htmlLang, internalDiscordLinks, paymentGuard } from './dist-checks.ts';
 import { charsetFirst, donationsBlock, donationsBlockElsewhere, noReferrerMeta, notOpenText } from './donations-checks.ts';
@@ -132,7 +132,11 @@ export function liveMembers(text: string, now: number): string[] {
   const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   if (month < 1 || month > 12 || day < 1 || day > days[month - 1]!) return ['Invalid members timestamp'];
   const updatedAt = Date.parse(timestamp);
-  if (updatedAt > now + MEMBER_CLOCK_SKEW_MS) return ['Members timestamp is in the future'];
+  // Date.parse keeps whole milliseconds only: a fraction digit past the third (`.0001Z`) would pass the margin, so the exact
+  // instant is compared (B-T23-MS): at the limit to the millisecond, any further non-zero digit is beyond it.
+  const beyondMillisecond = /\.\d{3}\d*[1-9]\d*(?:Z|[+-]\d{2}:\d{2})$/i.test(timestamp);
+  const limit = now + MEMBER_CLOCK_SKEW_MS;
+  if (updatedAt > limit || (updatedAt === limit && beyondMillisecond)) return ['Members timestamp is in the future'];
   return now - updatedAt > 3 * 24 * 60 * 60 * 1000 ? ['Member count is older than three days'] : [];
 }
 
@@ -147,11 +151,8 @@ export function publicHeaders(response: PublicResponse, support: boolean): strin
     'referrer-policy': 'strict-origin-when-cross-origin',
   };
   for (const [name, value] of Object.entries(expected)) if (response.headers.get(name) !== value) problems.push(`Unexpected ${name}`);
-  // The deploy contract requires HSTS without prescribing a duration; zero disables it (RFC 6797 section 6.1.1).
-  const maxAgeDirectives = (response.headers.get('strict-transport-security') ?? '').split(';')
-    .map((directive) => directive.trim()).filter((directive) => /^max-age(?:\s*=|$)/i.test(directive));
-  const maxAge = maxAgeDirectives.length === 1 ? /^max-age\s*=\s*(?:"(\d+)"|(\d+))$/i.exec(maxAgeDirectives[0]!) : null;
-  if (maxAge === null || !(Number(maxAge[1] ?? maxAge[2]) > 0)) problems.push('HSTS requires a positive max-age');
+  const hsts = hstsProblem(response.headers.get('strict-transport-security'));
+  if (hsts !== undefined) problems.push(hsts);
   if (response.headers.has('set-cookie') || /\d/.test(response.headers.get('server') ?? '')) problems.push('Cookie or versioned Server header');
   return problems;
 }

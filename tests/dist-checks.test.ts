@@ -211,9 +211,25 @@ test('the WhatsApp community link is allowed only on locale gate pages', () => {
   assert.equal(whatsappInviteLink(link, 'pt-br/discord/index.html', true).length, 0);
   assert.equal(whatsappInviteLink(link, 'pt-br/join/index.html', false).length, 1);
   assert.equal(whatsappInviteLink('<a href="https://empirecommunity.org/discord">WhatsApp</a>', 'pt-br/index.html', false).length, 0);
-  for (const encoded of ['chat&#46;whatsapp.com', 'chat&#x2E;whatsapp.com', 'chat&period;whatsapp.com', 'chat&#46whatsapp.com']) {
+  for (const encoded of ['chat&#46;whatsapp.com', 'chat&#x2E;whatsapp.com', 'chat&period;whatsapp.com', 'chat&#46whatsapp.com',
+    // B-HTML: what the old text reader missed and the parser reads (more than seven digits of padding, an upper-case X).
+    'chat&#x000002e;whatsapp.com', 'chat&#X2e;whatsapp.com', 'chat&#0000000046;whatsapp.com']) {
     assert.equal(whatsappInviteLink(`<a href="https://${encoded}/abc">`, 'pt-br/join/index.html', false).length, 1, encoded);
   }
+});
+
+test('the WhatsApp community link is found wherever an HTML page publishes it, and in plain files by their text', () => {
+  const host = 'chat.whatsapp.com/abc';
+  for (const [label, html] of [
+    ['text', `<p>https://${host}</p>`], ['a comment', `<!-- https://${host} -->`], ['a script string', `<script>var u="https://${host}"</script>`],
+    ['a data attribute', `<div data-x="https://${host}"></div>`], ['the noscript reading', `<noscript><a href="https://${host}">x</a></noscript>`],
+    ['a template', `<template><a href="https://${host}">x</a></template>`],
+  ] as const) {
+    assert.equal(whatsappInviteLink(html, 'pt-br/join/index.html', false).length, 1, label);
+  }
+  assert.equal(whatsappInviteLink('<p>chat. whatsapp.com</p><a href="https://example.org/chat">x</a>', 'pt-br/join/index.html', false).length, 0);
+  assert.equal(whatsappInviteLink(`a::after{content:"https://${host}"}`, 'assets/site.css', false).length, 1);
+  assert.equal(whatsappInviteLink(`{"u":"https://chat&#46;whatsapp.com/x"}`, 'data.json', false).length, 1, 'plain files keep the reference decoder');
 });
 
 test('check-dist reports D-41 for an invite outside the pt-BR gate, in HTML and in CSS, and none for that gate', () => {
@@ -270,6 +286,20 @@ test('legal pages are scanned on their <main> only, so the shared pt-BR footer m
   assert.equal(whatsappAbsent(mainContent(page), 'pt-br/terms-of-service/index.html').length, 0);
   assert.equal(whatsappAbsent(mainContent('<main>WhatsApp</main>'), 'f').length, 1);
   assert.equal(mainContent('no main here'), 'no main here');
+});
+
+// B-HTML: the <main> is the one the parser builds. A regular expression read `<main>` and `</main>` inside a comment, an attribute or a
+// script as boundaries: it cut the page short (WhatsApp after a commented `</main>` went unseen) or reached outside it (the footer).
+test('mainContent follows the parsed tree: markup-like text inside a comment or an attribute is not a boundary', () => {
+  const hiddenAfterComment = '<footer>x</footer><main>texto<!-- </main> --><p>WhatsApp</p></main>';
+  assert.equal(whatsappAbsent(mainContent(hiddenAfterComment), 'f').length, 1, 'a commented </main> does not end the main');
+  const openingInComment = '<!-- <main> --><footer>WhatsApp</footer><main><p>texto legal</p></main>';
+  assert.equal(whatsappAbsent(mainContent(openingInComment), 'f').length, 0, 'a commented <main> does not start it');
+  assert.equal(whatsappAbsent(mainContent('<main title="</main>"><p>WhatsApp</p></main>'), 'f').length, 1, 'an attribute holding </main>');
+  assert.equal(whatsappAbsent(mainContent('<footer>WhatsApp</footer><main title="a>b"><p>ok</p></main>'), 'f').length, 0, 'a > inside an attribute value');
+  assert.equal(whatsappAbsent(mainContent('<main><p>wa&#46;me/x</p></main>'), 'f').length, 1, 'a reference is decoded before the scan');
+  assert.equal(whatsappAbsent(mainContent('<main>a</main><footer>WhatsApp</footer><main>b</main>'), 'f').length, 0, 'every main is read, nothing outside them');
+  assert.equal(whatsappAbsent(mainContent('<main>a</main><main><a href="https://wa.me/1">x</a></main>'), 'f').length, 1, 'a second main is scanned too');
 });
 
 test('team data: a marker without an entry fails, and a name outside its person block fails', () => {
