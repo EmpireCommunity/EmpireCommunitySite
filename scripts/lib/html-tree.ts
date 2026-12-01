@@ -1,7 +1,10 @@
-// HTML read as a browser reads it: parse5 implements the HTML Standard's tree construction, so a check on this tree sees the
-// page as built, never a hand-made reading of the text (a quote, a comment, a character reference or a nested tag that a regular
-// expression reads differently; scripts/lib/donations-checks.ts tells the story of the two scanners that were bypassed that way).
-// Shared by the checks of the built site (dist-checks.ts, donations-checks.ts). Pure: HTML text in, tree or text out.
+// HTML read through parse5, which implements the HTML Standard's tree construction, so a check on this tree sees the structure
+// the standard builds, not a hand-made reading of the text (a quote, a comment, a nested tag that a regular expression reads
+// differently; scripts/lib/donations-checks.ts tells the story of the two scanners that were bypassed that way). The tree is not
+// the whole text: the standard drops some tokens (a duplicate attribute, an end tag's attributes, a stray end tag, a doctype's
+// identifiers, tags it ignores in `select` or `frameset`). Scans that must refuse a string wherever it is written therefore also
+// read the raw source (`whatsappInviteLink`, `mainContent` in dist-checks.ts). Shared by the checks of the built site
+// (dist-checks.ts, donations-checks.ts). Pure: HTML text in, tree or text out.
 import { parse, serialize } from 'parse5';
 import type { DefaultTreeAdapterMap } from 'parse5';
 
@@ -58,19 +61,23 @@ export interface ParsedReading {
   parseErrors: string[];
 }
 
-/** The two readings of a page: scripting on and off (what a `noscript` element means differs between them). */
-export function parsedReadings(html: string): ParsedReading[] {
+/**
+ * The two readings of a page: scripting on and off (what a `noscript` element means differs between them). `locations` adds
+ * the source offsets of every element (`sourceCodeLocation`), for a check that needs the raw text between its tags.
+ */
+export function parsedReadings(html: string, locations = false): ParsedReading[] {
   return [true, false].map((scriptingEnabled) => {
     const parseErrors: string[] = [];
-    const document = parse(html, { scriptingEnabled, onParseError: (error) => parseErrors.push(error.code) });
+    const document = parse(html, { scriptingEnabled, sourceCodeLocationInfo: locations, onParseError: (error) => parseErrors.push(error.code) });
     return { document, parseErrors };
   });
 }
 
 /**
- * Everything a page publishes, as the browser decodes it: the text and comments of every node, and the names and decoded values
- * of every attribute, one per line. A character reference is already a character here (`chat&#x000002e;whatsapp.com` reads as the
- * host), and both readings count, so a finding in either is a finding.
+ * What the parsed tree of a page holds as text: the text and comments of every node, and the names and decoded values of every
+ * attribute, one per line. A character reference is already a character here (`chat&#x000002e;whatsapp.com` reads as the host),
+ * and both readings count. It leaves out what the standard drops (see the head of this file), so a scan that must refuse a string
+ * wherever it is written adds the raw source to it.
  */
 export function publishedText(html: string): string {
   const parts: string[] = [];

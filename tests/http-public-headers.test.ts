@@ -24,11 +24,15 @@ async function httpTestOutput(headers: Record<string, string>): Promise<string> 
   } finally { await new Promise(resolve => server.close(resolve)); }
 }
 
+// The run must have reached the checks: a crash of http-test would otherwise pass every "is not reported" assertion.
+const reachedChecks = (output: string) => output.includes('http-test:') && output.includes('::error::GET /pt-br/');
+
 const CHARSET = 'GET /pt-br/: HTML is served without charset=utf-8: text/html';
 const HSTS = 'GET /pt-br/: HSTS requires a positive max-age at the public URL';
 
 test('http-test fails HTML served without charset=utf-8 and HSTS that is absent or has no positive max-age', async () => {
   const bare = await httpTestOutput({ 'content-type': 'text/html' });
+  assert.ok(reachedChecks(bare), 'the run reached the checks');
   assert.ok(bare.includes(CHARSET), 'the charset rule is applied to the home page');
   assert.ok(bare.includes(HSTS), 'a missing HSTS header fails');
   const off = await httpTestOutput({ 'content-type': 'text/html', 'strict-transport-security': 'max-age=0' });
@@ -37,6 +41,7 @@ test('http-test fails HTML served without charset=utf-8 and HSTS that is absent 
 
 test('http-test accepts charset=utf-8 and a positive HSTS max-age', async () => {
   const good = await httpTestOutput({ 'content-type': 'text/html; charset=utf-8', 'strict-transport-security': 'max-age=31536000; includeSubDomains' });
+  assert.ok(reachedChecks(good), 'the run reached the checks, so the absence below means something');
   assert.equal(good.includes('without charset=utf-8'), false);
   assert.equal(good.includes('HSTS requires'), false);
 });

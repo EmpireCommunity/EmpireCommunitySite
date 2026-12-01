@@ -39,11 +39,18 @@ export function inlineExecutable(html: string, file: string): Finding[] {
  * The `<main>` of a page, or the whole text when there is none. The legal pages are scanned for WhatsApp on their own
  * text only: the pt-BR footer is shared chrome that lists the channel (information-architecture section 4).
  *
- * Read from the parsed tree (B-HTML), so a `<main>` or `</main>` inside a comment, an attribute or a script is not a boundary:
- * the content is the serialized inside of every `main` element, in both readings of the page (scripting on and off).
+ * B-HTML: the boundaries are the parsed tree's, so a `<main>` or `</main>` inside a comment, an attribute or a script is not one.
+ * The content is the serialized inside of every `main` element, in both readings of the page (scripting on and off), plus the raw
+ * source between its own tags: the tree drops tokens (a duplicate attribute, an end tag's attributes, a stray end tag, tags ignored
+ * inside `select`) that the raw text still carries, and a scan for a forbidden string must see them.
  */
 export function mainContent(html: string): string {
-  const contents = parsedReadings(html).flatMap(({ document }) => elementsOf(document).filter((item) => item.name === 'main').map((item) => innerHtml(item.element)));
+  const contents = parsedReadings(html, true).flatMap(({ document }) => elementsOf(document).filter((item) => item.name === 'main').flatMap(({ element }) => {
+    const location = element.sourceCodeLocation;
+    const start = location?.startTag?.endOffset;
+    const end = location?.endTag?.startOffset ?? location?.endOffset;
+    return [innerHtml(element), ...(start === undefined || end === undefined ? [] : [html.slice(start, end)])];
+  }));
   return contents.length > 0 ? contents.join('\n') : html;
 }
 
@@ -77,9 +84,11 @@ function decodeReferences(text: string): string {
  * resolves to the same host (`chat&#46;whatsapp.com`).
  */
 export function whatsappInviteLink(text: string, file: string, isInvitePage: boolean): Finding[] {
-  // An HTML page is read as a browser reads it (B-HTML): references decoded by the standard, comments and attribute names included.
-  // Every other file (CSS, JSON, XML, JS, SVG, txt) is plain text, read after the references this file knows.
-  const seen = file.endsWith('.html') ? publishedText(text) : decodeReferences(text);
+  // An HTML page is scanned twice and a hit in either counts (B-HTML): its raw text after the references this file knows, and the
+  // parsed tree (references decoded by the standard, comments and attribute names included). Neither contains the other: the tree
+  // decodes more references, the raw text keeps the tokens the standard drops (a duplicate attribute, an end tag's attributes, a
+  // stray end tag, a doctype's identifiers, tags ignored in `select` or `frameset`). Every other file is plain text.
+  const seen = file.endsWith('.html') ? `${decodeReferences(text)}\n${publishedText(text)}` : decodeReferences(text);
   return !isInvitePage && /chat\.whatsapp\.com/i.test(seen) ? [err(file, 'the WhatsApp community link may appear only on the pt-BR gate page (D-41, D-78)')] : [];
 }
 
