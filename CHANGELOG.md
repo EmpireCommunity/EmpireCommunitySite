@@ -19,6 +19,8 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ### Changed
 
+- Public wording (RN-PUB, D-127 and D-128; Bússola): the site's visible text no longer says doação, doar, doador or donation, donate, donor. Payments are named contributions (contribuição, Contribuir / Contribute), the Support section is Patrocínio Comunitário / Community Sponsorship, and parts given in kind are "Recebida de apoiador" / "Given by a supporter". The Support page and item 3 of the Terms of Use add one sentence: the community does not raise money for causes or for others, and contributions help pay the costs of the services it already runs (game servers and software projects: power, hosting, domains and server upgrades). Terms of Use and Privacy Policy move to 2.1, effective 2026-12-02, with no change of substance. The home page no longer says money contributions are not open (they have been open since the launch). File names, components, ids, CSS classes, routes, anchors (`#doar`, `#doacoes`, `{#donations}`) and API paths keep their names until phases R2 and R3.
+
 - Dependabot npm `cooldown` is 14 days (was 3): version updates are proposed only for versions published at least two weeks ago; security updates are not delayed (PEND-FIX; Guindaste).
 
 - Dependabot ignore rules: `@types/node` from 25 up (was 26 up) and the `node` Docker image from 25 up, because the runtime is Node 24 (D-10); `typescript` from 7 up stays ignored.

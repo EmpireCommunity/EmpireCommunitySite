@@ -96,5 +96,5 @@ parts:
 partDonations:
   accepted: true
   how:
-    pt-br: "Também aceitamos peças doadas para o servidor. Antes de enviar, fale com a equipe pelo Discord ou por contact@empirecommunity.org."
-    en-us: "We also accept donated parts for the server. Before sending anything, talk to the team on Discord or at contact@empirecommunity.org."
+    pt-br: "Também aceitamos peças para o servidor, enviadas por apoiadores. Antes de enviar, fale com a equipe pelo Discord ou por contact@empirecommunity.org."
+    en-us: "We also accept parts for the server, sent by supporters. Before sending anything, talk to the team on Discord or at contact@empirecommunity.org."
