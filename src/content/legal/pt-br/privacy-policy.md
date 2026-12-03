@@ -2,8 +2,8 @@
 title: Política de Privacidade
 slug: privacy-policy
 locale: pt-br
-version: "2.1"
-effectiveDate: 2026-12-02
+version: "3.0"
+effectiveDate: 2026-12-03
 ---
 
 ## 1. Quem é responsável {#controller}
@@ -34,11 +34,13 @@ Se você nos escrever, usaremos o que você enviar para responder.
 
 As contribuições em dinheiro são pagas no Mercado Pago, que tem termos de uso e política de privacidade próprios. Você informa seus dados de pagamento no site do Mercado Pago, nunca neste site.
 
-Neste site, o único dado pessoal que pedimos é o nome público, que é opcional. Não pedimos e-mail, documento, telefone nem dados de pagamento, e o nome público não é enviado ao Mercado Pago.
+Neste site, pedimos o seu e-mail, que é obrigatório, e o nome público, que é opcional. Guardamos também o seu aceite dos termos (item 3 dos Termos de Uso). Não pedimos CPF, outro documento, telefone nem dados de pagamento: se o Mercado Pago pedir o seu CPF, você o informa no site dele, e nós nunca o guardamos. O nome público não é enviado ao Mercado Pago.
 
-Para confirmar um pagamento, nosso serviço de contribuições consulta o Mercado Pago. A resposta pode trazer dados de quem pagou, como nome, e-mail, documento e dados do Pix. Esses dados passam só pela memória do serviço e são descartados na hora: não são gravados nem aparecem em registros.
+Usamos o e-mail só para falar com você sobre a sua contribuição, como num pedido de estorno. Não enviamos e-mails automáticos nem recibos; recibos, se houver, vêm do Mercado Pago. O e-mail não é compartilhado com o Mercado Pago nem publicado, e não aparece nos dados públicos, nos alertas internos nem nos registros técnicos. Ele só passa pelos nossos provedores de e-mail quando você nos escreve ou quando respondemos (item 8).
 
-Para cada contribuição aprovada, publicamos na página Apoiar o dia (sem horário), o valor e o nome público, ou "anônimo". O valor e o dia são públicos mesmo nas contribuições anônimas. A lista é atualizada poucos minutos depois de cada pagamento aprovado, então quem acompanha a página pode ver mais ou menos quando cada contribuição foi feita. Nunca publicamos o horário, a forma de pagamento, identificadores do Mercado Pago nem dados de quem pagou.
+Para confirmar um pagamento, nosso serviço de contribuições consulta o Mercado Pago. A resposta pode trazer dados de quem pagou, como nome, e-mail, documento e dados do Pix. Esses dados passam só pela memória do serviço e são descartados na hora: não são gravados nem aparecem em registros. O e-mail que guardamos é o que você digitou no nosso formulário, nunca o que vem dessas respostas.
+
+Para cada contribuição aprovada, publicamos na página Apoiar o dia (sem horário), o valor e o nome público, ou "anônimo". O valor e o dia são públicos mesmo nas contribuições anônimas. A lista é atualizada poucos minutos depois de cada pagamento aprovado, então quem acompanha a página pode ver mais ou menos quando cada contribuição foi feita. Nunca publicamos o horário, a forma de pagamento, o número de parcelas, identificadores do Mercado Pago, o e-mail nem dados de quem pagou.
 
 O nome público é escolhido por você, pode ser um apelido e nunca é obrigatório. Um filtro automático recusa alguns nomes. O nome aceito é publicado sem revisão prévia, e o responsável pode retirá-lo da lista a qualquer momento.
 
@@ -50,32 +52,41 @@ O serviço de contribuições usa o endereço de conexão só na memória, para 
 
 O que o serviço de contribuições guarda e por quanto tempo:
 
-- Pedido de contribuição não pago (valor, nome público e identificador do pedido no Mercado Pago): apagado 14 dias depois de expirar. O pedido expira 30 minutos depois de criado.
-- Contribuição aprovada (valor, situação, forma de pagamento, data e hora da aprovação, identificadores do Mercado Pago e nome público): 5 anos, como registro fiscal; depois disso, o registro é anonimizado. O nome público sai antes, se você pedir.
+- Pedido de contribuição não pago (valor, nome público, e-mail, aceite dos termos e identificador do pedido no Mercado Pago): apagado 14 dias depois de expirar. O pedido expira 30 minutos depois de criado.
+- Contribuição aprovada (valor, situação, forma de pagamento, número de parcelas, data e hora da aprovação, identificadores do Mercado Pago e nome público): 5 anos, como registro fiscal; depois disso, o registro é anonimizado e os identificadores do Mercado Pago são apagados. O nome público sai antes, se você pedir.
+- E-mail de uma contribuição aprovada: apagado 180 dias depois da aprovação, o prazo em que o Mercado Pago permite estorno.
+- Aceite dos termos de uma contribuição aprovada (dia e hora e versões aceitas, sem IP): fica com o registro da contribuição pelos mesmos 5 anos, mesmo depois que o e-mail é apagado, e continua no registro anonimizado, quando já não aponta para ninguém.
+- Registros internos de verificação (o livro-caixa e a trilha de auditoria): pelo mesmo prazo do registro da contribuição, sem e-mail nem dados de quem pagou.
 - Avisos técnicos do Mercado Pago sobre pagamentos: 90 dias.
 - Alertas internos e registros de anomalias: 90 dias depois de resolvidos ou enviados.
 
 Tratamos os identificadores do Mercado Pago como dados pessoais: ficam no nosso servidor e nas nossas cópias de segurança criptografadas (abaixo) e não são exportados de nenhuma outra forma.
 
-Fazemos uma cópia de segurança por noite. As nossas cópias ficam 14 dias no servidor e 14 dias em um armazenamento externo, criptografadas antes de sair do servidor. Além disso, a imagem semanal que o provedor da hospedagem faz do servidor copia o disco e pode manter esses dados pelo prazo do próprio provedor, fora do controle deste site. Um nome retirado ou um pedido apagado pode continuar nessas cópias até elas vencerem.
+Fazemos uma cópia de segurança por noite. As nossas cópias ficam 14 dias no servidor e 14 dias em um armazenamento externo, criptografadas antes de sair do servidor. Além disso, a imagem semanal que o provedor da hospedagem faz do servidor copia o disco e pode manter esses dados pelo prazo do próprio provedor, fora do controle deste site. Um nome retirado, um e-mail apagado ou um pedido apagado pode continuar nessas cópias até elas vencerem.
 
 Para retirar seu nome da lista, escreva para legal@empirecommunity.org ou abra um ticket no Discord da comunidade, informando o dia e o valor da contribuição. O nome é apagado e sai da página em poucos minutos. O restante do registro da contribuição é mantido pelo prazo fiscal acima. Cópias feitas fora do nosso controle, como capturas de tela ou arquivos de terceiros, não podem ser recolhidas.
 
 O dia e o valor servem para localizar a contribuição, e basta isso para retirar o nome. Para outros pedidos sobre a contribuição, como acesso ou correção, confirmamos antes que o pedido é seu pelo Mercado Pago. Um pedido por ticket no Discord fica visível para a equipe que atende os tickets e guardado no Discord; se preferir que só o responsável saiba, use o e-mail.
 
+Para apagar o seu e-mail antes do prazo, escreva para legal@empirecommunity.org. O aceite dos termos e o registro da contribuição ficam pelos prazos acima. Para pedir um estorno, o caminho é outro: contact@empirecommunity.org ou ticket no Discord, como dizem os Termos de Uso (item 3). Depois que o e-mail é apagado, o estorno ainda pode ser pedido: localizamos o pagamento pelo dia e pelo valor e confirmamos pelo Mercado Pago que o pedido é seu.
+
 ## 8. Com quem os dados são compartilhados {#sharing}
 
-Apenas com os fornecedores necessários para o site funcionar: a hospedagem, a Cloudflare e, nas contribuições, o Mercado Pago e o Discord (alertas internos). A Cloudflare atua como operadora: processa a conexão entre você e o site, mantém registros próprios, fora do controle deste site, e também guarda as nossas cópias de segurança criptografadas. Os serviços externos para os quais o site aponta têm termos e políticas de privacidade próprios.
+Apenas com os fornecedores necessários para o site funcionar: a hospedagem, a Cloudflare, os provedores do nosso e-mail e, nas contribuições, o Mercado Pago e o Discord (alertas internos). A Cloudflare atua como operadora: processa a conexão entre você e o site, mantém registros próprios, fora do controle deste site, e também guarda as nossas cópias de segurança criptografadas. Os serviços externos para os quais o site aponta têm termos e políticas de privacidade próprios.
+
+As mensagens enviadas para os nossos endereços, como legal@empirecommunity.org e contact@empirecommunity.org, chegam pela Cloudflare, que as encaminha ao Resend, onde ficam as nossas caixas de contato, e a uma cópia que o responsável recebe no Microsoft Outlook. As nossas respostas saem pelo Resend. Por isso, quando você nos escreve ou quando respondemos, o seu e-mail e o que estiver na mensagem passam por esses provedores.
 
 Os alertas internos do serviço de contribuições chegam a um canal privado no Discord, lido só pelo responsável. Eles trazem apenas o tipo do alerta e números internos, como o número de uma contribuição na lista ou o código interno de um pedido, que o responsável consegue ligar a um pagamento no painel do Mercado Pago. Nunca trazem nome, valor nem dados de quem pagou. Essas mensagens ficam no Discord até o responsável apagá-las.
 
-Alguns desses fornecedores, como a Cloudflare e o Discord, tratam dados fora do Brasil, conforme os termos e as políticas de cada um.
+Alguns desses fornecedores, como a Cloudflare, o Discord, o Resend e a Microsoft, tratam dados fora do Brasil, conforme os termos e as políticas de cada um.
 
 ## 9. Base legal {#legal-basis}
 
 Tratamos registros de erro, o registro de acesso do proxy do nosso servidor e estatísticas com base em legítimo interesse, para manter o site funcionando e seguro e para prevenir abusos, e mensagens e tickets para atender ao seu pedido de contato. Publicamos o nome público com base no seu consentimento, que você pode retirar a qualquer momento (item 7). Guardamos o registro de cada contribuição aprovada para cumprir obrigação legal.
 
 Guardamos os pedidos de contribuição não pagos, os avisos técnicos do Mercado Pago, os registros internos de verificação e as cópias de segurança com base em legítimo interesse: confirmar cada pagamento contra o que foi pedido, detectar erros, fraudes e abusos e recuperar os dados em caso de falha, pelos prazos do item 7. O nome público informado num pedido não pago segue o seu consentimento.
+
+Tratamos o e-mail com base em legítimo interesse, para atender aos pedidos sobre a sua contribuição, como um estorno (item 7). Guardamos o registro do aceite dos termos para o exercício regular de direitos, para comprovar o que foi aceito.
 
 ## 10. Por quanto tempo {#retention}
 
