@@ -9,6 +9,7 @@ import {
 } from '../scripts/lib/dist-checks.ts';
 import { checkWorkflow } from '../scripts/lib/workflow-rules.ts';
 import { PENDING } from '../scripts/lib/pending.ts';
+import { PATH_A_LEGAL_VERSION } from '../scripts/lib/donations-checks.ts';
 
 const errors = (findings: { level?: string }[]) => findings.filter((f) => f.level === 'error').length;
 
@@ -282,18 +283,18 @@ test('check-dist passes the real PENDING.legalPages to the open gate: open fails
 });
 
 // The path A gate rule is unit-tested in tests/donations-checks.test.ts; this run checks that check-dist reads the four real legal
-// front matter versions: path A fails while any of them is below 3.0 and passes the gate once all four are 3.0 or later.
+// front matter versions: path A fails unless all four are exactly 3.0, the version the service records (Sentinela M1).
 test('check-dist reads the real Terms and Privacy versions for the path A gate (P3-SITE-A)', () => {
   const versions = (['pt-br', 'en-us'] as const).flatMap((locale) => ['terms-of-service', 'privacy-policy'].map((slug) =>
     legalVersion(readFileSync(`src/content/legal/${locale}/${slug}.md`, 'utf8'))));
-  const legal3 = versions.every((version) => Number.parseInt(version ?? '', 10) >= 3);
+  const legal3 = versions.every((version) => version === PATH_A_LEGAL_VERSION);
   const dist = mkdtempSync(join(tmpdir(), 'check-dist-'));
   const file = join(dist, 'support-path-a.yaml');
   writeFileSync(file, 'donations:\n  status: open\n  openPhases: [a]\n');
   try {
     const out = spawnSync(process.execPath, ['scripts/check-dist.ts', dist], { encoding: 'utf8', env: { ...process.env, CHECK_DIST_SUPPORT_DATA: file } }).stdout;
-    const gated = out.split('\n').some((line) => line.startsWith('::error file=src/data/support.yaml::') && line.includes('donations.openPhases [a] waits for Terms and Privacy 3.0'));
-    assert.equal(gated, !legal3, legal3 ? 'path A passes the gate once all four texts are 3.0' : 'path A is gated while a text is below 3.0');
+    const gated = out.split('\n').some((line) => line.startsWith('::error file=src/data/support.yaml::') && line.includes('donations.openPhases [a] needs Terms and Privacy at exactly 3.0'));
+    assert.equal(gated, !legal3, legal3 ? 'path A passes the gate when all four texts are 3.0' : 'path A is gated while a text is not 3.0');
   } finally {
     rmSync(dist, { recursive: true, force: true });
   }

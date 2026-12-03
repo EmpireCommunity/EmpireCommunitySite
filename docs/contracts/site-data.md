@@ -431,8 +431,10 @@ Rules:
   refuses any submission carrying a phase 3 key. So `[a]` is set **only by the site release that opens phase a**, together
   with the service release that adds `a` to `OPEN_PHASES` (the opening window of contract (a), behind `checkout off`), and
   the site goes back to `[]` in the same step if that window fails. The build (`check-dist`, `supportStatus`) refuses `[a]`
-  unless `status` is `open` **and** all four Terms and Privacy files carry `version` 3.0 or later (C10: phase a opens only
-  after Privacy and Terms 3.0; the consent names those texts and the service stores `terms-3.0;privacy-3.0`).
+  unless `status` is `open` **and** all four Terms and Privacy files carry exactly `version: "3.0"` (`PATH_A_LEGAL_VERSION`;
+  C10: phase a opens only after Privacy and Terms 3.0; C11: the consent names those texts and the service stores the fixed
+  `terms-3.0;privacy-3.0`). A later legal version fails the build while `[a]` is set, until the site constant and the
+  service's `consent_versions` change together.
   With `[a]` the open block holds the **path A form** instead of the phase 2 form: the same `amount`, `locale` and
   `display_name` fields and the same form rules, plus `method` (three native radios `pix`, `credit`, `debit` in one
   `fieldset` with a `legend`, each `required`, none pre-checked; the only radios allowed), hidden `kind=one_off` and

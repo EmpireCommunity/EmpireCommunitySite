@@ -320,14 +320,19 @@ export function supportPage(html: string, file: string, expectation: string | Su
   return findings;
 }
 
-/** The lowest Terms and Privacy version path A needs (contract phase 3: phase (a) opens only after Privacy and Terms 3.0, C10). */
-export const PATH_A_LEGAL_MAJOR = 3;
+/**
+ * The Terms and Privacy version path A is built for: exactly the one the service records. Contract phase 3 v1.9 section 0
+ * (C10, C11): phase (a) opens only after Privacy and Terms 3.0, and the service stores the fixed server constant
+ * `consent_versions` `terms-3.0;privacy-3.0`. A later legal version (3.1 comes with phase b) fails the build until this constant
+ * and the service's change together, so the consent never names a text the record does not (Sentinela M1, P3-SITE-A-SEC).
+ */
+export const PATH_A_LEGAL_VERSION = '3.0';
 
 /**
  * `donations.status` and `donations.openPhases` of the site data, and the gates in front of them. `open` waits for the legal
  * texts (`PENDING.legalPages`, a proxy; the text that covers donations is a human gate at P2-12). Path A (`openPhases: [a]`) needs
- * `open` and every Terms and Privacy file at version 3.0 or later (`legalVersions`, the four front matter versions): the consent
- * names those texts (D-121) and the service stores `terms-3.0;privacy-3.0`. Returns the status and the form shape when they are
+ * `open` and every Terms and Privacy file at exactly `PATH_A_LEGAL_VERSION` (`legalVersions`, the four front matter versions):
+ * the consent names those texts (D-121) and the service stores `terms-3.0;privacy-3.0`. Returns the status and the form shape when they are
  * valid, so the build can tell the page checks what to expect.
  */
 export function supportStatus(
@@ -347,9 +352,10 @@ export function supportStatus(
   }
   const pathA = phases.length === 1;
   if (pathA && status !== 'open') findings.push(err(file, 'donations.openPhases [a] needs donations.status "open"'));
-  const majorOf = (version: string | undefined): number => Number.parseInt(version ?? '', 10);
-  const legal3 = legalVersions.length > 0 && legalVersions.every((version) => majorOf(version) >= PATH_A_LEGAL_MAJOR);
-  if (pathA && !legal3) findings.push(err(file, `donations.openPhases [a] waits for Terms and Privacy ${PATH_A_LEGAL_MAJOR}.0 in both locales (contract phase 3, C10)`));
+  const legalMatch = legalVersions.length > 0 && legalVersions.every((version) => version === PATH_A_LEGAL_VERSION);
+  if (pathA && !legalMatch) {
+    findings.push(err(file, `donations.openPhases [a] needs Terms and Privacy at exactly ${PATH_A_LEGAL_VERSION} in both locales, the version the service records (contract phase 3, C10, C11)`));
+  }
   return status === 'open' ? { status, shape: pathA ? 'path-a' : 'phase2', findings } : { status, findings };
 }
 

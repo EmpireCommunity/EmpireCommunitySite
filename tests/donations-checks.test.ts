@@ -414,16 +414,18 @@ test('path A: every field rule of the contract and Design P3 is enforced (P3-SIT
   assert.ok(errors(supportPage(openPage(swap('</form>', '<fieldset></fieldset></form>')), 'p', OPEN)) >= 1, 'a fieldset in the phase 2 form');
 });
 
-test('donations.openPhases: path A needs open and Terms and Privacy 3.0 in all four files (contract phase 3, C10)', () => {
+test('donations.openPhases: path A needs open and Terms and Privacy at exactly 3.0 in all four files (contract phase 3, C10, C11; Sentinela M1)', () => {
   const data = (status: unknown, openPhases?: unknown) => ({ donations: openPhases === undefined ? { status } : { status, openPhases } });
   const v3 = ['3.0', '3.0', '3.0', '3.0'];
   assert.deepEqual(supportStatus(data('open', ['a']), false, v3), { status: 'open', shape: 'path-a', findings: [] });
-  assert.deepEqual(supportStatus(data('open', ['a']), false, ['3.1', '3.0', '3.1', '3.0']), { status: 'open', shape: 'path-a', findings: [] });
   assert.deepEqual(supportStatus(data('open', []), false, ['2.1', '2.1', '2.1', '2.1']), { status: 'open', shape: 'phase2', findings: [] });
   const gated: [string, readonly (string | undefined)[]][] = [
     ['all 2.1', ['2.1', '2.1', '2.1', '2.1']],
     ['one file still 2.1', ['3.0', '3.0', '3.0', '2.1']],
     ['one version unreadable', ['3.0', '3.0', undefined, '3.0']],
+    ['a later Terms version the service does not record', ['3.1', '3.0', '3.1', '3.0']],
+    ['all four at a later version', ['3.1', '3.1', '3.1', '3.1']],
+    ['a later major', ['4.0', '4.0', '4.0', '4.0']],
     ['no file read', []],
   ];
   for (const [label, versions] of gated) {
