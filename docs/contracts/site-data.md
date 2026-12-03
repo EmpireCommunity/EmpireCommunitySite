@@ -329,7 +329,7 @@ The Support page reads **only** `getSupport()` from `src/lib/support.ts`, never 
 
 ```ts
 type SupportSnapshot = {
-  donations: { status: 'not-open' | 'open' };
+  donations: { status: 'not-open' | 'open'; openPhases: readonly 'a'[] /* [] when absent */ };
   goal: { id: string; title: string; description: string; targetCents: number;
           securedCents: number; remainingCents: number; progress: number /* 0..1 */ };
   parts: { id: string; name: string; quantity: number; totalCents: number /* quantity x unit price */;
@@ -350,6 +350,7 @@ schemaVersion: 1
 verified: { on: 2026-11-11, by: owner }       # REQUIRED; review trail, not displayed
 donations:
   status: not-open                             # `not-open` until the opening (P2-12); `open` shows the donation form (P2-09)
+  openPhases: []                               # optional; [a] swaps in the path A form of phase 3 (below); [] or absent keeps the phase 2 form
 goal:
   id: xeon-server
   title: { pt-br: ..., en-us: ... }
@@ -388,6 +389,7 @@ Rules:
   `maxlength="14"`), `locale` (hidden, the page locale) and `display_name` (`maxlength="20"`), one submit button and
   optional nameless `type="button"` quick-fill buttons written by script; no radio, no other field, no external address,
   no payment host (the redirect to the payment page is the service's, and the host is in the CSP `form-action`, a header).
+  That is the **phase 2 form**; `donations.openPhases` (below) swaps in the path A form.
   The Support page also sends `<meta name="referrer" content="no-referrer">` in both states. The not-open message gives **no payment instruction, no
   account data and no link to a payment provider**. No other page, `llms.txt` or structured data states or suggests
   that a donation can be made now; that part is a human review of the copy in the PR. The owner-approved descriptive
@@ -423,6 +425,30 @@ Rules:
     to the service's `303` allowlist: `nginx/nginx.conf` (the support map line), `scripts/lib/security-headers.ts`
     (`SUPPORT_CSP`), the support row of the routing-locale CSP table, and `tests/integrity.test.ts`. The HTTP test and the
     live monitor compare the first two with the header; the tests compare the rest by hand, so P2-11 checks all four.
+- **Phase 3 paths (`donations.openPhases`; donations contract phase 3 v1.9, sections 0 and a; Design P3 1.4 and 2; P3-SITE-A).**
+  Optional list, absent or `[]` by default; the only value built on the site is `a` (b, c and d fail the build until each
+  is built). It is presentation only: the service's `OPEN_PHASES` is the authority, and while `a` is closed there the service
+  refuses any submission carrying a phase 3 key. So `[a]` is set **only by the site release that opens phase a**, together
+  with the service release that adds `a` to `OPEN_PHASES` (the opening window of contract (a), behind `checkout off`), and
+  the site goes back to `[]` in the same step if that window fails. The build (`check-dist`, `supportStatus`) refuses `[a]`
+  unless `status` is `open` **and** all four Terms and Privacy files carry `version` 3.0 or later (C10: phase a opens only
+  after Privacy and Terms 3.0; the consent names those texts and the service stores `terms-3.0;privacy-3.0`).
+  With `[a]` the open block holds the **path A form** instead of the phase 2 form: the same `amount`, `locale` and
+  `display_name` fields and the same form rules, plus `method` (three native radios `pix`, `credit`, `debit` in one
+  `fieldset` with a `legend`, each `required`, none pre-checked; the only radios allowed), hidden `kind=one_off` and
+  `currency=BRL` (`routeDonation` has no default), `email` (`type="email"`, `required`, `maxlength="254"`; the server is the
+  only validator) and `consent` (one native checkbox, `value="1"`, `required`, never pre-ticked, never ticked by script; the
+  only checkbox allowed), whose label links the Terms and the Privacy Policy on the same origin in a new tab
+  (`target="_blank" rel="noopener"`, D-121). No `box` (the server sets the box of a one-off, D-120), no `cycles`, no
+  `discord`: each is an unknown field. A nameless method `fieldset` is the one more form-associated element allowed (never
+  `disabled`). The block also holds three return notes, `#obrigado`, `#pendente` and `#nao-concluido` (`.thanks-note`,
+  shown only by `:target`, `role="status"`), the fragments of the service's path A return URLs; they say nothing about the
+  donor or a payment, and the page never reads the query string. The guard reads the shape the way the service does: any
+  phase 3 key makes the form a phase 3 form, so the phase 2 form never carries one, and the build compares the shape with
+  `openPhases`; the live monitor accepts either shape. Script, only as enhancement: the consent error line (icon and words,
+  `aria-describedby` set only while it shows) instead of the browser bubble, and a summary line (`aria-live="polite"`) that
+  repeats the amount as typed and the chosen method, never the e-mail and never a figure of its own. Words live in
+  `donations.pathA.*`; the phase 2 words stay in `donations.open.*` until the phase 2 form is removed after the opening.
 - **Goal is a milestone, not an end (D-22).** Reaching it (`remainingCents` is 0) switches the progress text to the
   required message `support.goal.reached`; nothing is hidden, closed or marked as complete. Ongoing community costs
   (power, upgrades, hosting, domains) are part of the same later donation contract.

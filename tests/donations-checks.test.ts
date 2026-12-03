@@ -307,7 +307,7 @@ test('donations.status and the legal gate: the build refuses open while the lega
   const data = (status: unknown) => ({ donations: { status }, goal: {} });
   assert.deepEqual(supportStatus(data('not-open'), true), { status: 'not-open', findings: [] });
   assert.deepEqual(supportStatus(data('not-open'), false), { status: 'not-open', findings: [] });
-  assert.deepEqual(supportStatus(data('open'), false), { status: 'open', findings: [] });
+  assert.deepEqual(supportStatus(data('open'), false), { status: 'open', shape: 'phase2', findings: [] });
   const gated = supportStatus(data('open'), true);
   assert.equal(gated.status, 'open');
   assert.equal(errors(gated.findings), 1, 'open with the legal texts pending fails');
@@ -327,4 +327,112 @@ test('/donations/ is reserved, and the donations parts exist on the support page
   assert.equal(donationsBlockElsewhere('<a x=a" data-donations=open>x</a>', 'q').length, 1, 'raw text: behind an unquoted quote');
   assert.equal(donationsBlockElsewhere('<!-- data-donations-panel -->', 'q').length, 1, 'raw text: in a comment');
   assert.equal(donationsBlockElsewhere('<p>x</p><script type="module" src="/_astro/page.abc.js"></script>', 'q').length, 0);
+});
+
+// Path A of phase 3 (contract phase 3, sections 0 and a; Design P3 1.4 and 2): the form the service accepts once `a` is open.
+const PATH_A_FORM = [
+  '<form id="donation-form" method="post" action="/donations/api/v1/checkout">',
+  '<input type="hidden" name="locale" value="pt-br">',
+  '<input type="hidden" name="kind" value="one_off">',
+  '<input type="hidden" name="currency" value="BRL">',
+  '<label for="amount">Valor</label><input id="amount" name="amount" type="text" inputmode="decimal" required maxlength="14" autocomplete="off">',
+  '<div data-amount-presets hidden><button type="button" data-amount="10">R$ 10</button></div>',
+  '<fieldset><legend>Meio de pagamento</legend>',
+  '<label><input type="radio" name="method" value="pix" required> Pix</label>',
+  '<label><input type="radio" name="method" value="credit" required> Crédito</label>',
+  '<label><input type="radio" name="method" value="debit" required> Débito</label>',
+  '</fieldset>',
+  '<input id="display-name" name="display_name" maxlength="20" autocomplete="off">',
+  '<input id="email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" required>',
+  '<label><input id="consent" type="checkbox" name="consent" value="1" required> Li e concordo com os ',
+  '<a href="/pt-br/terms-of-service/" target="_blank" rel="noopener">Termos</a> e a <a href="/pt-br/privacy-policy/" target="_blank" rel="noopener">Privacidade</a>.</label>',
+  '<p id="consent-error" hidden>Marque a caixa.</p>',
+  '<p data-summary data-template="Você vai contribuir com R$ {amount} uma vez, {method}." aria-live="polite"></p>',
+  '<button type="submit">Continuar</button>',
+  '</form>',
+].join('');
+const NOTES = '<p id="obrigado">Obrigado</p><p id="pendente">Pendente</p><p id="nao-concluido">Não concluído</p>';
+const pathABlock = (form = PATH_A_FORM, notes = NOTES) => `<div data-donations="open">${notes}${form}</div>`;
+const OPEN_A = { ...OPEN, shape: 'path-a' } as const;
+const swapA = (from: string, to: string) => {
+  assert.ok(PATH_A_FORM.includes(from), `the path A fixture has "${from}"`);
+  return pathABlock(PATH_A_FORM.replace(from, to));
+};
+
+test('path A: the clean form passes, its shape is reported, and the build compares it with the site data (P3-SITE-A)', () => {
+  assert.deepEqual(supportPage(openPage(pathABlock()), 'p', OPEN_A), []);
+  assert.deepEqual(supportPage(openPage(pathABlock()), 'p', OPEN), [], 'no expected shape: either form passes (the live monitor)');
+  assert.equal(donationsBlock(openPage(pathABlock()), 'p', 'pt-br').shape, 'path-a');
+  assert.equal(donationsBlock(openPage(), 'p', 'pt-br').shape, 'phase2');
+  assert.equal(donationsBlock(notOpenPage(), 'p').shape, undefined, 'a not-open page has no form shape');
+  assert.equal(errors(supportPage(openPage(pathABlock()), 'p', { ...OPEN, shape: 'phase2' })), 1, 'path A built while the data asks for phase 2');
+  assert.equal(errors(supportPage(openPage(), 'p', OPEN_A)), 1, 'phase 2 built while the data asks for path A');
+});
+
+test('path A: every field rule of the contract and Design P3 is enforced (P3-SITE-A)', () => {
+  const radio = (value: string) => `<input type="radio" name="method" value="${value}" required>`;
+  const bad: [string, string][] = [
+    ['no consent box', swapA('<input id="consent" type="checkbox" name="consent" value="1" required>', '')],
+    ['a pre-ticked consent', swapA('value="1" required>', 'value="1" required checked>')],
+    ['a consent that is not required', swapA('name="consent" value="1" required', 'name="consent" value="1"')],
+    ['a consent value other than 1', swapA('name="consent" value="1"', 'name="consent" value="yes"')],
+    ['two consent boxes', swapA('<p id="consent-error"', '<input type="checkbox" name="consent" value="1" required><p id="consent-error"')],
+    ['a consent posted as a hidden field', swapA('<input id="consent" type="checkbox" name="consent" value="1" required>', '<input type="hidden" name="consent" value="1">')],
+    ['another checkbox', swapA('<p id="consent-error"', '<input type="checkbox" name="news" value="1"><p id="consent-error"')],
+    ['a nameless checkbox', swapA('<p id="consent-error"', '<input type="checkbox"><p id="consent-error"')],
+    ['a method missing', swapA(radio('debit'), '')],
+    ['a method twice', swapA(radio('debit'), radio('credit'))],
+    ['an extra method (international card)', swapA(radio('debit'), `${radio('debit')}${radio('card_intl')}`)],
+    ['a method that is not required', swapA(radio('pix'), '<input type="radio" name="method" value="pix">')],
+    ['a pre-checked method', swapA(radio('pix'), '<input type="radio" name="method" value="pix" required checked>')],
+    ['a method posted as a hidden field', swapA(radio('pix'), '<input type="hidden" name="method" value="pix">')],
+    ['another radio group', swapA('</fieldset>', '<input type="radio" name="speed" value="1"></fieldset>')],
+    ['no kind', swapA('<input type="hidden" name="kind" value="one_off">', '')],
+    ['a monthly kind', swapA('value="one_off"', 'value="monthly"')],
+    ['no currency', swapA('<input type="hidden" name="currency" value="BRL">', '')],
+    ['another currency', swapA('value="BRL"', 'value="USD"')],
+    ['a box (the server sets it, D-120)', swapA('</fieldset>', '</fieldset><input type="hidden" name="box" value="project_fund">')],
+    ['cycles', swapA('</fieldset>', '</fieldset><input type="hidden" name="cycles" value="3">')],
+    ['a Discord link (phase d)', swapA('</fieldset>', '</fieldset><input type="hidden" name="discord" value="1">')],
+    ['no e-mail', swapA('<input id="email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" required>', '')],
+    ['an e-mail as a text field', swapA('name="email" type="email"', 'name="email" type="text"')],
+    ['an e-mail that is not required', swapA('maxlength="254" required>', 'maxlength="254">')],
+    ['an e-mail with another cap', swapA('maxlength="254"', 'maxlength="320"')],
+    ['two e-mail fields', swapA('<p id="consent-error"', '<input name="email" type="email" maxlength="254" required><p id="consent-error"')],
+    ['a disabled method fieldset', swapA('<fieldset>', '<fieldset disabled>')],
+    ['a named method fieldset', swapA('<fieldset>', '<fieldset name="x">')],
+    ['a consent link off the origin', swapA('href="/pt-br/terms-of-service/"', 'href="https://pay.example/terms"')],
+  ];
+  for (const [label, block] of bad) assert.ok(errors(supportPage(openPage(block), 'p', OPEN_A)) >= 1, label);
+  for (const id of ['obrigado', 'pendente', 'nao-concluido']) {
+    const notes = NOTES.replace(new RegExp(`<p id="${id}">[^<]*</p>`), '');
+    assert.ok(errors(supportPage(openPage(pathABlock(PATH_A_FORM, notes)), 'p', OPEN_A)) >= 1, `no #${id} note`);
+  }
+  // Any phase 3 key turns the form into a phase 3 form, as the service reads it: a phase 2 form never carries one.
+  assert.ok(errors(supportPage(openPage(swap('</form>', '<input type="hidden" name="email" value="">\n</form>')), 'p', OPEN)) >= 1, 'a stray phase 3 key');
+  assert.ok(errors(supportPage(openPage(swap('</form>', '<input type="radio" name="x" value="1"></form>')), 'p', OPEN)) >= 1, 'a radio in the phase 2 form');
+  assert.ok(errors(supportPage(openPage(swap('</form>', '<fieldset></fieldset></form>')), 'p', OPEN)) >= 1, 'a fieldset in the phase 2 form');
+});
+
+test('donations.openPhases: path A needs open and Terms and Privacy 3.0 in all four files (contract phase 3, C10)', () => {
+  const data = (status: unknown, openPhases?: unknown) => ({ donations: openPhases === undefined ? { status } : { status, openPhases } });
+  const v3 = ['3.0', '3.0', '3.0', '3.0'];
+  assert.deepEqual(supportStatus(data('open', ['a']), false, v3), { status: 'open', shape: 'path-a', findings: [] });
+  assert.deepEqual(supportStatus(data('open', ['a']), false, ['3.1', '3.0', '3.1', '3.0']), { status: 'open', shape: 'path-a', findings: [] });
+  assert.deepEqual(supportStatus(data('open', []), false, ['2.1', '2.1', '2.1', '2.1']), { status: 'open', shape: 'phase2', findings: [] });
+  const gated: [string, readonly (string | undefined)[]][] = [
+    ['all 2.1', ['2.1', '2.1', '2.1', '2.1']],
+    ['one file still 2.1', ['3.0', '3.0', '3.0', '2.1']],
+    ['one version unreadable', ['3.0', '3.0', undefined, '3.0']],
+    ['no file read', []],
+  ];
+  for (const [label, versions] of gated) {
+    const result = supportStatus(data('open', ['a']), false, versions);
+    assert.equal(result.shape, 'path-a', label);
+    assert.equal(errors(result.findings), 1, label);
+  }
+  assert.ok(errors(supportStatus(data('not-open', ['a']), false, v3).findings) >= 1, 'path A while not open');
+  for (const bad of [['b'], ['a', 'a'], ['a', 'b'], 'a', [1], null]) {
+    assert.equal(errors(supportStatus(data('open', bad), false, v3).findings), 1, JSON.stringify(bad));
+  }
 });

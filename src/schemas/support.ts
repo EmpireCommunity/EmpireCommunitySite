@@ -7,6 +7,13 @@ import { Image, IsoDate, Localized } from './common.ts';
 export const DONATIONS_STATUSES = ['not-open', 'open'] as const;
 export type DonationsStatus = (typeof DONATIONS_STATUSES)[number];
 export const STATUS_MESSAGE = 'donations.status must be "not-open" or "open" (site-data section 10; "open" waits for P2-12)';
+/**
+ * Phase 3 paths the site renders (donations contract phase 3, section 0 "Per-phase open flag"). Presentation only: the service's
+ * `OPEN_PHASES` is the authority. Only path A (one-off Pix, credit and debit) is built on the site; b, c and d fail the build.
+ */
+export const SITE_PHASES = ['a'] as const;
+export type SitePhase = (typeof SITE_PHASES)[number];
+export const PHASES_MESSAGE = 'donations.openPhases holds only "a" (site-data section 10; phases b, c and d are not built on the site yet)';
 
 const Cents = z.number().int().min(0).max(100_000_000);
 
@@ -41,7 +48,17 @@ export const SupportSchema = z
     schemaVersion: z.literal(1),
     // Review trail, never displayed. Unverified data is never published.
     verified: z.strictObject({ on: IsoDate, by: z.literal('owner') }),
-    donations: z.strictObject({ status: z.enum(DONATIONS_STATUSES, { error: STATUS_MESSAGE }) }),
+    donations: z
+      .strictObject({
+        status: z.enum(DONATIONS_STATUSES, { error: STATUS_MESSAGE }),
+        // Absent or empty: the phase 2 form. `[a]`: the path A form, which the service accepts only once `a` is in its OPEN_PHASES.
+        openPhases: z.array(z.enum(SITE_PHASES, { error: PHASES_MESSAGE })).max(SITE_PHASES.length).optional(),
+      })
+      .superRefine((donations, ctx) => {
+        const phases = donations.openPhases ?? [];
+        if (new Set(phases).size !== phases.length) ctx.addIssue({ code: 'custom', path: ['openPhases'], message: 'donations.openPhases lists a phase twice' });
+        if (phases.length > 0 && donations.status !== 'open') ctx.addIssue({ code: 'custom', path: ['openPhases'], message: 'donations.openPhases needs donations.status "open"' });
+      }),
     goal: z.strictObject({
       id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
       title: Localized(60),
