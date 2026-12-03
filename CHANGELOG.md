@@ -9,6 +9,12 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
+Opens phase 3 path A on the site (P3-OPEN-SITE, owner order of 2026-12-03): `support.yaml` sets `donations.openPhases: [a]`, so the Support page renders the path A form, and Terms of Use and Privacy Policy 3.0 take effect today (`effectiveDate` 2026-12-03 in all four files; the build refuses `[a]` without 3.0 in all four). Minor version: it adds a feature (the path A form) with no breaking change to routes, data files or the deploy templates.
+
+Opening window: this release ships together with Donations 0.1.6 (`OPEN_PHASES=a`), both deployed with checkout off, as Donations `docs/runbook/ops.md` section 3a says (deploy Donations, then the site; health and smoke with checkout off; three test payments on Regente's signal, in order Pix, debit card, credit 1x; checkout on for the public only after all three pass). Fallback, if any check of that window fails: checkout stays off, `a` leaves the service's `OPEN_PHASES`, and the site goes back to the dated `site.compose.yml` with the v1.0.2 image (the phase 2 form; no pull, the image is local). Site 1.0.2 shows the Terms and Privacy 2.1 again in that case.
+
 ### Added
 
 - Phase 3 path A form on the Support page, behind a switch (P3-SITE-A; Vitral; High: contribution form, e-mail and consent). `support.yaml` gains `donations.openPhases` (`[]` now; `[a]` only in the release that opens phase a with the service's `OPEN_PHASES`). With `[a]` the form adds the payment method (Pix, credit card with the 1-6x interest-free and 7-12x line, debit card; required, none pre-checked), the fixed `kind=one_off` and `currency=BRL`, a required e-mail field (`maxlength="254"`, with its use, the erasure 180 days after approval or 14 days after an unpaid request expires, and a pointer to the Privacy Policy for backups) and a required consent checkbox (`consent=1`, never pre-ticked) linking the Terms of Use and the Privacy Policy in a new tab; no box, cycles or Discord field. The block shows the return notes `#obrigado`, `#pendente` and `#nao-concluido` by `:target`. The script adds the consent error line (icon and words) and a summary line that repeats the typed amount and the method, never the e-mail, rewritten only when its text changes. pt-BR and en-US words in `donations.pathA.*`, with no donation terms (D-127, D-128). The phase 2 form and its HTML are unchanged while the switch is `[]`.
