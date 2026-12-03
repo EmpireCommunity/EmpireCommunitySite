@@ -38,6 +38,7 @@ Locale path segments are `pt-br` and `en-us`; the `lang` attribute and `hreflang
 |---|---|---|
 | `/` | Cloudflare rules, origin fallback | 302 to a locale tree (section 3). Origin serves the chooser page with HTTP 200 if the rules are off. |
 | `/discord`, `/discord/` | Cloudflare rules R3 and R4, origin fallback (D-78) | The public address of the community entry. 302 to the gate page of the visitor's language (section 3). Origin serves the chooser with HTTP 200 if the rules are off. Used by links outside the site; the site's own buttons point at the gate pages. See "`/discord` and the gate pages" below. |
+| `/privacy-policy`, `/privacy-policy/`, `/terms-of-service`, `/terms-of-service/` | Cloudflare rules R5 and R6 (D-129) | Language-neutral addresses of the legal pages for forms outside the site. 302 to the same path under the visitor's locale tree (section 3). No origin fallback: with the rules off they answer the 404 page. The site's own links point at the locale pages. |
 | `/donations/` (everything under it) | Reserved for the donations service. Its Traefik router takes **`/donations/api/` only** (`Host` and `PathPrefix`, donations contract 6.18 section 2) | Reserved at opening (P2-09). The site's nginx never sees the paths under `/donations/api/`. Any other path under `/donations/` (the service's internal `/donations/healthz` among them) is not routed to the service: it reaches nginx, which has nothing there and answers the 404 page. The build writes nothing under `donations/` (`check-dist` fails on it); no page, redirect or rule of the site may use the prefix. The support form posts to `/donations/api/v1/checkout` and the panel reads `/donations/api/v1/transparency`, both same origin. |
 | `/data/members.json` | Worker, origin fallback | [members-json](members-json.md) |
 | `/sitemap-index.xml`, `/sitemap-0.xml` | build | section 5 |
@@ -127,11 +128,11 @@ the chooser, so an old link never breaks. The `<meta http-equiv="refresh">` of D
 - The selector never mentions WhatsApp, and the en-US selector target for join is the en-US join page.
 - Accessibility: reachable by keyboard, visible focus, labelled (`nav` with `aria-label` in the page language).
 
-## 3. Root `/` and `/discord`: language by visitor country (D-15, D-78)
+## 3. Root `/`, `/discord` and the legal pages: language by visitor country (D-15, D-78, D-129)
 
-Implemented as four **Cloudflare Single Redirects** on the zone `empirecommunity.org` (Rules > Redirect Rules, Free
-plan allows 10; this uses 4: R1 and R2 for `/`, R3 and R4 for `/discord`). Status code **302**, **preserve query string:
-on**, static target. The `/data/` custom and rate-limit rules of members-json 2.9 are other products and do not count here.
+Implemented as six **Cloudflare Single Redirects** on the zone `empirecommunity.org` (Rules > Redirect Rules, Free
+plan allows 10; this contract uses 6: R1 and R2 for `/`, R3 and R4 for `/discord`, R5 and R6 for the legal pages). Status
+code **302**, **preserve query string: on**; R1 to R4 have a static target, R5 and R6 a dynamic one. The `/data/` custom and rate-limit rules of members-json 2.9 are other products and do not count here.
 
 | # | Expression (rules language) | Target (static) |
 |---|---|---|
@@ -139,14 +140,23 @@ on**, static target. The `/data/` custom and rate-limit rules of members-json 2.
 | R2 | `http.host eq "empirecommunity.org" and http.request.uri.path eq "/" and ip.src.country ne "BR"` | `https://empirecommunity.org/en-us/` |
 | R3 | `http.host eq "empirecommunity.org" and (http.request.uri.path eq "/discord" or http.request.uri.path eq "/discord/") and ip.src.country eq "BR"` | `https://empirecommunity.org/pt-br/discord/` |
 | R4 | `http.host eq "empirecommunity.org" and (http.request.uri.path eq "/discord" or http.request.uri.path eq "/discord/") and ip.src.country ne "BR"` | `https://empirecommunity.org/en-us/discord/` |
+| R5 | `http.host eq "empirecommunity.org" and (http.request.uri.path eq "/privacy-policy" or http.request.uri.path eq "/privacy-policy/" or http.request.uri.path eq "/terms-of-service" or http.request.uri.path eq "/terms-of-service/") and ip.src.country eq "BR"` | dynamic: `concat("https://empirecommunity.org/pt-br", http.request.uri.path)` |
+| R6 | `http.host eq "empirecommunity.org" and (http.request.uri.path eq "/privacy-policy" or http.request.uri.path eq "/privacy-policy/" or http.request.uri.path eq "/terms-of-service" or http.request.uri.path eq "/terms-of-service/") and ip.src.country ne "BR"` | dynamic: `concat("https://empirecommunity.org/en-us", http.request.uri.path)` |
 
 - `ip.src.country` is the ISO 3166-1 alpha-2 code. Unknown and special values (for example Tor, `T1`) are not `BR`,
   so they get `/en-us/`.
-- Only the exact paths match (`/` for R1 and R2; `/discord` and `/discord/` for R3 and R4), so no other URL is affected:
+- Only the exact paths match (`/` for R1 and R2; `/discord` and `/discord/` for R3 and R4; `/privacy-policy`,
+  `/privacy-policy/`, `/terms-of-service` and `/terms-of-service/` for R5 and R6), so no other URL is affected:
   `/Discord`, `/discord/x` and every locale URL are untouched, and the targets do not match their own rules, so there
   is no loop. `www` is not covered (open point).
+- **R5 and R6 (D-129):** one language-neutral address for each legal page, for forms outside the site that ask for a
+  Terms or Privacy URL (the Stripe account form among them). The target keeps the path as it came: `/privacy-policy/`
+  goes to `/{locale}/privacy-policy/`, and `/privacy-policy` to `/{locale}/privacy-policy`, which the origin then sends
+  to the address with the trailing slash, inside the same locale tree. The site's own links point at the locale pages
+  (section 1), never at these addresses. `/support` has no such rule (the owner removed it, D-129): it is the
+  server-support page, not customer service, and stays a 404 outside the locale trees.
 - **Preserve query string.** With the option on, Cloudflare puts the original query on the target and discards any query
-  written in the target; the four targets have none. A campaign parameter on `/discord?utm_source=x` therefore reaches
+  written in the target; the six targets have none. A campaign parameter on `/discord?utm_source=x` therefore reaches
   the gate page and is ignored there (routing-locale, gate pages).
 - **Prerequisite.** Single Redirects only apply to traffic proxied by Cloudflare for the hostname (Cloudflare docs, Single
   Redirects, proxied DNS records). The apex record must be proxied (orange cloud); on 2026-11-12 the live site answered
@@ -167,7 +177,7 @@ on**, static target. The `/data/` custom and rate-limit rules of members-json 2.
   `<link rel="alternate" hreflang="x-default" href="https://empirecommunity.org/">`, `<html lang="en-US">` (the
   `x-default` language, so the page has a language as WCAG 3.1.1 requires) and a `lang` on every link or text in the
   other language. The bilingual 404 page and the `/discord` chooser follow the same rule. No script. The root chooser is shown only when R1 and R2 are off or on direct origin access, the `/discord` chooser only when R3 and R4 are.
-- **Source of truth:** these expressions (R1 to R4). The dashboard is not versioned, so Guindaste copies them into the Ops
+- **Source of truth:** these expressions (R1 to R6). The dashboard is not versioned, so Guindaste copies them into the Ops
   Runbook with the date applied; any change is made here first.
 - **Test plan (C-8):** from a Brazilian network, `curl -sI https://empirecommunity.org/?utm_source=t` must answer
   `302` with `location: https://empirecommunity.org/pt-br/?utm_source=t`. From a non-Brazilian network (or the
@@ -179,6 +189,12 @@ on**, static target. The `/data/` custom and rate-limit rules of members-json 2.
   `/discord/`. From a non-Brazilian network expect `/en-us/discord/?utm_source=t`. `curl -sI` of `/pt-br/discord/` and
   `/en-us/discord/` must be 200 with no `Location` (no loop), `/discord/x` and `/Discord` must be 404, and with the
   rules off `/discord` must be the chooser (200). The scheduled integrity check repeats the non-Brazilian case.
+- **Test plan (D-129, legal pages):** from a Brazilian network, `curl -sI "https://empirecommunity.org/terms-of-service/?utm_source=t"`
+  must answer `302` with `location: https://empirecommunity.org/pt-br/terms-of-service/?utm_source=t`, and
+  `/privacy-policy` (no slash) `302` to `https://empirecommunity.org/pt-br/privacy-policy`, which answers `301` to
+  `/pt-br/privacy-policy/`. From a non-Brazilian network expect the same under `/en-us`. `/support` must stay 404. Seen
+  from a Brazilian network on 2026-12-03 for the four addresses; the non-Brazilian case is not verified and the scheduled
+  integrity check does not cover R5 and R6.
 
 ## 4. Page head rules (every locale page)
 
