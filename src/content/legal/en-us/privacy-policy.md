@@ -36,7 +36,7 @@ Money contributions are paid on Mercado Pago, which has its own terms of use and
 
 On this website, we ask for your email, which is required, and the public name, which is optional. We also keep your agreement to the terms (item 3 of the Terms of Use). We do not ask for a CPF (Brazilian tax ID), any other ID, phone or payment details: if Mercado Pago asks for your CPF, you give it on its website, and we never keep it. The public name is not sent to Mercado Pago.
 
-We use the email only to contact you about your contribution, such as a refund request. We send no automatic emails and no receipts; any receipt comes from Mercado Pago. The email is sent to no one: it does not go to Mercado Pago, it is not published, and it does not appear in the public data, internal alerts or technical records.
+We use the email only to contact you about your contribution, such as a refund request. We send no automatic emails and no receipts; any receipt comes from Mercado Pago. The email is not shared with Mercado Pago or published, and it does not appear in the public data, internal alerts or technical records. It passes only through our email providers when you write to us or when we reply (item 8).
 
 To confirm a payment, our contributions service queries Mercado Pago. The answer may carry the payer's data, such as name, email, ID number and Pix details. That data only passes through the service's memory and is dropped at once: it is not stored and does not appear in any record. The email we keep is the one you typed in our form, never the one in those answers.
 
@@ -56,6 +56,7 @@ What the contributions service keeps and for how long:
 - An approved contribution (amount, status, payment method, number of installments, approval date and time, Mercado Pago identifiers and public name): 5 years, as a tax record; after that, the record is anonymized and the Mercado Pago identifiers are deleted. The public name goes earlier if you ask.
 - The email of an approved contribution: erased 180 days after approval, the period in which Mercado Pago allows refunds.
 - The agreement to the terms of an approved contribution (day and time and versions agreed to, no IP): stays with the contribution record for the same 5 years, even after the email is erased, and remains in the anonymized record, when it no longer points to anyone.
+- Internal verification records (the ledger and the audit trail): for the same period as the contribution record, with no email or payer data.
 - Mercado Pago's technical notices about payments: 90 days.
 - Internal alerts and anomaly records: 90 days after they are resolved or sent.
 
@@ -71,11 +72,13 @@ To have your email erased before the period ends, write to legal@empirecommunity
 
 ## 8. Who data is shared with {#sharing}
 
-Only the providers needed to run the website: the hosting provider, Cloudflare and, for contributions, Mercado Pago and Discord (internal alerts). Cloudflare acts as a processor: it processes the connection between you and the website, keeps its own records, outside this website's control, and also stores our encrypted backups. External services linked from the website have their own terms and privacy policies.
+Only the providers needed to run the website: the hosting provider, Cloudflare, our email providers and, for contributions, Mercado Pago and Discord (internal alerts). Cloudflare acts as a processor: it processes the connection between you and the website, keeps its own records, outside this website's control, and also stores our encrypted backups. External services linked from the website have their own terms and privacy policies.
+
+Messages sent to our addresses, such as legal@empirecommunity.org and contact@empirecommunity.org, arrive through Cloudflare, which forwards them to Resend, where our contact inboxes are kept, and to a copy the controller receives in Microsoft Outlook. Our replies go out through Resend. So when you write to us or when we reply, your email address and whatever the message contains pass through these providers.
 
 Internal alerts of the contributions service go to a private Discord channel that only the controller reads. They carry only the kind of alert and internal numbers, such as the number of a contribution on the list or the internal code of a request, which the controller can link to a payment in the Mercado Pago panel. They never carry a name, an amount or payer data. These messages stay on Discord until the controller deletes them.
 
-Some of these providers, such as Cloudflare and Discord, process data outside Brazil under their own terms and policies.
+Some of these providers, such as Cloudflare, Discord, Resend and Microsoft, process data outside Brazil under their own terms and policies.
 
 ## 9. Legal basis {#legal-basis}
 

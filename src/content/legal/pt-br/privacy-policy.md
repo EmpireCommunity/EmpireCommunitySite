@@ -36,7 +36,7 @@ As contribuições em dinheiro são pagas no Mercado Pago, que tem termos de uso
 
 Neste site, pedimos o seu e-mail, que é obrigatório, e o nome público, que é opcional. Guardamos também o seu aceite dos termos (item 3 dos Termos de Uso). Não pedimos CPF, outro documento, telefone nem dados de pagamento: se o Mercado Pago pedir o seu CPF, você o informa no site dele, e nós nunca o guardamos. O nome público não é enviado ao Mercado Pago.
 
-Usamos o e-mail só para falar com você sobre a sua contribuição, como num pedido de estorno. Não enviamos e-mails automáticos nem recibos; recibos, se houver, vêm do Mercado Pago. O e-mail não é enviado a ninguém: não vai ao Mercado Pago, não é publicado e não aparece nos dados públicos, nos alertas internos nem nos registros técnicos.
+Usamos o e-mail só para falar com você sobre a sua contribuição, como num pedido de estorno. Não enviamos e-mails automáticos nem recibos; recibos, se houver, vêm do Mercado Pago. O e-mail não é compartilhado com o Mercado Pago nem publicado, e não aparece nos dados públicos, nos alertas internos nem nos registros técnicos. Ele só passa pelos nossos provedores de e-mail quando você nos escreve ou quando respondemos (item 8).
 
 Para confirmar um pagamento, nosso serviço de contribuições consulta o Mercado Pago. A resposta pode trazer dados de quem pagou, como nome, e-mail, documento e dados do Pix. Esses dados passam só pela memória do serviço e são descartados na hora: não são gravados nem aparecem em registros. O e-mail que guardamos é o que você digitou no nosso formulário, nunca o que vem dessas respostas.
 
@@ -56,6 +56,7 @@ O que o serviço de contribuições guarda e por quanto tempo:
 - Contribuição aprovada (valor, situação, forma de pagamento, número de parcelas, data e hora da aprovação, identificadores do Mercado Pago e nome público): 5 anos, como registro fiscal; depois disso, o registro é anonimizado e os identificadores do Mercado Pago são apagados. O nome público sai antes, se você pedir.
 - E-mail de uma contribuição aprovada: apagado 180 dias depois da aprovação, o prazo em que o Mercado Pago permite estorno.
 - Aceite dos termos de uma contribuição aprovada (dia e hora e versões aceitas, sem IP): fica com o registro da contribuição pelos mesmos 5 anos, mesmo depois que o e-mail é apagado, e continua no registro anonimizado, quando já não aponta para ninguém.
+- Registros internos de verificação (o livro-caixa e a trilha de auditoria): pelo mesmo prazo do registro da contribuição, sem e-mail nem dados de quem pagou.
 - Avisos técnicos do Mercado Pago sobre pagamentos: 90 dias.
 - Alertas internos e registros de anomalias: 90 dias depois de resolvidos ou enviados.
 
@@ -71,11 +72,13 @@ Para apagar o seu e-mail antes do prazo, escreva para legal@empirecommunity.org.
 
 ## 8. Com quem os dados são compartilhados {#sharing}
 
-Apenas com os fornecedores necessários para o site funcionar: a hospedagem, a Cloudflare e, nas contribuições, o Mercado Pago e o Discord (alertas internos). A Cloudflare atua como operadora: processa a conexão entre você e o site, mantém registros próprios, fora do controle deste site, e também guarda as nossas cópias de segurança criptografadas. Os serviços externos para os quais o site aponta têm termos e políticas de privacidade próprios.
+Apenas com os fornecedores necessários para o site funcionar: a hospedagem, a Cloudflare, os provedores do nosso e-mail e, nas contribuições, o Mercado Pago e o Discord (alertas internos). A Cloudflare atua como operadora: processa a conexão entre você e o site, mantém registros próprios, fora do controle deste site, e também guarda as nossas cópias de segurança criptografadas. Os serviços externos para os quais o site aponta têm termos e políticas de privacidade próprios.
+
+As mensagens enviadas para os nossos endereços, como legal@empirecommunity.org e contact@empirecommunity.org, chegam pela Cloudflare, que as encaminha ao Resend, onde ficam as nossas caixas de contato, e a uma cópia que o responsável recebe no Microsoft Outlook. As nossas respostas saem pelo Resend. Por isso, quando você nos escreve ou quando respondemos, o seu e-mail e o que estiver na mensagem passam por esses provedores.
 
 Os alertas internos do serviço de contribuições chegam a um canal privado no Discord, lido só pelo responsável. Eles trazem apenas o tipo do alerta e números internos, como o número de uma contribuição na lista ou o código interno de um pedido, que o responsável consegue ligar a um pagamento no painel do Mercado Pago. Nunca trazem nome, valor nem dados de quem pagou. Essas mensagens ficam no Discord até o responsável apagá-las.
 
-Alguns desses fornecedores, como a Cloudflare e o Discord, tratam dados fora do Brasil, conforme os termos e as políticas de cada um.
+Alguns desses fornecedores, como a Cloudflare, o Discord, o Resend e a Microsoft, tratam dados fora do Brasil, conforme os termos e as políticas de cada um.
 
 ## 9. Base legal {#legal-basis}
 
