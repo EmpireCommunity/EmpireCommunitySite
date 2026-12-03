@@ -67,7 +67,7 @@ To have your name taken off the list, write to legal@empirecommunity.org or open
 
 The day and the amount locate the contribution, and that is enough to remove the name. For other requests about the contribution, such as access or correction, we first confirm through Mercado Pago that the request is yours. A request by Discord ticket is visible to the team that handles tickets and is kept on Discord; if you prefer that only the controller knows, use e-mail.
 
-To have your email erased before the period ends, write to legal@empirecommunity.org. The agreement to the terms and the contribution record stay for the periods above. To ask for a refund, use contact@empirecommunity.org or a Discord ticket instead, as the Terms of Use say (item 3).
+To have your email erased before the period ends, write to legal@empirecommunity.org. The agreement to the terms and the contribution record stay for the periods above. To ask for a refund, use contact@empirecommunity.org or a Discord ticket instead, as the Terms of Use say (item 3). After the email is erased, a refund can still be asked for: we locate the payment by the day and the amount and confirm through Mercado Pago that the request is yours.
 
 ## 8. Who data is shared with {#sharing}
 

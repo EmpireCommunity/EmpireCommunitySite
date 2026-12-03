@@ -67,7 +67,7 @@ Para retirar seu nome da lista, escreva para legal@empirecommunity.org ou abra u
 
 O dia e o valor servem para localizar a contribuição, e basta isso para retirar o nome. Para outros pedidos sobre a contribuição, como acesso ou correção, confirmamos antes que o pedido é seu pelo Mercado Pago. Um pedido por ticket no Discord fica visível para a equipe que atende os tickets e guardado no Discord; se preferir que só o responsável saiba, use o e-mail.
 
-Para apagar o seu e-mail antes do prazo, escreva para legal@empirecommunity.org. O aceite dos termos e o registro da contribuição ficam pelos prazos acima. Para pedir um estorno, o caminho é outro: contact@empirecommunity.org ou ticket no Discord, como dizem os Termos de Uso (item 3).
+Para apagar o seu e-mail antes do prazo, escreva para legal@empirecommunity.org. O aceite dos termos e o registro da contribuição ficam pelos prazos acima. Para pedir um estorno, o caminho é outro: contact@empirecommunity.org ou ticket no Discord, como dizem os Termos de Uso (item 3). Depois que o e-mail é apagado, o estorno ainda pode ser pedido: localizamos o pagamento pelo dia e pelo valor e confirmamos pelo Mercado Pago que o pedido é seu.
 
 ## 8. Com quem os dados são compartilhados {#sharing}
 
