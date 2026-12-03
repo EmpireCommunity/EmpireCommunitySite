@@ -9,6 +9,10 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+### Changed
+
+- Terms of Use and Privacy Policy 3.0 for contributions phase (a) (P3-LEGAL3, D-130; Bússola), from the Legal P3 draft with the D-127/D-128 wording. Terms item 3: payment by Pix, credit or debit card on Mercado Pago, credit in up to 12 installments (no interest for the payer up to 6, interest charged to the payer from 7 to 12), refunds asked by contact@ or a Discord ticket with the e-mail used, the Mercado Pago fee read from each payment, and the consent box naming these Terms and the Privacy Policy (day, time and text versions kept, no IP or browser data). Privacy item 7: the e-mail is now required, used only to contact the payer about the contribution, never sent to Mercado Pago or published, erased 180 days after approval (earlier on request to legal@); the consent record stays with the contribution for its 5 years and after anonymization; the CPF is never kept. Item 9 names the legal bases for the e-mail and the consent record. Ships only with the phase (a) opening release; `effectiveDate` is set to the release day before the merge.
+
 ## [1.0.2] - 2026-12-02
 
 Public wording without donation terms (RN-PUB, D-127 and D-128): visible text, Terms of Use and Privacy Policy 2.1. The other entries below are tests and Dependabot configuration only.

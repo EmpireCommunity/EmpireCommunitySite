@@ -2,8 +2,8 @@
 title: Termos de Uso
 slug: terms-of-service
 locale: pt-br
-version: "2.1"
-effectiveDate: 2026-12-02
+version: "3.0"
+effectiveDate: 2026-12-03
 ---
 
 ## 1. Sobre este site {#about}
@@ -18,15 +18,19 @@ O site e os serviços da comunidade são gratuitos. Nada é vendido. As contribu
 
 Contribuir é voluntário. A contribuição não dá direito a nada e não é uma compra nem uma troca: ela não compra produto, serviço nem vantagem. A EmpireCommunity não arrecada para causas nem para terceiros: as contribuições ajudam a pagar os custos dos serviços que a comunidade já mantém, os servidores de jogos e os projetos de software, como energia, hospedagem, domínios e melhorias dos servidores.
 
-O pagamento é feito no Mercado Pago, pelas regras dele. O valor mínimo é R$ 5 e não há valor máximo nosso; acima de R$ 5.000, pedimos que você digite o valor de novo para confirmar. Todas as contribuições vão para um fundo geral da comunidade: não é possível destinar uma contribuição a um projeto específico.
+O pagamento é feito no Mercado Pago, por Pix, cartão de crédito ou cartão de débito, e segue também os termos do Mercado Pago. O valor mínimo é R$ 5 e não há valor máximo nosso; acima de R$ 5.000, pedimos que você digite o valor de novo para confirmar. Todas as contribuições vão para um fundo geral da comunidade: não é possível destinar uma contribuição a um projeto específico.
 
-Estornos e contestações seguem as regras do Mercado Pago.
+No cartão de crédito, a contribuição pode ser parcelada em até 12 vezes. Até 6 parcelas, não há juros para você: o custo fica com a comunidade. De 7 a 12 parcelas, os juros são cobrados de você, pelas regras do Mercado Pago.
 
-Os números da página Apoiar são montados assim: as contribuições vêm do Mercado Pago; as taxas do Mercado Pago entram no saldo na conferência mensal; as saídas e os ajustes são registrados pelo responsável, com o nome da empresa que recebeu (ou só "Pessoa", quando é uma pessoa física). O saldo é calculado pelo nosso próprio registro e conferido uma vez por mês pelo responsável; ele não é lido da conta do Mercado Pago. Uma correção aparece marcada como corrigida, e a quantidade de registros anulados é publicada. Uma vez por ano, os totais do extrato do Mercado Pago confirmam os números publicados.
+Para pedir um estorno, escreva para contact@empirecommunity.org ou abra um ticket no [Discord](/pt-br/discord/), informando o e-mail usado na contribuição. Não é preciso login nem comprovante. A resposta vai sempre para o e-mail usado na contribuição. O estorno é feito só a pedido, só para quem pagou e pelo mesmo meio de pagamento. Contestações seguem as regras do Mercado Pago.
+
+Os números da página Apoiar são montados assim: as contribuições vêm do Mercado Pago; a taxa do Mercado Pago é lida de cada pagamento e descontada do saldo junto com ele, e a conferência mensal ajusta as taxas que não puderam ser lidas; as saídas e os ajustes são registrados pelo responsável, com o nome da empresa que recebeu (ou só "Pessoa", quando é uma pessoa física). O saldo é calculado pelo nosso próprio registro e conferido uma vez por mês pelo responsável; ele não é lido da conta do Mercado Pago. Uma correção aparece marcada como corrigida, e a quantidade de registros anulados é publicada. Uma vez por ano, os totais do extrato do Mercado Pago confirmam os números publicados.
 
 Quem quiser pode pedir, por ticket no Discord, o cargo de apoiador no Discord e o acesso às funções limitadas do EmpireMuse, como as conexões de rádio e a reprodução 24h. A equipe concede à mão, a seu critério, independentemente do valor da contribuição, e pode encerrar a qualquer momento. Esse pedido não fica ligado a um pagamento nem a um nome público.
 
 Não use o nome público para se passar pela comunidade, por sua equipe ou por outra pessoa. O responsável pode retirar qualquer nome público da lista, sem aviso.
+
+Para contribuir, você marca uma caixa dizendo que leu e concorda com estes Termos e com a Política de Privacidade. Ao aceitar estes Termos, você aceita também as regras do meio de pagamento que usar. Guardamos o dia e a hora do aceite e as versões dos textos aceitos, sem endereço IP nem dados do seu navegador.
 
 ## 4. Informações do site {#information}
 
@@ -58,4 +62,4 @@ Valem as leis do Brasil, em especial a Lei Geral de Proteção de Dados (LGPD) e
 
 ## 11. Alterações e contato {#changes-contact}
 
-Estes termos podem mudar, e a data de vigência será atualizada. Dúvidas: legal@empirecommunity.org.
+Estes termos podem mudar, e a data de vigência será atualizada. Dúvidas sobre estes termos: legal@empirecommunity.org. Estorno de contribuições: contact@empirecommunity.org ou ticket no Discord (item 3).
