@@ -5,7 +5,7 @@ import { getEntry } from 'astro:content';
 import { deriveTotals } from './support-rules.ts';
 import type { SupportTotals } from './support-rules.ts';
 import type { Locale } from './routes.ts';
-import type { DonationsStatus, PartStatus } from '../schemas/support.ts';
+import type { DonationsStatus, PartStatus, SitePhase } from '../schemas/support.ts';
 
 export interface SupportPart {
   id: string;
@@ -17,7 +17,8 @@ export interface SupportPart {
 }
 
 export interface SupportSnapshot {
-  donations: { status: DonationsStatus };
+  /** `openPhases` holds `a` when the path A form replaces the phase 2 form (donations contract phase 3, section 0). */
+  donations: { status: DonationsStatus; openPhases: readonly SitePhase[] };
   goal: { id: string; title: string; description: string; targetCents: number } & SupportTotals;
   parts: SupportPart[];
   partDonations: { accepted: boolean; how: string } | null;
@@ -30,7 +31,7 @@ export async function getSupport(locale: Locale): Promise<SupportSnapshot> {
   // `specs` is valid in the schema and the contract but no page renders it yet: owner data fails the build instead of vanishing.
   if (specs !== undefined) throw new Error('support specs: rendering specs is not built yet (support.astro has no place for them)');
   return {
-    donations,
+    donations: { status: donations.status, openPhases: donations.openPhases ?? [] },
     goal: { id: goal.id, title: goal.title[locale], description: goal.description[locale], targetCents: goal.targetCents, ...deriveTotals(parts, goal.targetCents) },
     parts: parts.map((part) => {
       if (part.photo !== undefined) throw new Error(`support part ${part.id}: rendering a photo is not built yet (needs the image pipeline)`);

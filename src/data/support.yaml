@@ -7,6 +7,9 @@ schemaVersion: 1
 verified: { on: 2026-11-12, by: owner }
 donations:
   status: open
+  # Phase 3 paths the site renders (contract phase 3, section 0). [] keeps the phase 2 form; [a] is the path A form, set only by
+  # the opening release of phase a, together with the service's OPEN_PHASES and Terms and Privacy 3.0 (the build refuses it before).
+  openPhases: []
 goal:
   id: xeon-server
   title:

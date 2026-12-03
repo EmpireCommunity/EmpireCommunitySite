@@ -18,6 +18,8 @@ describe('support schema (D-28)', () => {
     assert.equal(SupportSchema.safeParse(support).success, true);
     assert.equal(SupportSchema.safeParse({ ...support, parts: [] }).success, true);
     assert.equal(SupportSchema.safeParse({ ...support, donations: { status: 'open' } }).success, true, 'open is a valid state (P2-09)');
+    assert.equal(SupportSchema.safeParse({ ...support, donations: { status: 'open', openPhases: [] } }).success, true, 'no phase 3 path open');
+    assert.equal(SupportSchema.safeParse({ ...support, donations: { status: 'open', openPhases: ['a'] } }).success, true, 'path A (P3-SITE-A)');
   });
 
   const rejected: [string, unknown][] = [
@@ -25,6 +27,9 @@ describe('support schema (D-28)', () => {
     ['an open status with a payment field', { ...support, donations: { status: 'open', gateway: 'x' } }],
     ['a Pix field', { ...support, pix: 'key' }],
     ['a payment field inside donations', { ...support, donations: { status: 'not-open', gateway: 'x' } }],
+    ['a phase 3 path that is not built on the site', { ...support, donations: { status: 'open', openPhases: ['b'] } }],
+    ['path A listed twice', { ...support, donations: { status: 'open', openPhases: ['a', 'a'] } }],
+    ['path A while not open', { ...support, donations: { status: 'not-open', openPhases: ['a'] } }],
     ['no verified block', { ...support, verified: undefined }],
     ['a part without a Portuguese or English name', { ...support, parts: [{ ...part, name: { 'pt-br': 'RAM' } }] }],
     ['a purchased part without acquiredOn', { ...support, parts: [{ ...part, acquiredOn: undefined }] }],

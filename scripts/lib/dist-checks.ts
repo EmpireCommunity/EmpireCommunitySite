@@ -328,6 +328,12 @@ export function hasEffectiveDate(markdown: string): boolean {
   return /^effectiveDate:\s*\S/m.test(front);
 }
 
+/** The `version` of a legal Markdown file's front matter (`"3.0"`), or undefined when it has none of the `major.minor` shape. */
+export function legalVersion(markdown: string): string | undefined {
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(markdown)?.[1] ?? '';
+  return /^version:\s*(["']?)(\d+\.\d+)\1\s*$/m.exec(front)?.[2];
+}
+
 const PAYMENT_MARKERS: [RegExp, string][] = [
   [/data-pix/i, 'attribute data-pix'],
   [/mercadopago|mpago\.la/i, 'payment-provider host or short link'],

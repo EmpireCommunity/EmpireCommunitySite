@@ -34,6 +34,9 @@ const reached = goal.remainingCents === 0;
 // Donations are `not-open` until the opening (P2-12). Open adds the form and the transparency panel; the "soon" notice and
 // the not-open sentence go away, so the page never says both. While `not-open`, no form, panel or script reaches the page.
 const donationsOpen = support.donations.status === 'open';
+// Phase 3 path A (`donations.openPhases` holds `a`) replaces the phase 2 form; until the opening release the phase 2 form stays
+// (donations contract phase 3, section 0 "Transition": the service refuses the new keys while `a` is closed).
+const pathA = support.donations.openPhases.includes('a');
 ---
 
 <BaseLayout locale={locale} routeKey="support">
@@ -71,7 +74,7 @@ const donationsOpen = support.donations.status === 'open';
       {
         donationsOpen ? (
           <>
-            <DonationsOpen locale={locale} />
+            <DonationsOpen locale={locale} pathA={pathA} />
             <DonationsPanel locale={locale} />
           </>
         ) : (
