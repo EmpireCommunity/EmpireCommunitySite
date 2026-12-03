@@ -136,7 +136,7 @@
   "donations.pathA.method.note": "Você escolhe as parcelas e confirma o pagamento na página do Mercado Pago.",
   "donations.pathA.email.label": "E-mail",
   "donations.pathA.email.help": "Usado só para falar com você sobre esta contribuição, como num pedido de estorno. Não aparece no site.",
-  "donations.pathA.email.retention": "Apagamos o e-mail 180 dias depois da contribuição aprovada. Se o pagamento não for concluído, ele é apagado em até 14 dias. As cópias de segurança podem guardá-lo por mais um tempo, até vencerem, como explica a Política de Privacidade.",
+  "donations.pathA.email.retention": "Apagamos o e-mail 180 dias depois da contribuição aprovada. Se o pagamento não for concluído, ele é apagado 14 dias depois que o pedido expira. As cópias de segurança podem guardá-lo por mais um tempo, até vencerem, como explica a Política de Privacidade.",
   "donations.pathA.consent.label": "Li e concordo com os {terms} e a {privacy}.",
   "donations.pathA.consent.terms": "Termos de Uso (abre em nova aba)",
   "donations.pathA.consent.privacy": "Política de Privacidade (abre em nova aba)",

@@ -136,7 +136,7 @@
   "donations.pathA.method.note": "You choose the installments and confirm the payment on the Mercado Pago page.",
   "donations.pathA.email.label": "E-mail",
   "donations.pathA.email.help": "Used only to contact you about this contribution, such as a refund request. It never appears on the site.",
-  "donations.pathA.email.retention": "We erase the e-mail 180 days after the contribution is approved. If the payment is not completed, it is erased within 14 days. Backups may keep it a while longer, until they expire, as the Privacy Policy explains.",
+  "donations.pathA.email.retention": "We erase the e-mail 180 days after the contribution is approved. If the payment is not completed, it is erased 14 days after the request expires. Backups may keep it a while longer, until they expire, as the Privacy Policy explains.",
   "donations.pathA.consent.label": "I have read and agree to the {terms} and the {privacy}.",
   "donations.pathA.consent.terms": "Terms of Use (opens in a new tab)",
   "donations.pathA.consent.privacy": "Privacy Policy (opens in a new tab)",

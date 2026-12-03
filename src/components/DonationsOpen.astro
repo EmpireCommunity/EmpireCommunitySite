@@ -105,6 +105,7 @@ const note = 'thanks-note mb-24 max-w-[40rem] border border-pauta-forte px-16 py
             <legend class={legend}>{textA('method.legend')}</legend>
             <p id="method-note" class={help}>{textA('method.note')}</p>
             <div class="mt-12 max-w-[32rem] border-b border-pauta">
+              {/* The 20 px radio is centred on the first line of its title: top margin = (body line height - 20 px) / 2. */}
               {PATH_A_METHODS.map((method) => (
                 <label class="group flex min-h-[56px] cursor-pointer items-start gap-12 border-t border-pauta py-16">
                   <input
@@ -113,7 +114,7 @@ const note = 'thanks-note mb-24 max-w-[40rem] border border-pauta-forte px-16 py
                     value={method}
                     required
                     data-summary-method={textA(`summary.${method}`)}
-                    class="mt-2 size-[20px] shrink-0 cursor-pointer accent-papel"
+                    class="mt-[calc((var(--text-body)*var(--text-body--line-height)-20px)/2)] size-[20px] shrink-0 cursor-pointer accent-papel"
                   />
                   <span class="flex flex-col gap-4">
                     <span class="text-body font-medium text-papel group-hover:underline">{textA(`method.${method}`)}</span>
