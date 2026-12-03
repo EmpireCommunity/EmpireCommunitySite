@@ -440,15 +440,16 @@ Rules:
   `fieldset` with a `legend`, each `required`, none pre-checked; the only radios allowed), hidden `kind=one_off` and
   `currency=BRL` (`routeDonation` has no default), `email` (`type="email"`, `required`, `maxlength="254"`; the server is the
   only validator) and `consent` (one native checkbox, `value="1"`, `required`, never pre-ticked, never ticked by script; the
-  only checkbox allowed), whose label links the Terms and the Privacy Policy on the same origin in a new tab
-  (`target="_blank" rel="noopener"`, D-121). No `box` (the server sets the box of a one-off, D-120), no `cycles`, no
+  only checkbox allowed), whose one wrapping label links the locale Terms and Privacy Policy pages once each, in a new tab
+  (`target="_blank"`, `rel` holding `noopener`; C11, D-121). No path A control is `disabled` (a disabled control is left out of
+  the post). No `box` (the server sets the box of a one-off, D-120), no `cycles`, no
   `discord`: each is an unknown field. A nameless method `fieldset` is the one more form-associated element allowed (never
-  `disabled`). The block also holds three return notes, `#obrigado`, `#pendente` and `#nao-concluido` (`.thanks-note`,
+  `disabled`). The block also holds three return notes, `#obrigado`, `#pendente` and `#nao-concluido` (each with the `thanks-note` class,
   shown only by `:target`, `role="status"`), the fragments of the service's path A return URLs; they say nothing about the
   donor or a payment, and the page never reads the query string. The guard reads the shape the way the service does: any
   phase 3 key makes the form a phase 3 form, so the phase 2 form never carries one, and the build compares the shape with
   `openPhases`; the live monitor accepts either shape. Script, only as enhancement: the consent error line (icon and words,
-  `aria-describedby` set only while it shows) instead of the browser bubble, and a summary line (`aria-live="polite"`) that
+  `aria-describedby` set only while it shows) instead of the browser bubble, and a summary line (`aria-live="polite"`, rewritten only when its text changes) that
   repeats the amount as typed and the chosen method, never the e-mail and never a figure of its own. Words live in
   `donations.pathA.*`; the phase 2 words stay in `donations.open.*` until the phase 2 form is removed after the opening.
 - **Goal is a milestone, not an end (D-22).** Reaching it (`remainingCents` is 0) switches the progress text to the

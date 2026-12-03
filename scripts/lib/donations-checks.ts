@@ -11,6 +11,7 @@
 // Astro writes clean HTML, and markup that needs error recovery to mean anything is markup to refuse. Attribute values are the
 // decoded ones the browser sees: `&#47;` is a slash here as it is there.
 import { CHECKOUT_PATH, CONSENT_VALUE, EMAIL_MAXLENGTH, PATH_A_FIXED, PATH_A_METHODS } from '../../src/lib/donation-amount.ts';
+import { isLocale, routePath } from '../../src/lib/routes.ts';
 import { err } from './dist-checks.ts';
 import type { Finding } from './dist-checks.ts';
 import { attrsOf, elementsOf, isElement, parsedReadings, textOf } from './html-tree.ts';
@@ -71,7 +72,8 @@ const DONATIONS_STATES = ['not-open', 'open', 'soon'];
  * - phase 2: only `amount`, `locale` and `display_name`, no radio and no checkbox;
  * - path A (contract phase 3, sections 0 and a): those plus the `method` radios (pix, credit, debit, each once, required, none
  *   checked), the hidden `kind=one_off` and `currency=BRL`, one required `email` field and one required `consent` checkbox of value
- *   `1`, never pre-ticked; the block holds the three return notes. Any other phase 3 key (`box`, `cycles`, `discord`) is unknown.
+ *   `1`, never pre-ticked, whose label links the locale Terms and Privacy pages in a new tab; no path A control is disabled; the
+ *   block holds the three return notes with the `thanks-note` class. Any other phase 3 key (`box`, `cycles`, `discord`) is unknown.
  */
 function openBlockFindings(inside: readonly Item[], file: string, locale: string | undefined): { shape: FormShape; findings: Finding[] } {
   const findings: Finding[] = [];
@@ -183,8 +185,45 @@ function pathAFindings(named: ReadonlyMap<string, Map<string, string>[]>, inside
   const consent = single(named, 'consent', 'checkbox', CONSENT_VALUE);
   if (consent === undefined || !consent.has('required')) findings.push(err(file, `the path A form needs one required consent checkbox of value "${CONSENT_VALUE}" (C11)`));
   if ((named.get('consent') ?? []).some((attrs) => attrs.has('checked'))) findings.push(err(file, 'the consent checkbox is never pre-ticked (C11)'));
-  const ids = new Set(inside.map((item) => item.attrs.get('id')));
-  for (const note of PATH_A_NOTES) if (!ids.has(note)) findings.push(err(file, `the path A block needs the #${note} return note`));
+  // A disabled control is left out of the post without a word: a disabled method drops that choice (R-4), a disabled hidden value or
+  // consent turns every submission into a refusal (Ensaio S1).
+  for (const [name, all] of named) {
+    if (PATH_A_FIELDS.has(name) && all.some((attrs) => attrs.has('disabled'))) findings.push(err(file, `no path A control is disabled: ${name}`));
+  }
+  // Each note shows only as the fragment target (`.thanks-note:target`); without the class it shows to every visitor (Ensaio S2).
+  for (const note of PATH_A_NOTES) {
+    const element = inside.find((item) => item.attrs.get('id') === note);
+    if (element === undefined) findings.push(err(file, `the path A block needs the #${note} return note`));
+    else if (!(element.attrs.get('class') ?? '').split(/\s+/).includes('thanks-note')) findings.push(err(file, `the #${note} return note carries the thanks-note class`));
+  }
+  findings.push(...consentLinkFindings(inside, named.get('locale')?.[0]?.get('value'), file));
+  return findings;
+}
+
+/**
+ * The consent label names our Terms of Use and our Privacy Policy (C11, D-121): the label that wraps the consent box holds one link
+ * to the locale's Terms page and one to its Privacy page, each opening in a new tab with `rel` holding `noopener`, so the typed form
+ * is not lost (Design P3 2). The service records `terms-3.0;privacy-3.0` as what the donor agreed to (Ensaio, P3-SITE-A-QA Minor 1).
+ */
+function consentLinkFindings(inside: readonly Item[], locale: string | undefined, file: string): Finding[] {
+  const consent = inside.find((item) => item.name === 'input' && item.attrs.get('name') === 'consent');
+  if (consent === undefined) return [];
+  if (locale === undefined || !isLocale(locale)) return [err(file, 'the consent links need the form locale to name the locale Terms and Privacy pages')];
+  const labels = inside.filter((item) => item.name === 'label' && insideOf(item.element).has(consent.element));
+  const label = labels[0];
+  if (labels.length !== 1 || label === undefined) return [err(file, 'the consent checkbox sits inside exactly one label')];
+  const within = insideOf(label.element);
+  const links = inside.filter((item) => item.name === 'a' && within.has(item.element));
+  const findings: Finding[] = [];
+  for (const key of ['terms', 'privacy'] as const) {
+    const href = routePath(locale, key);
+    const matching = links.filter((link) => link.attrs.get('href') === href);
+    const link = matching[0];
+    const newTab = link !== undefined && link.attrs.get('target') === '_blank' && (link.attrs.get('rel') ?? '').toLowerCase().split(/\s+/).includes('noopener');
+    if (matching.length !== 1 || !newTab) {
+      findings.push(err(file, `the consent label links ${href} once, with target="_blank" and rel="noopener" (C11, D-121)`));
+    }
+  }
   return findings;
 }
 

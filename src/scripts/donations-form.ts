@@ -52,13 +52,15 @@ const email = form?.querySelector<HTMLInputElement>('#email') ?? null;
 if (form !== null && summary !== null && field !== null && email !== null && consent !== null) {
   const update = (): void => {
     const method = form.querySelector<HTMLInputElement>('input[name="method"]:checked');
-    summary.textContent = summaryText({
+    const next = summaryText({
       template: summary.dataset.template ?? '',
       amount: field.value,
       methodPhrase: method?.dataset.summaryMethod,
       emailTyped: email.value.trim() !== '',
       consentTicked: consent.checked,
     });
+    // Written only when it changes: rewriting the same text in an aria-live region can repeat the announcement (Ensaio S3).
+    if (summary.textContent !== next) summary.textContent = next;
   };
   form.addEventListener('input', update);
   form.addEventListener('change', update);

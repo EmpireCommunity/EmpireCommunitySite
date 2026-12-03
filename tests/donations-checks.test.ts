@@ -351,7 +351,7 @@ const PATH_A_FORM = [
   '<button type="submit">Continuar</button>',
   '</form>',
 ].join('');
-const NOTES = '<p id="obrigado">Obrigado</p><p id="pendente">Pendente</p><p id="nao-concluido">Não concluído</p>';
+const NOTES = '<p id="obrigado" class="thanks-note">Obrigado</p><p id="pendente" class="thanks-note">Pendente</p><p id="nao-concluido" class="thanks-note">Não concluído</p>';
 const pathABlock = (form = PATH_A_FORM, notes = NOTES) => `<div data-donations="open">${notes}${form}</div>`;
 const OPEN_A = { ...OPEN, shape: 'path-a' } as const;
 const swapA = (from: string, to: string) => {
@@ -405,7 +405,8 @@ test('path A: every field rule of the contract and Design P3 is enforced (P3-SIT
   ];
   for (const [label, block] of bad) assert.ok(errors(supportPage(openPage(block), 'p', OPEN_A)) >= 1, label);
   for (const id of ['obrigado', 'pendente', 'nao-concluido']) {
-    const notes = NOTES.replace(new RegExp(`<p id="${id}">[^<]*</p>`), '');
+    const notes = NOTES.replace(new RegExp(`<p id="${id}" class="thanks-note">[^<]*</p>`), '');
+    assert.notEqual(notes, NOTES, id);
     assert.ok(errors(supportPage(openPage(pathABlock(PATH_A_FORM, notes)), 'p', OPEN_A)) >= 1, `no #${id} note`);
   }
   // Any phase 3 key turns the form into a phase 3 form, as the service reads it: a phase 2 form never carries one.
@@ -436,5 +437,40 @@ test('donations.openPhases: path A needs open and Terms and Privacy at exactly 3
   assert.ok(errors(supportStatus(data('not-open', ['a']), false, v3).findings) >= 1, 'path A while not open');
   for (const bad of [['b'], ['a', 'a'], ['a', 'b'], 'a', [1], null]) {
     assert.equal(errors(supportStatus(data('open', bad), false, v3).findings), 1, JSON.stringify(bad));
+  }
+});
+
+// Ensaio P3-SITE-A-QA (Minor 1): the consent label must name the Terms and the Privacy Policy (C11, D-121; Design P3 2).
+test('path A: the consent label names the Terms and the Privacy Policy as same-origin links in a new tab (C11, D-121; Ensaio)', () => {
+  const terms = '<a href="/pt-br/terms-of-service/" target="_blank" rel="noopener">Termos</a>';
+  const privacy = '<a href="/pt-br/privacy-policy/" target="_blank" rel="noopener">Privacidade</a>';
+  const bad: [string, string][] = [
+    ['no Terms link', swapA(terms, 'Termos')],
+    ['no Privacy link', swapA(privacy, 'Privacidade')],
+    ['no link at all', swapA(`${terms} e a ${privacy}`, 'Termos e a Privacidade')],
+    ['the Terms link opens in the same tab', swapA(terms, '<a href="/pt-br/terms-of-service/">Termos</a>')],
+    ['the Privacy link has no noopener', swapA(privacy, '<a href="/pt-br/privacy-policy/" target="_blank">Privacidade</a>')],
+    ['the Terms link points at another page', swapA(terms, '<a href="/pt-br/" target="_blank" rel="noopener">Termos</a>')],
+    ['the links sit outside the consent label', swapA(`${terms} e a ${privacy}.</label>`, `</label>${terms} ${privacy}`)],
+  ];
+  for (const [label, block] of bad) assert.ok(errors(supportPage(openPage(block), 'p', OPEN_A)) >= 1, label);
+});
+
+test('path A: no named control is disabled, since a disabled control is silently left out of the post (Ensaio S1, R-4)', () => {
+  const cases: [string, string, string][] = [
+    ['a method radio', '<input type="radio" name="method" value="debit" required>', '<input type="radio" name="method" value="debit" required disabled>'],
+    ['the hidden kind', '<input type="hidden" name="kind" value="one_off">', '<input type="hidden" name="kind" value="one_off" disabled>'],
+    ['the hidden currency', '<input type="hidden" name="currency" value="BRL">', '<input type="hidden" name="currency" value="BRL" disabled>'],
+    ['the e-mail', 'maxlength="254" required>', 'maxlength="254" required disabled>'],
+    ['the consent', 'name="consent" value="1" required>', 'name="consent" value="1" required disabled>'],
+  ];
+  for (const [label, from, to] of cases) assert.ok(errors(supportPage(openPage(swapA(from, to)), 'p', OPEN_A)) >= 1, label);
+});
+
+test('path A: each return note carries the thanks-note class, so it shows only as the fragment target (Ensaio S2)', () => {
+  for (const id of ['obrigado', 'pendente', 'nao-concluido']) {
+    const notes = NOTES.replace(`<p id="${id}" class="thanks-note">`, `<p id="${id}">`);
+    assert.notEqual(notes, NOTES, id);
+    assert.ok(errors(supportPage(openPage(pathABlock(PATH_A_FORM, notes)), 'p', OPEN_A)) >= 1, `#${id} without thanks-note`);
   }
 });
