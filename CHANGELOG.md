@@ -9,6 +9,8 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Secret ignores (B-SEC-IGN): `.gitignore` also ignores `*.env` and `secrets/`; `.env.example` stays allowed.
+
 ## [1.1.0] - 2026-12-03
 
 Opens phase 3 path A on the site (P3-OPEN-SITE, owner order of 2026-12-03): `support.yaml` sets `donations.openPhases: [a]`, so the Support page renders the path A form, and Terms of Use and Privacy Policy 3.0 take effect today (`effectiveDate` 2026-12-03 in all four files; the build refuses `[a]` without 3.0 in all four). Minor version: it adds a feature (the path A form) with no breaking change to routes, data files or the deploy templates.
