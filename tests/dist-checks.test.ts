@@ -42,6 +42,9 @@ test('a link, form action or source to the pay host fails in legal pages too (P3
     '[pague](pay.empirecommunity.org)', '[pague](https://pay.empirecommunity.org)', '<https://pay.empirecommunity.org>', 'https://pay.empirecommunity.org',
     'em pay.empirecommunity.org/p/abc', 'em pay.empirecommunity.org.evil.example', 'em evil-pay.empirecommunity.org', 'em pay.empirecommunity.org e <a href="https://pay.empirecommunity.org">aqui</a>',
     'em checkout.stripe.com',
+    '[p]: pay.empirecommunity.org', '[p]:\npay.empirecommunity.org',
+    '[aqui]( pay.empirecommunity.org)',
+    '[aqui](\npay.empirecommunity.org)', '> [aqui](\n> pay.empirecommunity.org)',
   ];
   for (const text of linked) for (const file of LEGAL_FILES) assert.equal(errors(paymentGuard(text, file, new Set())), 1, `${file}: ${text}`);
 });

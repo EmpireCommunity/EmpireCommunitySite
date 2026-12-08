@@ -350,8 +350,11 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}
 const LEGAL_TEXT_FILES: ReadonlySet<string> = new Set(LOCALES.flatMap((locale) => (['terms', 'privacy'] as const).flatMap(
   (key) => [`src/content/legal/${locale}/${slugOf(key)}.md`, `${routePath(locale, key).slice(1)}index.html`],
 )));
-/** The pay host written as running prose: no scheme, slash, path or longer name around it, and not a Markdown link target. */
-const PAY_HOST_AS_PROSE = /(?<![^\s(>])(?<!\]\()pay\.empirecommunity\.org(?=[.,;:)]*(?:\s|<|$))/gi;
+/**
+ * The pay host written as running prose: no scheme, slash, path or longer name around it, and not a Markdown link target, which is
+ * what follows `](` or the `]:` of a reference definition, across spaces, line breaks and quote markers.
+ */
+const PAY_HOST_AS_PROSE = /(?<![^\s(>])(?<!\][(:][\s>]*)pay\.empirecommunity\.org(?=[.,;:)]*(?:\s|<|$))/gi;
 
 /**
  * What the markers read. A legal text tells the payer where they pay (Privacy 3.1), so there the pay host passes as prose and in no
