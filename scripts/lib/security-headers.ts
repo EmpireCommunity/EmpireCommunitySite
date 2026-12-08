@@ -18,7 +18,7 @@ export const STRICT_CSP = supportCsp([]).replace("form-action 'self';", "form-ac
 export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), interest-cohort=()';
 
 /**
- * HTML carries its encoding in the header (routing-locale section 6; the support page guard reads UTF-8): `text/html; charset=utf-8`.
+ * HTML carries its encoding in the header (routing-locale section 6; the guard of the strict pages reads UTF-8): `text/html; charset=utf-8`.
  * Only a 2xx answer is held to it: nginx does not run its charset filter on redirect or error answers (small bodies no browser renders as a page).
  * Returns the problem, or `undefined` when the answer is fine. The HTTP test applies it to every response it fetches.
  *
