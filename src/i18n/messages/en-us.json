@@ -245,7 +245,7 @@
   "transparency.fig.month": "raised this month",
   "transparency.fig.month.period": "{month} {year}, from {from} to {to}",
   "transparency.fig.month.meaning": "Contributions approved in this period, before fees. A partial refund lowers a contribution's amount, and a full refund or a chargeback removes it, so this figure can go down later.",
-  "transparency.month.rule": "A contribution month starts on the last business day of the month before: money that comes in on that day already counts for the next month. Business days are Monday to Friday, except national holidays.",
+  "transparency.month.rule": "A contribution month starts on the last business day of the month before: money that comes in on that day already counts for the next month. Business days are Monday to Friday, except national bank holidays (Carnival and Corpus Christi included).",
   "transparency.empty.donations": "No contributions yet.",
   "transparency.empty.out": "No expenses recorded yet.",
   "transparency.seeAlso": "See also {planning} and how to {contribute}.",

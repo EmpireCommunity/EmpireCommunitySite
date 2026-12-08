@@ -262,3 +262,7 @@ test('a strict page without the form refuses forms, named controls, a late chars
   assert.ok(strictPage(page('<meta charset="utf-8"><title>x</title>')).length > 0);
   assert.equal(donationsOpen(page(good, '<p>ok</p>')), false);
 });
+
+test('critical: a released contribute page with the open form says donations are open, so a ledger page may carry its panel (Ensaio, SITE-IA-QA)', () => {
+  assert.equal(donationsOpen(supportDocument(openBlock())), true);
+});

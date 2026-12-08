@@ -355,3 +355,19 @@ test('a streamed body of exactly the limit is accepted and one byte more is refu
   assert.equal(over.log.cancelled, true);
   assert.equal(over.log.textCalled, false);
 });
+
+test('critical: the month figure is hidden when the list is incomplete, and each "none yet" row follows its list (Ensaio, SITE-IA-QA)', async () => {
+  const complete = makePanel();
+  await startPanel(complete.root, makeEnv(reply(JSON.stringify(fixture))).env);
+  assert.equal(complete.blocks.month?.hidden, false);
+  assert.equal(complete.blocks['donations-empty']?.hidden, true);
+  assert.equal(complete.blocks['out-empty']?.hidden, true);
+
+  const donations = Array.from({ length: 100 }, (_, index) => ({ seq: 101 - index, date: '2026-12-01', cents: 500, name: null }));
+  const incomplete = { ...fixture, received: { totalCents: 50500, count: 101, feesCents: 0 }, donations, out: [], adjustments: [], balance: { calculatedCents: 50500, reconciledOn: null } };
+  const partial = makePanel();
+  await startPanel(partial.root, makeEnv(reply(JSON.stringify(incomplete))).env);
+  assert.equal(partial.blocks.month?.hidden, true);
+  assert.equal(partial.blocks['donations-empty']?.hidden, true);
+  assert.equal(partial.blocks['out-empty']?.hidden, false);
+});

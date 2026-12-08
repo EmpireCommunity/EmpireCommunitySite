@@ -245,7 +245,7 @@
   "transparency.fig.month": "arrecadado no mês",
   "transparency.fig.month.period": "{month} de {year}, de {from} a {to}",
   "transparency.fig.month.meaning": "Contribuições aprovadas no período, antes das taxas. Um estorno parcial reduz o valor da contribuição, e um estorno total ou uma contestação a retira da conta, por isso este número pode diminuir depois.",
-  "transparency.month.rule": "O mês de contribuição começa no último dia útil do mês anterior: o que entra nesse dia já conta para o mês seguinte. Dias úteis são de segunda a sexta, menos os feriados nacionais.",
+  "transparency.month.rule": "O mês de contribuição começa no último dia útil do mês anterior: o que entra nesse dia já conta para o mês seguinte. Dias úteis são de segunda a sexta, menos os feriados bancários nacionais (inclusive Carnaval e Corpus Christi).",
   "transparency.empty.donations": "Ainda não há contribuições.",
   "transparency.empty.out": "Ainda não há saídas registradas.",
   "transparency.seeAlso": "Veja também o {planning} e como {contribute}.",
