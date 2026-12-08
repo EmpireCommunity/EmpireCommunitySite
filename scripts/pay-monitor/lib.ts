@@ -1,0 +1,68 @@
+// Rules of the payment-page monitor (Donations contract phase 3, G6 and G7; Threat Model P3-GW, PC-R3 to PC-R7). Node built-ins only.
+// Everything printed is a fixed finding word plus an id from our own baseline: never page text, a header value or a URL of the answer.
+import { createHash } from 'node:crypto';
+
+export const ORIGIN = 'https://pay.empirecommunity.org';
+// Every 200 variant of the baseline says what each of these must be: an exact value, or null for "not sent".
+export const PINNED_HEADERS = ['content-security-policy', 'content-security-policy-report-only', 'permissions-policy', 'cache-control',
+  'referrer-policy', 'x-content-type-options', 'strict-transport-security', 'x-robots-tag'] as const;
+
+export interface Variant { status: number; headers?: Record<string, string | null>; bodySha256?: string; assets?: Record<string, string> }
+export interface Target { id: string; path: string; accept: Variant[] }
+export interface Baseline { targets: Target[] }
+export interface Answer { status: number; headers: Record<string, string>; bodySha256: string }
+export interface Observation { id: string; page: Answer; assets: Record<string, Answer> }
+
+const HASH = /^[0-9a-f]{64}$/;
+const ID = /^[a-z0-9-]{1,40}$/;
+const PATH = /^\/(?!\/)[A-Za-z0-9._~/-]{0,200}$/;
+
+/** The reviewed baseline, or an error: an empty or loose baseline never passes. */
+export function parseBaseline(text: string): Baseline {
+  const data = JSON.parse(text) as Baseline;
+  const bad = (): never => { throw new Error('invalid baseline'); };
+  if (!Array.isArray(data.targets) || data.targets.length === 0) bad();
+  for (const target of data.targets) {
+    if (!ID.test(target.id) || !PATH.test(target.path) || !Array.isArray(target.accept) || target.accept.length === 0) bad();
+    for (const variant of target.accept) {
+      if (variant.status === 404) continue;
+      if (variant.status !== 200 || !HASH.test(variant.bodySha256 ?? '')) bad();
+      if (PINNED_HEADERS.some((name) => variant.headers?.[name] === undefined)) bad();
+      for (const [path, hash] of Object.entries(variant.assets ?? {})) if (!PATH.test(path) || !HASH.test(hash)) bad();
+    }
+  }
+  if (new Set(data.targets.map((target) => target.id)).size !== data.targets.length) bad();
+  return data;
+}
+
+export const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
+
+/** The kind of a transient failure (PC-R5), or undefined for an answer the page-change step can judge. */
+export function reachProblem(answer: Answer): 'edge-challenge' | 'unreachable' | undefined {
+  if (answer.headers['cf-mitigated'] !== undefined || answer.status === 403 || answer.status === 429) return 'edge-challenge';
+  if (answer.status >= 500) return 'unreachable';
+  return undefined;
+}
+
+function variantFindings(target: Target, variant: Variant, seen: Observation): string[] {
+  const found: string[] = [];
+  if (seen.page.status !== variant.status) return [`${target.id} status`];
+  if (variant.status !== 200) return found;
+  for (const name of PINNED_HEADERS) if ((seen.page.headers[name] ?? null) !== variant.headers?.[name]) found.push(`${target.id} header ${name}`);
+  if (seen.page.bodySha256 !== variant.bodySha256) found.push(`${target.id} body`);
+  Object.entries(variant.assets ?? {}).forEach(([path, hash], index) => {
+    const asset = seen.assets[path];
+    if (asset?.status !== 200 || asset.bodySha256 !== hash) found.push(`${target.id} asset ${index + 1}`);
+  });
+  return found;
+}
+
+/** Page-change findings: none when one accepted variant matches in full (a release accepts old and new for a while). */
+export function pageFindings(target: Target, seen: Observation): string[] {
+  const always: string[] = [];
+  if (seen.page.headers['set-cookie'] !== undefined) always.push(`${target.id} cookie`);
+  if (/^(hit|stale|updating|revalidated)$/i.test(seen.page.headers['cf-cache-status'] ?? '')) always.push(`${target.id} cached`);
+  const perVariant = target.accept.map((variant) => variantFindings(target, variant, seen));
+  const closest = perVariant.reduce((best, next) => (next.length < best.length ? next : best));
+  return [...always, ...closest];
+}

@@ -1,0 +1,41 @@
+name: Pay monitor
+
+# Donations contract phase 3, G6 and G7 (PC-R3 to PC-R7): public observations only; no secret, no cache, no artifact, no dependency.
+# The step names are read by the host job of the Donations repository: renaming one changes its alerts.
+# The hourly schedule is added with the first real baseline (scripts/pay-monitor/README.md).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pay-monitor
+  cancel-in-progress: false
+
+jobs:
+  pay-monitor:
+    name: Payment pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Reachability
+        run: node scripts/pay-monitor/monitor.ts reach "$RUNNER_TEMP"
+
+      - name: Page change
+        run: node scripts/pay-monitor/monitor.ts compare "$RUNNER_TEMP"
+
+      - name: Verdict
+        run: echo "Both checks ran and passed."
