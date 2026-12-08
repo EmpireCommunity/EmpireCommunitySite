@@ -474,6 +474,7 @@ Rules:
   word "Pix" and "Mercado Pago" in any page text are reported as a **warning** with their locations, for the PR
   reviewer to confirm they do not suggest a donation can be made now. The scheduled integrity check applies the same
   rules to the delivered pages ([deploy](deploy.md) section 8).
+  The phase (c) hosts `checkout.stripe.com` and `pay.empirecommunity.org` are markers too; the one exception is `pay.empirecommunity.org` written as plain text in the four legal sources and their built pages (never in `href`, `action`, `src` or any other attribute).
 - **No analytics beacon on the support pages**, and their CSP omits the Cloudflare analytics hosts (routing-locale
   section 6); Cloudflare HTML-rewriting features are off site-wide (routing-locale section 5). This setting is kept
   from launch so that the later donation contract starts from the strict baseline; any change to it belongs to that
