@@ -1,7 +1,7 @@
 import { HTML_LANG, LOCALES, routePath, type Locale } from '../../src/lib/routes.ts';
 // Pure decisions for deploy section 8. Inputs are public, untrusted responses; time is supplied by the caller.
 import ts from 'typescript';
-import { DEFAULT_CSP, SUPPORT_CSP, SUPPORT_CSP_PHASE_C, PERMISSIONS_POLICY, hstsProblem } from './security-headers.ts';
+import { DEFAULT_CSP, STRICT_CSP, SUPPORT_CSP, SUPPORT_CSP_PHASE_C, PERMISSIONS_POLICY, hstsProblem } from './security-headers.ts';
 import { membersFromPayload } from '../../src/lib/members.ts';
 import { discordLinks, htmlLang, internalDiscordLinks, paymentGuard } from './dist-checks.ts';
 import { charsetFirst, donationsBlock, donationsBlockElsewhere, noReferrerMeta, notOpenText } from './donations-checks.ts';
@@ -98,16 +98,21 @@ export function noPayment(html: string, support: boolean, locale?: string): stri
     // meta is part of the delivered page (the return from a payment carries identifiers in its address).
     const found = donationsBlock(html, 'live page', locale);
     problems.push(...found.findings.map((finding) => finding.message));
-    if (found.state === 'not-open' && notOpenText(html) === '') problems.push('Support needs one plain-text not-open block');
+    if (found.state === 'not-open' && notOpenText(html) === '') problems.push('The contribute page needs one plain-text not-open block');
     problems.push(...noReferrerMeta(html, 'live page').map((finding) => finding.message), ...charsetFirst(html, 'live page').map((finding) => finding.message));
   }
   if (!support) problems.push(...donationsBlockElsewhere(html, 'live page').map((finding) => finding.message));
   return problems;
 }
 
+/** A strict page without the form still sends no Referer: a payment return may land on it with identifiers in the address. */
+export function noReferrer(html: string): string[] {
+  return noReferrerMeta(html, 'live page').map((finding) => finding.message);
+}
+
 export function rewriting(html: string): string[] {
   return /data-cfemail|__cf_email__|\/cdn-cgi\/(?:scripts\/|l\/email-protection)|rocket-loader|text\/rocketscript|data-cfasync|cloudflareinsights|data-cf-beacon/i.test(decoded(html))
-    ? ['Support HTML rewriting or analytics marker detected'] : [];
+    ? ['Strict page HTML rewriting or analytics marker detected'] : [];
 }
 
 export function rootRedirect(response: PublicResponse): string[] {
@@ -140,13 +145,13 @@ export function liveMembers(text: string, now: number): string[] {
   return now - updatedAt > 3 * 24 * 60 * 60 * 1000 ? ['Member count is older than three days'] : [];
 }
 
-export function publicHeaders(response: PublicResponse, support: boolean): string[] {
+export function publicHeaders(response: PublicResponse, support: boolean, strict = false): string[] {
   const problems: string[] = [];
   // The phase (c) hosts are accepted only on a live page that carries the phase (c) form (donations contract phase 3, G6): read from
   // the released page, never from main. Anything else is held to the narrower policy.
   const supportPolicy = support && donationsBlock(response.text, 'live page').shape === 'path-c' ? SUPPORT_CSP_PHASE_C : SUPPORT_CSP;
   const expected: Record<string, string> = {
-    'content-security-policy': support ? supportPolicy : DEFAULT_CSP,
+    'content-security-policy': support ? supportPolicy : strict ? STRICT_CSP : DEFAULT_CSP,
     'permissions-policy': PERMISSIONS_POLICY,
     'cross-origin-opener-policy': 'same-origin',
     'cache-control': 'no-cache',

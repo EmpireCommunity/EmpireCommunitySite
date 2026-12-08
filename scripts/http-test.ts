@@ -7,7 +7,7 @@ import { INTEGRITY_PENDING } from './lib/integrity-pending.ts';
 // Usage: BASE_URL=http://127.0.0.1:18080 node scripts/http-test.ts      (add PUBLIC=1 for the proxy-layer headers)
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
-import { DEFAULT_CSP, SUPPORT_CSP, SUPPORT_CSP_PHASE_C, PERMISSIONS_POLICY, hstsProblem, htmlCharsetProblem } from './lib/security-headers.ts';
+import { DEFAULT_CSP, STRICT_CSP, SUPPORT_CSP, SUPPORT_CSP_PHASE_C, PERMISSIONS_POLICY, hstsProblem, htmlCharsetProblem } from './lib/security-headers.ts';
 import { PENDING } from './lib/pending.ts';
 import { isIntendedEdgeBlock } from './lib/edge-block.ts';
 import { membersAnswerSide, workerMembersProblems } from './lib/members-headers.ts';
@@ -61,9 +61,12 @@ async function checkPath(expected: Expectation, init: RequestInit = {}, probed?:
 }
 
 const home = await checkPath({ path: '/pt-br/', status: [200], csp: DEFAULT_CSP, cache: NO_CACHE });
-await checkPath({ path: '/en-us/support/', status: [200], csp: supportPolicy, cache: NO_CACHE });
-// Slashless: redirected, and the redirect already carries the support-page CSP.
-await (await checkPath({ path: '/en-us/support', status: [301], csp: supportPolicy, cache: NO_CACHE })).arrayBuffer();
+// The page with the form and the three strict pages without it. Slashless addresses are redirected,
+// and the redirect already carries the policy of its page.
+for (const [page, csp] of [['contribute', supportPolicy], ['support', STRICT_CSP], ['transparency', STRICT_CSP], ['planning', STRICT_CSP]] as const) {
+  await checkPath({ path: `/en-us/${page}/`, status: [200], csp, cache: NO_CACHE });
+  await (await checkPath({ path: `/en-us/${page}`, status: [301], csp, cache: NO_CACHE })).arrayBuffer();
+}
 await checkPath({ path: '/no-such-page/', status: [404], csp: DEFAULT_CSP, cache: NO_CACHE });
 await checkPath({ path: '/healthz', status: [200], csp: DEFAULT_CSP, cache: 'no-store' });
 // members.json is served by the Worker in production; the origin fallback may not exist yet. Either way the headers

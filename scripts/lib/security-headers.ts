@@ -1,6 +1,6 @@
 // Expected values from routing-locale section 6, shared by local HTTP tests and the public integrity monitor.
 export const DEFAULT_CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-// The support pages' form posts to the donations service (`'self'`), which answers with a redirect to the one payment host of its
+// The contribute page's form posts to the donations service (`'self'`), which answers with a redirect to the one payment host of its
 // allowlist; browsers apply `form-action` to that redirect, so the host is listed here and nowhere else (donations contract
 // section 2, T-56 m1). The directive is an HTTP header, so no payment host is ever written in the page.
 // Phase 3 (c) adds exactly two more `form-action` hosts, only while the site data opens phase c (donations contract phase 3, G6 and
@@ -9,9 +9,12 @@ export const DEFAULT_CSP = "default-src 'self'; script-src 'self' https://static
 const PHASE_A_FORM_HOSTS = ['https://www.mercadopago.com.br'] as const;
 const PHASE_C_FORM_HOSTS = [...PHASE_A_FORM_HOSTS, 'https://checkout.stripe.com', 'https://pay.empirecommunity.org'] as const;
 const supportCsp = (hosts: readonly string[]): string =>
-  `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' ${hosts.join(' ')}; frame-ancestors 'none'`;
+  `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action ${["'self'", ...hosts].join(' ')}; frame-ancestors 'none'`;
+// SUPPORT_CSP and SUPPORT_CSP_PHASE_C are the policies of the page with the form, now `contribute`.
 export const SUPPORT_CSP = supportCsp(PHASE_A_FORM_HOSTS);
 export const SUPPORT_CSP_PHASE_C = supportCsp(PHASE_C_FORM_HOSTS);
+// SITE-IA: the same strict policy with no form at all (form-action 'none'), for `support` (it still receives the gateway returns), `transparency` and `planning`.
+export const STRICT_CSP = supportCsp([]).replace("form-action 'self';", "form-action 'none';");
 export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), interest-cohort=()';
 
 /**

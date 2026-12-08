@@ -158,6 +158,10 @@ test('public header invariants detect missing headers, CSP changes, cookies and 
     assert.ok(publicHeaders(response, true).length > 0, key);
   }
   assert.ok(publicHeaders(snapshot('', 200, headers), false).length > 0);
+  // SITE-IA: a strict page without the form is refused the payment host, and passes only with form-action 'none'.
+  const strict = { ...headers, 'content-security-policy': headers['content-security-policy'].replace("'self' https://www.mercadopago.com.br", "'none'") };
+  assert.deepEqual(publicHeaders(snapshot('', 200, strict), false, true), []);
+  assert.ok(publicHeaders(snapshot('', 200, headers), false, true).length > 0);
 });
 
 test('the support CSP carries the phase (c) hosts exactly while the live page carries the phase (c) form (donations contract G6)', () => {
