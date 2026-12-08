@@ -497,7 +497,8 @@ Rules:
 ### 10.1 The money pages and the contribution month (1.1, SITE-IA; owner decisions 2026-12-08)
 
 Routes and serving rules: [routing-locale](routing-locale.md) 1.1 (`support`, `contribute`, `transparency`,
-`planning`; one CSP, no beacon and `no-referrer` on all four). Structure and copy outline: the note "Design Site IA"
+`planning`; no beacon and `no-referrer` on all four; the form CSP on `contribute`, the same policy with `form-action
+'none'` on the other three). Structure and copy outline: the note "Design Site IA"
 (Bússola). This section moves what section 10 says about "the Support page" and fixes the one figure the site computes.
 Where section 10 above names the Support page for the donations block, the form, the panel or their scripts, read the
 page of the table below; every other rule of section 10 (the strict schema, the parse5 guard and its rules, the

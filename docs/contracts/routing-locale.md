@@ -32,7 +32,8 @@ Locale path segments are `pt-br` and `en-us`; the `lang` attribute and `hreflang
 - **The money pages (1.1, SITE-IA; owner decision 2026-12-08):** `support` (Suporte / Support: help channels, plus a
   pointer to Contribute), `contribute` (Contribuir / Contribute: the payment form), `transparency` (Transparência /
   Transparency: the statement) and `planning` (Planejamento / Planning). They share the serving rules of section 5 and
-  section 6 (no analytics beacon, the money-page CSP, `<meta name="referrer" content="no-referrer">`), so a donor's
+  section 6 (no analytics beacon, a strict CSP with no analytics host, `<meta name="referrer" content="no-referrer">`; only
+  `contribute` allows a form action), so a donor's
   name, a return address or a payment identifier never reaches an analytics host or a `Referer`. The header has six
   items (Projetos, Infraestrutura, Participar, Contribuir, Organização, Suporte); Transparency and Planning are reached
   from Contribute's local navigation and the footer. No redirect from the old content: `/support/` keeps its URL.
@@ -240,7 +241,7 @@ code **302**, **preserve query string: on**; R1 to R4 have a static target, R5 a
   Ops Runbook with the date): **Email Address Obfuscation** (it replaces visible e-mail addresses in the HTML, which
   would alter contact addresses), **Rocket Loader** (it rewrites script loading and conflicts with
   the CSP), and **automatic Web Analytics injection**. Any other feature that modifies delivered HTML is also off.
-  The integrity check in [deploy](deploy.md) section 8 checks the delivered contribute page (the support page before 1.1) for the expected state block and no payment marker, so a
+  The integrity check in [deploy](deploy.md) section 8 checks the delivered money pages of both locales and the home pages (1.1: the donations block only on `contribute`, no-referrer and no rewriting marker on the four money pages) for the expected state block and no payment marker, so a
   re-enabled feature is detected.
 
 ## 6. nginx (`nginxinc/nginx-unprivileged`, port 8080)
@@ -319,22 +320,25 @@ add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment
 add_header Cross-Origin-Opener-Policy "same-origin" always;
 ```
 
-`$csp_policy` comes from one `map $uri $csp_policy` in the http context, with two values:
+`$csp_policy` comes from one `map $uri $csp_policy` in the http context, with three values, matched in this order:
 
 | Paths | Content-Security-Policy |
 |---|---|
 | default | `default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
-| `^/(pt-br\|en-us)/(support\|contribute\|transparency\|planning)(/\|$)` (the money pages, 1.1) | `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' https://www.mercadopago.com.br; frame-ancestors 'none'` |
+| `^/(pt-br\|en-us)/contribute(/\|$)` (1.1; the support pages before it) | `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' https://www.mercadopago.com.br; frame-ancestors 'none'` |
+| `^/(pt-br\|en-us)/(support\|transparency\|planning)(/\|$)` (1.1) | `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
 
 - nginx sends `charset utf-8` (the `charset` directive, default `charset_types`), so every HTML answer is `text/html; charset=utf-8`, and every page also
   starts its `head` with `<meta charset="utf-8">`. The HTTP test checks the header; `check-dist` and the integrity monitor check the meta on the money
   pages (the guard of site-data section 10 reads them as UTF-8, and a browser that guessed another encoding could read the markup differently).
 - The money-page pattern also matches each of the four paths without the slash (for example `/pt-br/contribute`), so the 301 to the slash form
-  already carries the money-page policy (the HTTP test asserts it).
+  already carries the policy of its page (the HTTP test asserts it).
 - The money pages have **no Cloudflare analytics hosts** in their CSP and carry no beacon. The form lives on
-  `contribute` only (site-data section 10); the other three carry the same policy so that the rule is one pattern. `data:` is **not** allowed
+  `contribute` only (site-data section 10), so only its policy names a form action; `support`, `transparency` and
+  `planning` carry the same policy with `form-action 'none'` (one pattern for the three; `planning` is held to it although
+  it shows no payment content, so that every money page shares one rule). `data:` is **not** allowed
   in `img-src` anywhere; an inline `<svg>` element is markup, not an image request, and is not affected. The
-  support-page policy is the baseline of the donation contract (P2-09): its only loosening is `form-action 'self' https://www.mercadopago.com.br`. While the site data opens phase 3 (c) (`donations.openPhases` holds `c`), and only then, that directive is `form-action 'self' https://www.mercadopago.com.br https://checkout.stripe.com https://pay.empirecommunity.org` (donations contract phase 3, G6: the Stripe hosted page and our payment origin, both reached by the service's `303`); `nginx/nginx.conf` changes in the same release as the flag, the HTTP test compares the header with `openPhases`, and the live monitor accepts the two hosts only on a live page with the phase (c) form. The form posts to the donations service (`'self'`), which answers `303` to the one host of its allowlist, and browsers apply `form-action` to that redirect (T-56 m1); the directive is a header, so the HTML never names the payment host (payment guard, site-data section 10). The money pages also carry `<meta name="referrer" content="no-referrer">`, because the return from a payment carries identifiers in its address (on `contribute`, and on `support` while it keeps the return notes, site-data section 10); `connect-src 'self'` already covers the panel's snapshot request.
+  contribute policy (the support policy before 1.1) is the baseline of the donation contract (P2-09): its only loosening is `form-action 'self' https://www.mercadopago.com.br`. While the site data opens phase 3 (c) (`donations.openPhases` holds `c`), and only then, that directive is `form-action 'self' https://www.mercadopago.com.br https://checkout.stripe.com https://pay.empirecommunity.org` (donations contract phase 3, G6: the Stripe hosted page and our payment origin, both reached by the service's `303`); `nginx/nginx.conf` changes in the same release as the flag, the HTTP test compares the header with `openPhases`, and the live monitor accepts the two hosts only on a live page with the phase (c) form. The form posts to the donations service (`'self'`), which answers `303` to the one host of its allowlist, and browsers apply `form-action` to that redirect (T-56 m1); the directive is a header, so the HTML never names the payment host (payment guard, site-data section 10). The money pages also carry `<meta name="referrer" content="no-referrer">`, because the return from a payment carries identifiers in its address (on `contribute`, and on `support` while it keeps the return notes, site-data section 10.1), and `transparency` and `planning` carry it too, so the four share one rule that the integrity monitor checks; `connect-src 'self'` already covers the panel's snapshot request.
 - The Cloudflare hosts in the default policy are what the Web Analytics beacon uses to load and report; Cloudflare's
   documentation checked here does not list them, so Ensaio verifies C-5 against the real snippet and adjusts.
 - The proxy layer in front of the origin adds `X-Content-Type-Options: nosniff`, `Referrer-Policy:
@@ -379,7 +383,7 @@ add_header Cross-Origin-Opener-Policy "same-origin" always;
 ### HTTP header test (required check)
 
 Run in CI against the built image, and again against the public URL after a deploy. For each of `/pt-br/`,
-`/en-us/support/`, `/en-us/contribute/` and `/pt-br/contribute` (no slash: the 301 carries the money-page policy), `/pt-br/discord/`, `/en-us/discord/`, `/discord`, an unknown path (status 404), a hashed file under `/_astro/`, `/data/members.json` and `/healthz`,
+`/en-us/contribute/`, `/en-us/support/`, `/en-us/transparency/` and `/en-us/planning/`, each also without the slash (the 301 carries the policy of its page), `/pt-br/discord/`, `/en-us/discord/`, `/discord`, an unknown path (status 404), a hashed file under `/_astro/`, `/data/members.json` and `/healthz`,
 assert:
 
 - `Content-Security-Policy` is present and equals the policy for that path (the money pages have no Cloudflare
