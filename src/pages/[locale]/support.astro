@@ -79,12 +79,14 @@ const source = 'mt-8 text-body-sm text-papel-suave';
             name={t(locale, 'support.channels.discord.name')}
             nameHref={routePath(locale, 'discord')}
             description={t(locale, 'support.channels.discord.for')}
-            wide
+            whole
           />
-          <RegisterRow name={site.contact.general} nameHref={`mailto:${site.contact.general}`} description={t(locale, 'support.channels.contact.for')} wide />
-          <RegisterRow name={site.contact.legal} nameHref={`mailto:${site.contact.legal}`} description={t(locale, 'support.channels.legal.for')} wide />
+          <RegisterRow name={site.contact.general} nameHref={`mailto:${site.contact.general}`} description={t(locale, 'support.channels.contact.for')} whole />
+          <RegisterRow name={site.contact.legal} nameHref={`mailto:${site.contact.legal}`} description={t(locale, 'support.channels.legal.for')} whole />
         </RegisterList>
-        <p class="max-w-[72ch] border-t border-pauta py-16 text-body-sm text-papel-suave">{t(locale, 'support.channels.ticketNote')}</p>
+        <div class="border-t border-pauta py-16">
+          <p class="max-w-[72ch] text-body-sm text-papel-suave">{t(locale, 'support.channels.ticketNote')}</p>
+        </div>
       </IndexSection>
 
       <IndexSection title={t(locale, 'support.payments.title')} rows>

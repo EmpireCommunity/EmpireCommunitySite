@@ -170,8 +170,9 @@ export function monthFields(snapshot: Snapshot, lang: string, template: string):
   const words: Record<string, string> = {
     month: format(`${figure.key}-01`, { month: 'long' }),
     year: figure.key.slice(0, 4),
-    from: format(figure.startsOn, short),
-    to: format(figure.endsOn, short),
+    // "Nov 30" never splits across two lines (the template keeps the whole range together the same way).
+    from: format(figure.startsOn, short).replaceAll(' ', ' '),
+    to: format(figure.endsOn, short).replaceAll(' ', ' '),
   };
   return {
     month: formatCents(figure.raisedCents, lang),

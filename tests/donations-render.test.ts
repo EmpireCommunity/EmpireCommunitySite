@@ -101,7 +101,7 @@ test('the month fields name the open month and its first and last business day, 
   const pt = monthFields(rows, 'pt-BR', labels.monthPeriod);
   assert.equal(pt?.month.replace(/\s/g, ' '), 'R$ 25,00');
   assert.equal(pt?.monthPeriod, 'dezembro de 2026, de 30/11 a 30/12');
-  assert.equal(monthFields(rows, 'en-US', '{month} {year}, from {from} to {to}')?.monthPeriod, 'December 2026, from Nov 30 to Dec 30');
+  assert.equal(monthFields(rows, 'en-US', '{month} {year}, from {from} to {to}')?.monthPeriod, 'December 2026, from Nov 30 to Dec 30', 'a day never splits from its month');
   assert.equal(monthFields({ ...rows, received: { ...rows.received, count: 2 } }, 'pt-BR', labels.monthPeriod), undefined);
 });
 

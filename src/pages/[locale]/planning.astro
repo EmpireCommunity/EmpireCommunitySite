@@ -29,8 +29,8 @@ const donationsOpen = (await getSupport(locale)).donations.status === 'open';
     <p class="mt-4 max-w-[64ch]">{t(locale, 'planning.principles.causes')}</p>
   </PageHead>
   <MoneyNav locale={locale} current="planning" />
-  <div class="frame pt-24 lg:pt-32">
-    <Index closed>
+  <div class="frame">
+    <Index closed flush>
       <GoalSection locale={locale} full />
       {donationsOpen && <DonationsDone locale={locale} />}
       <IndexSection title={t(locale, 'planning.costs.title')}>

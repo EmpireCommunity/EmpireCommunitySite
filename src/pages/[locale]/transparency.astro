@@ -27,8 +27,8 @@ const donationsOpen = (await getSupport(locale)).donations.status === 'open';
     <p class="mt-4 max-w-[64ch]">{t(locale, 'support.transparency.data')}</p>
   </PageHead>
   <MoneyNav locale={locale} current="transparency" />
-  <div class="frame pt-24 lg:pt-32">
-    <Index closed>
+  <div class="frame">
+    <Index closed flush>
       {
         donationsOpen ? (
           <DonationsPanel locale={locale} />

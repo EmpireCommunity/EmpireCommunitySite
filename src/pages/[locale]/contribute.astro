@@ -38,7 +38,8 @@ const pathC = support.donations.openPhases.includes('c');
 <BaseLayout locale={locale} routeKey="contribute">
   <PageHead title={t(locale, 'contribute.title')} lead={t(locale, 'contribute.lead')} wide />
   <MoneyNav locale={locale} current="contribute" />
-  <div class="frame pt-24 lg:pt-32">
+  {/* Open, the first section hangs from the local nav rule; before that the "soon" notice keeps its own spacing. */}
+  <div class:list={['frame', !donationsOpen && 'pt-24 lg:pt-32']}>
     {
       !donationsOpen && (
         <p
@@ -51,7 +52,7 @@ const pathC = support.donations.openPhases.includes('c');
       )
     }
 
-    <Index closed>
+    <Index closed flush={donationsOpen}>
       <GoalSection locale={locale} />
 
       {
