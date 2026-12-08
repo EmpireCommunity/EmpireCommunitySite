@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# SUP-SITE-SCAN-GATE (Sentinela): the nginx findings accepted in .github/image-scan-ignore.json are "not reachable" only because of what
+# the configuration does not switch on. Reads an `nginx -T` dump on stdin and fails if it switches any of that on.
+set -euo pipefail
+export LC_ALL=C
+# One statement per line: comments dropped, lines joined, split at ; { } so that layout cannot hide a directive.
+statements="$(sed 's/#.*//' | tr '\n\t\r' '   ' | tr ';{}' '\n\n\n' | tr -d "\"'" | sed 's/^ *//; s/  */ /g; s/ $//')"
+[ -n "$statements" ] || { echo "::error::empty nginx configuration dump"; exit 1; }
+banned='^(listen .* (ssl|quic|http2)( |$)|(http2|http3|ssi|gzip|ssl_early_data) on$|(mail|stream)$|(resolver|proxy_pass|mirror)( |$))'
+if hits="$(grep -E "$banned" <<< "$statements")"; then
+  echo "::error::nginx configuration switches on a feature the image scan triage depends on being off: $(tr '\n' ';' <<< "$hits")"
+  exit 1
+fi

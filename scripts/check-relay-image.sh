@@ -16,7 +16,9 @@ major="$(tr -d '[:space:]v' < .nvmrc | cut -d. -f1)"
 [[ "$base" =~ ^(docker\.io/library/)?node:${major}(\.[0-9]+)*-alpine[0-9.]*@sha256:[0-9a-f]{64}$ ]] \
   || fail "base must be the official node:${major} Alpine image pinned by digest, got: $base"
 if grep -qiE '^[[:space:]]*LABEL.*traefik\.' "$dockerfile"; then fail "the Dockerfile has a traefik.* label"; fi
-if grep -qE '^[[:space:]]*(ADD|RUN)[[:space:]].*(npm|pnpm|yarn|apk|corepack)' "$dockerfile"; then fail "the relay image adds no package install"; fi
+# The one allowed line removes the npm of the base (never run here; its bundled packages only add findings). Nothing is installed.
+npm_removal='RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx'
+if grep -vxF "$npm_removal" "$dockerfile" | grep -qE '^[[:space:]]*(ADD|RUN)[[:space:]].*(npm|pnpm|yarn|apk|corepack)'; then fail "the relay image adds no package install"; fi
 
 docker pull --quiet "$base" > /dev/null || fail "could not pull $base to inspect it"
 for ref in "$image" "$base"; do
@@ -65,7 +67,7 @@ elif ! grep -qE "^S (644|444) 0:0 ${added//./\\.}$" <<< "$changes"; then fail "t
 # reasoning in the private backlog entry B-IMG2-T). A Node or OpenSSL change, or a date past the review, fails until judged again.
 node_reviewed='24.23.0 3.5.9'
 node_review_by=20261215
-node_found="$(docker run --rm --network none --read-only --cap-drop ALL --entrypoint node "$image" \
+node_found="$(docker run --rm --pull never --network none --read-only --cap-drop ALL --entrypoint node "$image" \
   -p 'process.versions.node + " " + process.versions.openssl')" || node_found=unreadable
 [ "$node_found" = "$node_reviewed" ] \
   || fail "Node and its OpenSSL are '$node_found', reviewed '$node_reviewed': review B-IMG2-T again, then update this script"

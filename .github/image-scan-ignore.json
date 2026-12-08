@@ -1,136 +1,88 @@
 {
   "ignore": [
     {
-      "id": "GHSA-25mm-r35j-6hgm",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-113425",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
     },
     {
-      "id": "GHSA-343g-5v7x-x325",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-118899",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
     },
     {
-      "id": "GHSA-3wwj-8j6r-q339",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-121810",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
     },
     {
-      "id": "GHSA-4pf9-5fpx-xmr6",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-123007",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
     },
     {
-      "id": "GHSA-5qxq-cgm8-6j7r",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-123633",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
     },
     {
-      "id": "GHSA-6wwr-g865-f46r",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-123634",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
     },
     {
-      "id": "GHSA-72fp-85cc-g945",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-132779",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
     },
     {
-      "id": "GHSA-7c32-79xj-j3jp",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-4738",
+      "package": "zlib",
+      "reason": "B-IMG4-T: code not present in this library; reasoning in the private backlog",
+      "expires": "2026-12-15"
     },
     {
-      "id": "GHSA-9239-v992-p74f",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-85091",
+      "package": "zlib",
+      "reason": "B-IMG4-T: function not used by this image; reasoning in the private backlog",
+      "expires": "2026-12-15"
     },
     {
-      "id": "GHSA-98v3-7xjr-fg83",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-107891",
+      "package": "musl",
+      "reason": "B-IMG4-T: no outside input reaches it; reasoning in the private backlog",
+      "expires": "2026-12-15"
     },
     {
-      "id": "GHSA-9hmx-4f52-v64x",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-107891",
+      "package": "musl-utils",
+      "reason": "B-IMG4-T: no outside input reaches it; reasoning in the private backlog",
+      "expires": "2026-12-15"
     },
     {
-      "id": "GHSA-ffhw-4r4q-5cwv",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-140044",
+      "package": "busybox",
+      "reason": "B-IMG4-T: the affected service is never run; reasoning in the private backlog",
+      "expires": "2026-12-15"
     },
     {
-      "id": "GHSA-gvrf-jx37-rjv5",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-140044",
+      "package": "busybox-binsh",
+      "reason": "B-IMG4-T: the affected service is never run; reasoning in the private backlog",
+      "expires": "2026-12-15"
     },
     {
-      "id": "GHSA-hqgx-p3r3-2cfg",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
-    },
-    {
-      "id": "GHSA-jmj2-9c5q-vw73",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
-    },
-    {
-      "id": "GHSA-mhqm-9wj8-w7r4",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
-    },
-    {
-      "id": "GHSA-mpg7-vg3p-wc3m",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
-    },
-    {
-      "id": "GHSA-ph3c-p786-j4rp",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
-    },
-    {
-      "id": "GHSA-qv2w-fc3h-pm27",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
-    },
-    {
-      "id": "GHSA-rgjp-p5j7-w36x",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
-    },
-    {
-      "id": "GHSA-wpwg-r92p-fjjh",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
-    },
-    {
-      "id": "GHSA-xm6h-2993-3ch9",
-      "package": "tar",
-      "reason": "B-IMG4-T: tar bundled with npm in the Node base of the relay; the relay never runs npm",
-      "expires": "2027-01-07"
+      "id": "CVE-2026-140044",
+      "package": "ssl_client",
+      "reason": "B-IMG4-T: the affected service is never run; reasoning in the private backlog",
+      "expires": "2026-12-15"
     }
   ]
 }

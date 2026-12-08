@@ -47,4 +47,11 @@ if ! docker run --rm --entrypoint sh "$image" -c '
   fi
 '; then fail "unexpected content in the image"; fi
 
+# The effective configuration of the image, base includes and all (scripts/check-nginx-reach.sh).
+if ! dump="$(docker run --rm --pull never --network none --read-only --tmpfs /tmp --entrypoint nginx "$image" -T 2>/dev/null)"; then
+  fail "nginx -T failed in the image"
+elif ! scripts/check-nginx-reach.sh <<< "$dump"; then
+  status=1
+fi
+
 exit "$status"
