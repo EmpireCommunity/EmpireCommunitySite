@@ -28,12 +28,16 @@ LABEL org.opencontainers.image.title="EmpireCommunitySite" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}"
 USER root
-# SUP-OPENSSL: no nginx-unprivileged image carries Alpine's OpenSSL 3.5.10 yet (checked 2026-12-08), so the two libraries are upgraded at
-# the exact version (a withdrawn version fails the build). Drop this step at the first base digest that already has them.
-# Alpine keeps only the latest version, so a later rebuild of this commit can fail at the pin: roll back with the signed release
-# digest, never with a rebuild. apk info -e proves both versions are installed.
-RUN apk add --no-cache libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
- && apk info -e libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 > /dev/null
+# SUP-OPENSSL, SUP-SITE-NGINX: no nginx-unprivileged image has these fixes yet (checked 2026-12-08), so the packages are upgraded from
+# Alpine main at exact versions. This replaces the nginx.org build of nginx with Alpine's, and drops its unused http.d and apk-new file.
+# Drop the whole step at the first official base digest that carries the fixes (nginx 1.30.8 or 1.31.10 and later).
+# Alpine keeps only the latest version, so a later rebuild of this commit can fail at a pin: roll back with the signed release digest,
+# never with a rebuild. apk info -e proves every version is installed.
+RUN set -eu; pins="nginx=1.30.8-r2 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 zlib=1.4-r0 musl=1.2.6-r3 musl-utils=1.2.6-r3 \
+      busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32"; \
+    apk add --no-cache $pins; \
+    apk info -e $pins > /dev/null; \
+    rm -rf /etc/nginx/http.d /etc/nginx/nginx.conf.apk-new
 RUN rm -rf /usr/share/nginx/html/* /etc/nginx/conf.d/*
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
