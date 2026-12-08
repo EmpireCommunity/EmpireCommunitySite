@@ -31,10 +31,16 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
 
+      - name: Baseline
+        run: node scripts/pay-monitor/monitor.ts check
+
+      # Fails only for edge-challenge and unreachable, which the host treats as transient.
       - name: Reachability
         run: node scripts/pay-monitor/monitor.ts reach "$RUNNER_TEMP"
 
+      # Runs after a transient failure too: it judges every target that was reached.
       - name: Page change
+        if: ${{ !cancelled() }}
         run: node scripts/pay-monitor/monitor.ts compare "$RUNNER_TEMP"
 
       - name: Verdict
