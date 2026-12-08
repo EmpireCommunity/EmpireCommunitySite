@@ -4,10 +4,12 @@
 set -euo pipefail
 export LC_ALL=C
 # One statement per line: comments dropped, lines joined, split at ; { } so that layout cannot hide a directive.
+# Limit: a # inside a quoted value cuts the rest of that line, so a directive written after it on the same line would be missed; our
+# configuration keeps one directive per line. nginx reads flag values without case (gzip ON), so the match ignores case.
 statements="$(sed 's/#.*//' | tr '\n\t\r' '   ' | tr ';{}' '\n\n\n' | tr -d "\"'" | sed 's/^ *//; s/  */ /g; s/ $//')"
 [ -n "$statements" ] || { echo "::error::empty nginx configuration dump"; exit 1; }
-banned='^(listen .* (ssl|quic|http2)( |$)|(http2|http3|ssi|gzip|ssl_early_data) on$|(mail|stream)$|(resolver|proxy_pass|mirror)( |$))'
-if hits="$(grep -E "$banned" <<< "$statements")"; then
+banned='^(listen .* (ssl|quic|http2)( |$)|(http2|http3|ssi|gzip|ssl_early_data) on$|(mail|stream)$|(resolver|proxy_pass|fastcgi_pass|grpc_pass|uwsgi_pass|scgi_pass|memcached_pass|mirror|load_module)( |$))'
+if hits="$(grep -iE "$banned" <<< "$statements")"; then
   echo "::error::nginx configuration switches on a feature the image scan triage depends on being off: $(tr '\n' ';' <<< "$hits")"
   exit 1
 fi
