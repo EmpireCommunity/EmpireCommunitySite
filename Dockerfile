@@ -1,6 +1,6 @@
 # Site image: static files in nginx-unprivileged (docs/adr/0001-stack.md section 3, docs/contracts/deploy.md section 4).
 # Both base images are pinned by digest; Dependabot (docker ecosystem) keeps them current.
-ARG NODE_IMAGE=node:24-alpine@sha256:a34ab6d7f6f4813f4d0c5469d74685604b962fbdbf5793a7bc7b4998ecb867c8
+ARG NODE_IMAGE=node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
 ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.30-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6
 
 # ---- build: dist/ is built and checked here, so the files that ship are the files that were checked ----
@@ -28,6 +28,12 @@ LABEL org.opencontainers.image.title="EmpireCommunitySite" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}"
 USER root
+# SUP-OPENSSL: no nginx-unprivileged image carries Alpine's OpenSSL 3.5.10 yet (checked 2026-12-08), so the two libraries are upgraded at
+# the exact version (a withdrawn version fails the build). Drop this step at the first base digest that already has them.
+# Alpine keeps only the latest version, so a later rebuild of this commit can fail at the pin: roll back with the signed release
+# digest, never with a rebuild. apk info -e proves both versions are installed.
+RUN apk add --no-cache libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
+ && apk info -e libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 > /dev/null
 RUN rm -rf /usr/share/nginx/html/* /etc/nginx/conf.d/*
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf

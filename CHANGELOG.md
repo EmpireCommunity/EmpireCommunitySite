@@ -9,6 +9,7 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Image OpenSSL (SUP-OPENSSL; Guindaste; High: supply chain): the site runtime upgrades `libcrypto3` and `libssl3` to Alpine's 3.5.10-r0; the Node base of the site build and of the member-count relay moves to the `node:24-alpine` digest that carries it (Node 24.23.0; the OpenSSL built into Node stays 3.5.9). The relay image check now fails if that Node or OpenSSL version changes, or after 2026-12-15, until B-IMG2-T is reviewed again.
 - Phase 3 (c) on the site, closed (P3-C-8; Vitral; High: support CSP and contribution form). `donations.openPhases` accepts `[a, c]`: the path A form gains the international card (`card_intl`, Stripe, in reais, from R$ 20) and neutral payment words (`donations.pathC.*`, copy approved by design; the strings design marked for the owner still wait for that approval), no external-link icon on its submit button, and the support CSP `form-action` adds `https://checkout.stripe.com` and `https://pay.empirecommunity.org`. Nothing served changes while the value stays `[a]`. The payment guard refuses the two hosts written in page or content, except `pay.empirecommunity.org` as plain text in the legal sources and pages (Privacy 3.1 names it). The build refuses `[a, c]` without Terms and Privacy 3.1; the HTTP test and the live monitor accept the two hosts only with phase (c) open.
 - Secret ignores (B-SEC-IGN): `.gitignore` also ignores `*.env` and `secrets/`; `.env.example` stays allowed.
 
