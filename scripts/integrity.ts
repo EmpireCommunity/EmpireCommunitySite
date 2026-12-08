@@ -92,7 +92,8 @@ for (const path of ['/pt-br/', '/en-us/', ...['contribute', 'support', 'transpar
     const response = await once(path);
     const form = path.endsWith('/contribute/');
     const strict = STRICT_PAGE.test(path);
-    return [...successful(response), ...noPayment(response.text, form, path.split('/')[1]),
+    const allowPanel = /\/(transparency|planning)\/$/.test(path);
+    return [...successful(response), ...noPayment(response.text, form, path.split('/')[1], allowPanel),
       ...(strict ? rewriting(response.text) : []), ...(strict && !form ? noReferrer(response.text) : [])];
   });
 }

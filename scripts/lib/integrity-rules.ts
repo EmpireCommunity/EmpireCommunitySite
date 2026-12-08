@@ -88,7 +88,8 @@ export function discordRedirect(response: PublicResponse): string[] {
   } catch { return ['Invalid Discord redirect location']; }
 }
 
-export function noPayment(html: string, support: boolean, locale?: string): string[] {
+/** `support` is the page with the form (contribute since SITE-IA); `allowPanel` admits the read-only panel on a page without it. */
+export function noPayment(html: string, support: boolean, locale?: string, allowPanel = false): string[] {
   // Contract addresses, not release-dependent page copy from main.
   const allowed = new Set(['contact@empirecommunity.org', 'legal@empirecommunity.org']);
   const problems = paymentGuard(decoded(html), 'live page', allowed).length > 0 ? ['Payment guard failed'] : [];
@@ -101,7 +102,7 @@ export function noPayment(html: string, support: boolean, locale?: string): stri
     if (found.state === 'not-open' && notOpenText(html) === '') problems.push('The contribute page needs one plain-text not-open block');
     problems.push(...noReferrerMeta(html, 'live page').map((finding) => finding.message), ...charsetFirst(html, 'live page').map((finding) => finding.message));
   }
-  if (!support) problems.push(...donationsBlockElsewhere(html, 'live page').map((finding) => finding.message));
+  if (!support) problems.push(...donationsBlockElsewhere(html, 'live page', allowPanel).map((finding) => finding.message));
   return problems;
 }
 
