@@ -9,6 +9,7 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Phase 3 (c) on the site, closed (P3-C-8; Vitral; High: support CSP and contribution form). `donations.openPhases` accepts `[a, c]`: the path A form gains the international card (`card_intl`, Stripe, in reais, from R$ 20), the `#cancelado` note and neutral payment words (`donations.pathC.*`, draft copy pending design and owner approval), and the support CSP `form-action` adds `https://checkout.stripe.com` and `https://pay.empirecommunity.org`. Nothing served changes while the value stays `[a]`. The build refuses `[a, c]` without Terms and Privacy 3.1; the HTTP test and the live monitor accept the two hosts only with phase (c) open.
 - Secret ignores (B-SEC-IGN): `.gitignore` also ignores `*.env` and `secrets/`; `.env.example` stays allowed.
 
 ## [1.1.0] - 2026-12-03

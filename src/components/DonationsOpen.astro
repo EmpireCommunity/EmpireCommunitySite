@@ -6,19 +6,22 @@
 // It works without JavaScript: one text field `amount` in reais, which the service parses (6.15). The preset buttons are
 // `hidden` until `src/scripts/donations-form.ts` runs and only fill that field.
 //
-// Two shapes, chosen by `pathA` (`donations.openPhases` in support.yaml, contract phase 3 section 0 "Transition"):
+// Three shapes, chosen by `pathA` and `pathC` (`donations.openPhases` in support.yaml, contract phase 3 section 0 "Transition"):
 // - phase 2 (default): exactly `amount`, `locale` and `display_name`, as the live service expects while `a` is closed;
 // - path A (phase 3 a, Design P3 1.4): the same fields plus `method` (pix, credit or debit, required, none pre-checked),
 //   the fixed `kind=one_off` and `currency=BRL`, `email` and `consent=1`. No `box` (the server sets it for a one-off, D-120),
 //   no `cycles`, no `discord`. The three return notes `#obrigado`, `#pendente` and `#nao-concluido` show by `:target` and say
-//   nothing about a payment (anyone can open the page with a fragment). The service refuses any other or repeated key.
+//   nothing about a payment (anyone can open the page with a fragment). The service refuses any other or repeated key;
+// - path C (phase 3 c): the path A form with the `card_intl` method (Stripe, priced in BRL, R$ 20 minimum checked by the
+//   service), the `#cancelado` note, and words that no longer name Mercado Pago as the only place to pay (`donations.pathC.*`).
+//   No payment host is written here: the redirect hosts live only in the CSP header.
 // The page renders this component only when `donations.status` is `open` (support.astro). The words live in
 // `donations.open.*` (phase 2) and `donations.pathA.*` (path A) and nowhere else.
 import Icon from './Icon.astro';
 import IndexSection from './IndexSection.astro';
 import { t } from '../i18n/index.ts';
 import type { MessageKey } from '../i18n/index.ts';
-import { CHECKOUT_PATH, CONSENT_VALUE, EMAIL_MAXLENGTH, PATH_A_FIXED, PATH_A_METHODS, PRESET_REAIS } from '../lib/donation-amount.ts';
+import { CHECKOUT_PATH, CONSENT_VALUE, EMAIL_MAXLENGTH, PATH_A_FIXED, PATH_A_METHODS, PATH_C_METHODS, PRESET_REAIS } from '../lib/donation-amount.ts';
 import { routePath } from '../lib/routes.ts';
 import type { Locale } from '../lib/routes.ts';
 import { formatBrl } from '../lib/support-rules.ts';
@@ -27,11 +30,21 @@ interface Props {
   locale: Locale;
   /** The path A form of phase 3 (a) instead of the phase 2 form. */
   pathA?: boolean;
+  /** Phase 3 (c) on top of path A: adds the international card. */
+  pathC?: boolean;
 }
 
-const { locale, pathA = false } = Astro.props;
+const { locale, pathA = false, pathC = false } = Astro.props;
 const text = (key: string): string => t(locale, `donations.open.${key}` as MessageKey);
 const textA = (key: string): string => t(locale, `donations.pathA.${key}` as MessageKey);
+const textC = (key: string): string => t(locale, `donations.pathC.${key}` as MessageKey);
+/** The path A words that phase (c) rewrites; every other word is shared. */
+const textPhase3 = (key: 'amount.help' | 'method.note' | 'submit' | 'submit.note'): string => (pathC ? textC(key) : textA(key));
+const methods = pathC ? PATH_C_METHODS : PATH_A_METHODS;
+const methodDetail = (method: (typeof PATH_C_METHODS)[number]): string | undefined => {
+  if (method === 'credit') return textA('method.credit.detail');
+  return method === 'card_intl' ? textC('method.card_intl.detail') : undefined;
+};
 
 // The consent sentence names our Terms and Privacy Policy (D-121, D-125) as links that open in a new tab, so the typed form
 // is not lost; the placeholders are split here instead of writing markup into a message.
@@ -57,6 +70,7 @@ const note = 'thanks-note mb-24 max-w-[40rem] border border-pauta-forte px-16 py
         <>
           <p id="pendente" role="status" class={note}>{textA('pending')}</p>
           <p id="nao-concluido" role="status" class={note}>{textA('notDone')}</p>
+          {pathC && <p id="cancelado" role="status" class={note}>{textC('cancelled')}</p>}
         </>
       )
     }
@@ -74,7 +88,7 @@ const note = 'thanks-note mb-24 max-w-[40rem] border border-pauta-forte px-16 py
 
       <div>
         <label for="amount" class={legend}>{text('amount.legend')}</label>
-        <p id="amount-help" class={help}>{pathA ? textA('amount.help') : text('amount.help')} {text('amount.format')}</p>
+        <p id="amount-help" class={help}>{pathA ? textPhase3('amount.help') : text('amount.help')} {text('amount.format')}</p>
         <div class="mt-12 flex items-center gap-8">
           <span aria-hidden="true" class="text-body text-papel-suave">R$</span>
           <input
@@ -103,22 +117,22 @@ const note = 'thanks-note mb-24 max-w-[40rem] border border-pauta-forte px-16 py
         pathA && (
           <fieldset aria-describedby="method-note">
             <legend class={legend}>{textA('method.legend')}</legend>
-            <p id="method-note" class={help}>{textA('method.note')}</p>
+            <p id="method-note" class={help}>{textPhase3('method.note')}</p>
             <div class="mt-12 max-w-[32rem] border-b border-pauta">
               {/* The 20 px radio is centred on the first line of its title: top margin = (body line height - 20 px) / 2. */}
-              {PATH_A_METHODS.map((method) => (
+              {methods.map((method) => (
                 <label class="group flex min-h-[56px] cursor-pointer items-start gap-12 border-t border-pauta py-16">
                   <input
                     type="radio"
                     name="method"
                     value={method}
                     required
-                    data-summary-method={textA(`summary.${method}`)}
+                    data-summary-method={method === 'card_intl' ? textC('summary.card_intl') : textA(`summary.${method}`)}
                     class="mt-[calc((var(--text-body)*var(--text-body--line-height)-20px)/2)] size-[20px] shrink-0 cursor-pointer accent-papel"
                   />
                   <span class="flex flex-col gap-4">
-                    <span class="text-body font-medium text-papel group-hover:underline">{textA(`method.${method}`)}</span>
-                    {method === 'credit' && <span class="text-body-sm text-papel-suave">{textA('method.credit.detail')}</span>}
+                    <span class="text-body font-medium text-papel group-hover:underline">{method === 'card_intl' ? textC('method.card_intl') : textA(`method.${method}`)}</span>
+                    {methodDetail(method) !== undefined && <span class="text-body-sm text-papel-suave">{methodDetail(method)}</span>}
                   </span>
                 </label>
               ))}
@@ -193,13 +207,13 @@ const note = 'thanks-note mb-24 max-w-[40rem] border border-pauta-forte px-16 py
             pathA && 'max-sm:w-full',
           ]}
         >
-          <span>{pathA ? textA('submit') : text('submit')}</span>
+          <span>{pathA ? textPhase3('submit') : text('submit')}</span>
           <Icon name="external-link" />
         </button>
         {
           pathA ? (
             <div class="mt-12 flex max-w-[72ch] flex-col gap-8 text-body-sm text-papel-suave">
-              <p>{textA('submit.note')}</p>
+              <p>{textPhase3('submit.note')}</p>
               <p>{textA('refund')}</p>
             </div>
           ) : (

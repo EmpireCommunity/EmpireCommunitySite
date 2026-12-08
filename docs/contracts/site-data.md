@@ -329,7 +329,7 @@ The Support page reads **only** `getSupport()` from `src/lib/support.ts`, never 
 
 ```ts
 type SupportSnapshot = {
-  donations: { status: 'not-open' | 'open'; openPhases: readonly 'a'[] /* [] when absent */ };
+  donations: { status: 'not-open' | 'open'; openPhases: readonly ('a' | 'c')[] /* [] when absent */ };
   goal: { id: string; title: string; description: string; targetCents: number;
           securedCents: number; remainingCents: number; progress: number /* 0..1 */ };
   parts: { id: string; name: string; quantity: number; totalCents: number /* quantity x unit price */;
@@ -350,7 +350,7 @@ schemaVersion: 1
 verified: { on: 2026-11-11, by: owner }       # REQUIRED; review trail, not displayed
 donations:
   status: not-open                             # `not-open` until the opening (P2-12); `open` shows the donation form (P2-09)
-  openPhases: []                               # optional; [a] swaps in the path A form of phase 3 (below); [] or absent keeps the phase 2 form
+  openPhases: []                               # optional; [a] is the path A form of phase 3, [a, c] adds the international card (below); [] or absent: phase 2 form
 goal:
   id: xeon-server
   title: { pt-br: ..., en-us: ... }
@@ -426,8 +426,8 @@ Rules:
     (`SUPPORT_CSP`), the support row of the routing-locale CSP table, and `tests/integrity.test.ts`. The HTTP test and the
     live monitor compare the first two with the header; the tests compare the rest by hand, so P2-11 checks all four.
 - **Phase 3 paths (`donations.openPhases`; donations contract phase 3 v1.9, sections 0 and a; Design P3 1.4 and 2; P3-SITE-A).**
-  Optional list, absent or `[]` by default; the only value built on the site is `a` (b, c and d fail the build until each
-  is built). It is presentation only: the service's `OPEN_PHASES` is the authority, and while `a` is closed there the service
+  Optional list, absent or `[]` by default; the values built on the site are `a` and `c` (`c` only together with `a`; b and
+  d fail the build until each is built). It is presentation only: the service's `OPEN_PHASES` is the authority, and while `a` is closed there the service
   refuses any submission carrying a phase 3 key. So `[a]` is set **only by the site release that opens phase a**, together
   with the service release that adds `a` to `OPEN_PHASES` (the opening window of contract (a), behind `checkout off`), and
   the site goes back to `[]` in the same step if that window fails. The build (`check-dist`, `supportStatus`) refuses `[a]`
@@ -452,6 +452,16 @@ Rules:
   `aria-describedby` set only while it shows) instead of the browser bubble, and a summary line (`aria-live="polite"`, rewritten only when its text changes) that
   repeats the amount as typed and the chosen method, never the e-mail and never a figure of its own. Words live in
   `donations.pathA.*`; the phase 2 words stay in `donations.open.*` until the phase 2 form is removed after the opening.
+- **Phase 3 (c) (`openPhases: [a, c]`; donations contract phase 3 v2.1, sections G6 and (c); P3-C-8).** The path A form
+  with one more `method` radio, `card_intl` (international card through Stripe, priced in BRL; the service checks the R$ 20
+  minimum), a fourth return note `#cancelado` (the Stripe `cancel_url`), and the words of `donations.pathC.*` that no longer
+  name Mercado Pago as the only place to pay. Every other field and rule of path A holds. The guard reads a form with a
+  `card_intl` radio as path C. The support CSP `form-action` then also lists `https://checkout.stripe.com` and
+  `https://pay.empirecommunity.org` (routing-locale section 6), and **only then**: the opening release changes
+  `donations.openPhases`, `nginx/nginx.conf` and the legal texts together. The build refuses `[a, c]` unless all four Terms
+  and Privacy files are at exactly `version: "3.1"` (`PATH_C_LEGAL_VERSION`; the service's `consent_versions` moves in the
+  same window); the HTTP test compares the served header with `openPhases`; the live monitor accepts the two hosts only on a
+  live page that carries the path C form. No payment host is written in the page.
 - **Goal is a milestone, not an end (D-22).** Reaching it (`remainingCents` is 0) switches the progress text to the
   required message `support.goal.reached`; nothing is hidden, closed or marked as complete. Ongoing community costs
   (power, upgrades, hosting, domains) are part of the same later donation contract.

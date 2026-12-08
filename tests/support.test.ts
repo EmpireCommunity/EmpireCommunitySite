@@ -20,6 +20,8 @@ describe('support schema (D-28)', () => {
     assert.equal(SupportSchema.safeParse({ ...support, donations: { status: 'open' } }).success, true, 'open is a valid state (P2-09)');
     assert.equal(SupportSchema.safeParse({ ...support, donations: { status: 'open', openPhases: [] } }).success, true, 'no phase 3 path open');
     assert.equal(SupportSchema.safeParse({ ...support, donations: { status: 'open', openPhases: ['a'] } }).success, true, 'path A (P3-SITE-A)');
+    assert.equal(SupportSchema.safeParse({ ...support, donations: { status: 'open', openPhases: ['a', 'c'] } }).success, true, 'paths A and C (P3-C-8)');
+    assert.equal(SupportSchema.safeParse({ ...support, donations: { status: 'open', openPhases: ['c'] } }).success, false, 'C needs A');
   });
 
   const rejected: [string, unknown][] = [

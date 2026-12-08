@@ -5,7 +5,9 @@ import { INTEGRITY_PENDING } from './lib/integrity-pending.ts';
 // HTTP header test (docs/contracts/routing-locale.md section 6). Runs against the built image in CI and against the
 // public URL after a deploy.
 // Usage: BASE_URL=http://127.0.0.1:18080 node scripts/http-test.ts      (add PUBLIC=1 for the proxy-layer headers)
-import { DEFAULT_CSP, SUPPORT_CSP, PERMISSIONS_POLICY, hstsProblem, htmlCharsetProblem } from './lib/security-headers.ts';
+import { readFileSync } from 'node:fs';
+import { parse } from 'yaml';
+import { DEFAULT_CSP, SUPPORT_CSP, SUPPORT_CSP_PHASE_C, PERMISSIONS_POLICY, hstsProblem, htmlCharsetProblem } from './lib/security-headers.ts';
 import { PENDING } from './lib/pending.ts';
 import { isIntendedEdgeBlock } from './lib/edge-block.ts';
 import { membersAnswerSide, workerMembersProblems } from './lib/members-headers.ts';
@@ -18,6 +20,9 @@ if (base === '') {
 }
 
 const NO_CACHE = 'no-cache';
+// The support policy the checked-out site data asks for: the two phase (c) hosts only while `donations.openPhases` holds `c`.
+const supportData = parse(readFileSync('src/data/support.yaml', 'utf8')) as { donations?: { openPhases?: string[] } };
+const supportPolicy = supportData.donations?.openPhases?.includes('c') === true ? SUPPORT_CSP_PHASE_C : SUPPORT_CSP;
 // Values of the routing contract section 6 (snippets/security-headers.conf).
 const COOP = 'same-origin';
 
@@ -56,9 +61,9 @@ async function checkPath(expected: Expectation, init: RequestInit = {}, probed?:
 }
 
 const home = await checkPath({ path: '/pt-br/', status: [200], csp: DEFAULT_CSP, cache: NO_CACHE });
-await checkPath({ path: '/en-us/support/', status: [200], csp: SUPPORT_CSP, cache: NO_CACHE });
+await checkPath({ path: '/en-us/support/', status: [200], csp: supportPolicy, cache: NO_CACHE });
 // Slashless: redirected, and the redirect already carries the support-page CSP.
-await (await checkPath({ path: '/en-us/support', status: [301], csp: SUPPORT_CSP, cache: NO_CACHE })).arrayBuffer();
+await (await checkPath({ path: '/en-us/support', status: [301], csp: supportPolicy, cache: NO_CACHE })).arrayBuffer();
 await checkPath({ path: '/no-such-page/', status: [404], csp: DEFAULT_CSP, cache: NO_CACHE });
 await checkPath({ path: '/healthz', status: [200], csp: DEFAULT_CSP, cache: 'no-store' });
 // members.json is served by the Worker in production; the origin fallback may not exist yet. Either way the headers

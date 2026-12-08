@@ -16,6 +16,8 @@ export const PRESET_REAIS = [10, 25, 50, 100] as const;
 export const PATH_A_METHODS = ['pix', 'credit', 'debit'] as const;
 export type PathAMethod = (typeof PATH_A_METHODS)[number];
 export const PATH_A_FIXED = { kind: 'one_off', currency: 'BRL' } as const;
+/** Phase 3 (c) adds the international card (Stripe, priced in BRL) to the same form; the fixed keys do not change. */
+export const PATH_C_METHODS = [...PATH_A_METHODS, 'card_intl'] as const;
 /** The consent value the server requires (C11): exactly `1`. */
 export const CONSENT_VALUE = '1';
 /** The e-mail field's length cap, the contract's 254 bytes (C10); the server is the only validator. */

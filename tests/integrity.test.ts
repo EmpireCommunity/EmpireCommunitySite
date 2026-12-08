@@ -160,6 +160,20 @@ test('public header invariants detect missing headers, CSP changes, cookies and 
   assert.ok(publicHeaders(snapshot('', 200, headers), false).length > 0);
 });
 
+test('the support CSP carries the phase (c) hosts exactly while the live page carries the phase (c) form (donations contract G6)', () => {
+  const policy = (hosts: string) => `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' ${hosts}; frame-ancestors 'none'`;
+  const closed = policy('https://www.mercadopago.com.br');
+  const open = policy('https://www.mercadopago.com.br https://checkout.stripe.com https://pay.empirecommunity.org');
+  const radios = ['pix', 'credit', 'debit', 'card_intl'].map((value) => `<input type="radio" name="method" value="${value}" required>`).join('');
+  const international = supportDocument(openBlock(formTo('/donations/api/v1/checkout').replace('<button', `${radios}<button`)));
+  const cspProblem = (html: string, csp: string) => publicHeaders(snapshot(html, 200, { 'content-security-policy': csp }), true).includes('Unexpected content-security-policy');
+  assert.equal(cspProblem(international, open), false);
+  assert.equal(cspProblem(international, closed), true, 'the phase (c) form without its hosts');
+  assert.equal(cspProblem(supportDocument(openBlock()), closed), false);
+  assert.equal(cspProblem(supportDocument(openBlock()), open), true, 'the hosts while phase (c) is closed');
+  assert.equal(cspProblem(supportDocument('<p data-donations="not-open">x</p>'), open), true, 'the hosts while not open');
+});
+
 test('member timestamps cannot be in the future beyond the five-minute clock-skew margin (regression)', () => {
   for (const [updatedAt, valid] of [
     ['2026-11-12T00:05:00Z', true], ['2026-11-12T00:05:00.001Z', false], ['2099-01-01T00:00:00Z', false],

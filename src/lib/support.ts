@@ -17,7 +17,7 @@ export interface SupportPart {
 }
 
 export interface SupportSnapshot {
-  /** `openPhases` holds `a` when the path A form replaces the phase 2 form (donations contract phase 3, section 0). */
+  /** `openPhases` holds `a` when the path A form replaces the phase 2 form, and `c` adds the international card (contract phase 3). */
   donations: { status: DonationsStatus; openPhases: readonly SitePhase[] };
   goal: { id: string; title: string; description: string; targetCents: number } & SupportTotals;
   parts: SupportPart[];
