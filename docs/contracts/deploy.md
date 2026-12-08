@@ -277,7 +277,7 @@ the script. Nothing of it enters the site image, and `dist/` does not change.
 **Image rules** (checked by `ci.yml` like those of section 4; CI fails on any violation):
 
 - Base: the official Node image, the major of `.nvmrc`, Alpine variant, **pinned by digest**. The image adds the one
-  script and nothing else: no package install, no `node_modules`, no source or data file of the site.
+  script and nothing else: no package install, no `node_modules`, no source or data file of the site; the npm of the base image is removed.
 - Runs as a non-root user, exposes only 8080, declares no `VOLUME`, and carries **no `traefik.*` label** (the check
   of section 4 applies to it and to its base).
 - The built image is started in CI and the answers of members-json 2.11 are checked against it with the Discord call
