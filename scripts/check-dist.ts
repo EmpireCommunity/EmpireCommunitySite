@@ -12,9 +12,9 @@ import {
   staleDates, whatsappAbsent, whatsappInviteLink,
   type Finding,
 } from './lib/dist-checks.ts';
-import { donationsBlockElsewhere, reservedDonationsPath, supportPage, supportStatus } from './lib/donations-checks.ts';
+import { contributePage, donationsBlockElsewhere, ledgerPage, reservedDonationsPath, supportOnlyPage, supportStatus } from './lib/donations-checks.ts';
 import { PENDING } from './lib/pending.ts';
-import { LOCALES, routePath, slugOf, type Locale } from '../src/lib/routes.ts';
+import { LOCALES, MONEY_PAGES, routePath, slugOf, type Locale } from '../src/lib/routes.ts';
 
 const distDir = process.argv[2] ?? 'dist';
 const ORIGIN = 'https://empirecommunity.org';
@@ -181,15 +181,18 @@ for (const dir of ['src', 'scripts']) {
   }
 }
 
-// D-52: the Web Analytics beacon on every locale page except Apoiar, and on no other page (root chooser, 404, /discord).
+// D-52: the Web Analytics beacon on every locale page except the money pages and the gate, and on no other page (root
+// chooser, 404, /discord).
+const noBeacon = new RegExp(`^(pt-br|en-us)/(?:${[...MONEY_PAGES, 'discord' as const].map(slugOf).join('|')})/`);
 for (const file of htmlFiles) {
-  const expected = localePages.includes(file) && !/^(pt-br|en-us)\/(?:support|discord)\//.test(file);
+  const expected = localePages.includes(file) && !noBeacon.test(file);
   add(...analyticsBeacon(read(distDir, file), file, expected, beaconToken));
 }
 
-// D-28, P2-09: support pages carry one donations block in the state the site data asks for (`not-open` until the opening,
+// D-28, P2-09: the contribute pages carry one donations block in the state the site data asks for (`not-open` until the opening,
 // P2-12; `open` is the form that posts to the donations service, in the shape `donations.openPhases` asks for: the phase 2 form,
-// path A of phase 3, or path A with phase c's international card); the payment guard runs on dist/ and on the content sources.
+// path A of phase 3, or path A with phase c's international card); support, transparency and planning have their own rules
+// (site-data 10.1); the payment guard runs on dist/ and on the content sources.
 // A pending flag counts unless it is exactly false (the same reading as the release guard); the parameter type is widened so the
 // flag is not narrowed to its current literal.
 const stillPending = (flag: boolean): boolean => flag !== false;
@@ -206,22 +209,29 @@ const legalVersions = (['pt-br', 'en-us'] as const).flatMap((locale) => (['terms
 const supportStatusResult = supportStatus(parse(readFileSync(supportDataFile, 'utf8')), stillPending(PENDING.legalPages), legalVersions);
 add(...supportStatusResult.findings);
 const donationsStatus = supportStatusResult.status;
-const supportFiles = new Set<string>();
-for (const locale of ['pt-br', 'en-us']) {
-  const file = `${locale}/support/index.html`;
-  supportFiles.add(file);
-  if (!files.includes(file)) {
-    add({ level: 'error', file, message: 'the support page is not built' });
-    continue;
-  }
+const moneyFiles = new Set<string>();
+const open = donationsStatus === 'open';
+for (const locale of LOCALES) {
   const messages = JSON.parse(read('src/i18n/messages', `${locale}.json`)) as Record<string, string>;
   const notOpenMessage = messages['support.donations.notOpen'] ?? '';
   const shape = supportStatusResult.shape;
-  add(...supportPage(read(distDir, file), file, { status: donationsStatus === 'open' ? 'open' : 'not-open', notOpenMessage, locale, ...(shape === undefined ? {} : { shape }) }));
+  for (const key of MONEY_PAGES) {
+    const file = `${routePath(locale, key).slice(1)}index.html`;
+    moneyFiles.add(file);
+    if (!files.includes(file)) {
+      add({ level: 'error', file, message: `the ${key} page is not built` });
+      continue;
+    }
+    const html = read(distDir, file);
+    if (key === 'contribute') {
+      add(...contributePage(html, file, { status: open ? 'open' : 'not-open', notOpenMessage, locale, ...(shape === undefined ? {} : { shape }) }));
+    } else if (key === 'support') add(...supportOnlyPage(html, file, open));
+    else add(...ledgerPage(html, file, open));
+  }
 }
 // `/donations/` belongs to the donations service (routing-locale, reserved paths): the site builds nothing under it.
 add(...reservedDonationsPath(files));
-for (const file of htmlFiles.filter((f) => !supportFiles.has(f))) add(...donationsBlockElsewhere(read(distDir, file), file));
+for (const file of htmlFiles.filter((f) => !moneyFiles.has(f))) add(...donationsBlockElsewhere(read(distDir, file), file));
 for (const file of files.filter((f) => TEXT_EXTENSIONS.test(f))) {
   const text = read(distDir, file);
   add(...paymentGuard(text, file, allowedEmails));

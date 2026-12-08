@@ -1,9 +1,9 @@
 ---
-// Footer of every locale page: four groups (information-architecture section 4), `violeta-noite`, the page "descends a tone".
+// Footer of every locale page: five groups (information-architecture section 4, Design Site IA 12.1), `violeta-noite`, the page "descends a tone".
 // Community lists the channels of the locale from join-channels.yaml (WhatsApp only in pt-BR, C-1) with the same
 // weight. Every channel link goes to the gate page of the locale (D-41, D-78).
 import { t } from '../i18n/index.ts';
-import { LEGAL_ITEMS, NAV_ITEMS } from '../lib/navigation.ts';
+import { LEGAL_ITEMS, MONEY_ITEMS, NAV_ITEMS } from '../lib/navigation.ts';
 import { routePath } from '../lib/routes.ts';
 import { getJoinChannels, getSite } from '../lib/site-data.ts';
 import Wordmark from './Wordmark.astro';
@@ -18,25 +18,42 @@ const [{ contact, links }, channels] = await Promise.all([getSite(), getJoinChan
 
 const linkClass =
   'link-text inline-flex min-h-[44px] min-w-[44px] items-center text-body-sm [overflow-wrap:anywhere] text-papel-suave hover:text-papel motion-safe:transition-colors';
+// An address never breaks in the middle (Design Site IA 12.6): the Contact group takes a whole row where a column is narrower.
+const emailClass = linkClass.replace('[overflow-wrap:anywhere]', 'whitespace-nowrap');
 const headingClass = 'text-body-sm font-medium text-papel';
 ---
 
 <footer class="bg-violeta-noite pt-48 text-papel-suave">
   <div class="frame">
-    <div class="grid gap-x-24 gap-y-32 lg:grid-cols-12">
+    <div class="grid gap-x-24 gap-y-32 xl:grid-cols-12">
       <a
         href={routePath(locale, 'home')}
         aria-label={t(locale, 'a11y.logo')}
-        class="inline-flex min-h-[44px] items-center self-start lg:col-span-4"
+        class="inline-flex min-h-[44px] items-center self-start xl:col-span-3"
       >
         <Wordmark />
       </a>
-      <div class="grid grid-cols-2 gap-x-24 gap-y-32 lg:col-span-8 lg:grid-cols-4">
+      <div class="grid grid-cols-2 gap-x-24 gap-y-32 sm:grid-cols-3 xl:col-span-9 xl:grid-cols-[1fr_1fr_1fr_1.6fr_1fr]">
       <section>
         <h2 class={headingClass}>{t(locale, 'footer.site')}</h2>
         <ul class="mt-8">
           {
             NAV_ITEMS.map((item) => (
+              <li>
+                <a href={routePath(locale, item.key)} class={linkClass}>
+                  {t(locale, item.label)}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section>
+        <h2 class={headingClass}>{t(locale, 'footer.contributions')}</h2>
+        <ul class="mt-8">
+          {
+            MONEY_ITEMS.map((item) => (
               <li>
                 <a href={routePath(locale, item.key)} class={linkClass}>
                   {t(locale, item.label)}
@@ -65,14 +82,17 @@ const headingClass = 'text-body-sm font-medium text-papel';
         </ul>
       </section>
 
-      <section>
+      <section class="col-span-2 sm:col-span-3 md:col-span-1">
         <h2 class={headingClass}>{t(locale, 'footer.contact')}</h2>
         <ul class="mt-8">
           <li>
-            <a href={`mailto:${contact.general}`} class={linkClass}>{contact.general}</a>
+            <a href={routePath(locale, 'support')} class={linkClass}>{t(locale, 'nav.support')}</a>
           </li>
           <li>
-            <a href={`mailto:${contact.legal}`} class={linkClass}>{contact.legal}</a>
+            <a href={`mailto:${contact.general}`} class={emailClass}>{contact.general}</a>
+          </li>
+          <li>
+            <a href={`mailto:${contact.legal}`} class={emailClass}>{contact.legal}</a>
           </li>
         </ul>
       </section>

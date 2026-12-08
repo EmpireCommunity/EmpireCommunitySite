@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { adjustmentRow, adjustmentRows, donationRow, donationRows, expenseRow, expenseRows, fieldValues, newestFirst } from '../src/lib/donations-render.ts';
+import { adjustmentRow, adjustmentRows, donationRow, donationRows, expenseRow, expenseRows, fieldValues, monthFields, newestFirst } from '../src/lib/donations-render.ts';
 import type { PanelDocument, PanelElement, PanelLabels } from '../src/lib/donations-render.ts';
 import { parseSnapshot } from '../src/lib/donations-snapshot.ts';
 
@@ -36,6 +36,7 @@ const doc: PanelDocument = { createElement: (tag) => new FakeElement(tag) };
 
 const labels: PanelLabels = {
   anonymous: 'anônimo', received: 'Entrada', spent: 'Saída', person: 'Pessoa', owner: 'Dono', corrected: 'corrigido',
+  seq: 'nº {seq}', monthPeriod: '{month} de {year}, de {from} a {to}',
   categories: { hosting: 'Hospedagem', domain: 'Domínio', power: 'Energia', hardware: 'Hardware', software: 'Software', fees: 'Taxas', withdrawal: 'Retirada', other: 'Outros' },
 };
 const snapshot = parseSnapshot(JSON.parse(readFileSync(new URL('./fixtures/transparency-snapshot.json', import.meta.url), 'utf-8')));
@@ -75,8 +76,9 @@ test('a hostile name reaches the page as text only, in a direction-isolated, cli
   ];
   for (const name of hostile) {
     const row = donationRow(doc, { seq: 9, date: '2026-12-03', cents: 2500, name }, 'pt-BR', labels) as FakeElement;
-    assert.equal(row.children.length, 3, 'one cell per column: a name cannot add a cell or a row');
-    const nameCell = row.children[1];
+    assert.equal(row.children.length, 4, 'one cell per column: a name cannot add a cell or a row');
+    assert.equal(row.children[0]?.children[0]?.textContent, 'nº 9');
+    const nameCell = row.children[2];
     const span = nameCell?.children[0];
     assert.equal(span?.textContent, name, 'the name is the text, untouched');
     assert.equal(span?.attributes.dir, 'auto');
@@ -88,14 +90,24 @@ test('a hostile name reaches the page as text only, in a direction-isolated, cli
 
 test('anonymous is the page label, never an invented name, and carries no dir', () => {
   const row = donationRow(doc, { seq: 9, date: '2026-12-03', cents: 2500, name: null }, 'pt-BR', labels) as FakeElement;
-  const span = row.children[1]?.children[0];
+  assert.equal(row.children[0]?.children[0]?.textContent, 'nº 9', 'an anonymous row still shows its number');
+  const span = row.children[2]?.children[0];
   assert.equal(span?.textContent, 'anônimo');
   assert.deepEqual(span?.attributes, {});
 });
 
+test('the month fields name the open month and its first and last business day, in both locales (site-data 10.1)', () => {
+  const rows = { ...snapshot, generatedAt: '2026-12-08T12:00:00Z', received: { ...snapshot.received, count: 1 }, donations: [{ seq: 1, date: '2026-12-01', cents: 2500, name: null }] };
+  const pt = monthFields(rows, 'pt-BR', labels.monthPeriod);
+  assert.equal(pt?.month.replace(/\s/g, ' '), 'R$ 25,00');
+  assert.equal(pt?.monthPeriod, 'dezembro de 2026, de 30/11 a 30/12');
+  assert.equal(monthFields(rows, 'en-US', '{month} {year}, from {from} to {to}')?.monthPeriod, 'December 2026, from Nov 30 to Dec 30');
+  assert.equal(monthFields({ ...rows, received: { ...rows.received, count: 2 } }, 'pt-BR', labels.monthPeriod), undefined);
+});
+
 test('amounts carry their direction in words and in the sign, not in colour alone', () => {
   const income = donationRow(doc, snapshot.donations[0]!, 'pt-BR', labels) as FakeElement;
-  const [word, amount] = income.children[2]?.children[0]?.children ?? [];
+  const [word, amount] = income.children[3]?.children[0]?.children ?? [];
   assert.equal(word?.textContent, 'Entrada ');
   assert.match(word?.className ?? '', /sr-only/);
   assert.equal((amount?.textContent ?? '').replace(/\s/g, ' '), '+ R$ 25,00');

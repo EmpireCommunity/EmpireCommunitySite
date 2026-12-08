@@ -55,9 +55,10 @@ const LABELS = {
   labelAnonymous: 'anônimo', labelReceived: 'Entrada', labelSpent: 'Saída', labelPerson: 'Pessoa', labelOwner: 'Responsável', labelCorrected: 'corrigido',
   labelCategoryHosting: 'Hospedagem', labelCategoryDomain: 'Domínio', labelCategoryPower: 'Energia', labelCategoryHardware: 'Hardware',
   labelCategorySoftware: 'Software', labelCategoryFees: 'Taxas', labelCategoryWithdrawal: 'Retirada', labelCategoryOther: 'Outros',
+  labelSeq: 'nº {seq}', labelMonthPeriod: '{month} de {year}, de {from} a {to}',
 };
-const FIELDS = ['total', 'count', 'balance', 'sumReceived', 'sumFees', 'sumOut', 'sumAdjustments', 'voidedOut', 'voidedAdjustments', 'generatedAt', 'reconciledOn'];
-const BLOCKS = ['donations', 'out', 'adjustments', 'adjustments-line', 'owner-note', 'reconciled', 'voided-out', 'voided-adjustments'];
+const FIELDS = ['total', 'count', 'balance', 'sumReceived', 'sumFees', 'sumOut', 'sumAdjustments', 'voidedOut', 'voidedAdjustments', 'generatedAt', 'reconciledOn', 'month', 'monthPeriod'];
+const BLOCKS = ['donations', 'out', 'adjustments', 'adjustments-line', 'owner-note', 'reconciled', 'voided-out', 'voided-adjustments', 'month', 'donations-empty', 'out-empty'];
 
 function makePanel(dataset: Record<string, string | undefined> = LABELS) {
   const root = new FakeNode(dataset);
@@ -148,7 +149,7 @@ test('a valid snapshot is shown, in both locales, with the page-language rows an
     assert.equal(panel.rows.donations.rows.length, 8);
     assert.equal(panel.rows.out.rows.length, 1);
     assert.equal(panel.rows.adjustments.rows.length, 0);
-    const firstDate = (panel.rows.donations.rows[0] as FakeElement).children[0]?.children[0]?.textContent;
+    const firstDate = (panel.rows.donations.rows[0] as FakeElement).children[1]?.children[0]?.textContent;
     assert.equal(firstDate, expectedDate, lang);
     const reason = (panel.rows.out.rows[0] as FakeElement).children[3]?.children[0]?.textContent;
     assert.equal(reason, expectedReason, lang);
@@ -186,6 +187,16 @@ test('a valid snapshot with nothing in it leaves the panel hidden and shows no s
   const panel = makePanel();
   await startPanel(panel.root, makeEnv(ok(empty)).env);
   assert.equal(shown(panel), JSON.stringify(EMPTY));
+
+  // The statement and the planning list say "none" instead of hiding (SITE-IA).
+  const statement = makePanel({ ...LABELS, showEmpty: '' });
+  await startPanel(statement.root, makeEnv(ok(empty)).env);
+  assert.equal(statement.root.hidden, false);
+  assert.equal(statement.blocks.donations?.hidden, false);
+  assert.equal(statement.blocks['donations-empty']?.hidden, false);
+  assert.equal(statement.blocks['out-empty']?.hidden, false);
+  assert.equal(statement.blocks.month?.hidden, false, 'a complete empty list is a month of zero');
+  assert.equal(statement.fields.month?.textContent?.replace(/\s/g, ' '), 'R$ 0,00');
 });
 
 test('every kind of failure ends in the one sentence and never in a body or a row', async () => {

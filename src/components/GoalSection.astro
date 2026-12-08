@@ -1,0 +1,92 @@
+---
+// The goal of support.yaml (site-data section 10), in two sizes (Design Site IA 12.3 and 12.5): the short one on
+// Contribuir (title, target, progress, a link to the plan) and the full one on Planejamento (description, criterion,
+// parts table, part donations). The progress bar (P-03) exists only when there is real data: with no secured value there
+// is no bar and no "R$ 0". Reaching the goal switches the progress text and hides nothing (D-22).
+import ArrowLink from './ArrowLink.astro';
+import IndexSection from './IndexSection.astro';
+import { t } from '../i18n/index.ts';
+import type { MessageKey } from '../i18n/index.ts';
+import { routePath } from '../lib/routes.ts';
+import type { Locale } from '../lib/routes.ts';
+import { getSite } from '../lib/site-data.ts';
+import { getSupport } from '../lib/support.ts';
+import { formatBrl } from '../lib/support-rules.ts';
+
+interface Props {
+  locale: Locale;
+  full?: boolean;
+}
+
+const { locale, full = false } = Astro.props;
+const [site, support] = await Promise.all([getSite(), getSupport(locale)]);
+const { goal, parts, partDonations } = support;
+const target = formatBrl(goal.targetCents, locale);
+const progress = t(locale, 'support.goal.progress', { secured: formatBrl(goal.securedCents, locale), target });
+---
+
+<IndexSection title={goal.title}>
+  <p class="font-display text-figure tabular-nums text-papel">{target}</p>
+  {full && <p class="mt-16 max-w-[72ch] text-body text-papel-suave">{goal.description}</p>}
+  {
+    goal.securedCents > 0 && (
+      <div class="mt-24">
+        <progress class="goal-bar" value={goal.securedCents} max={goal.targetCents} aria-label={progress} />
+        <p class="mt-12 text-ledger text-livro-entrada">{goal.remainingCents === 0 ? t(locale, 'support.goal.reached') : progress}</p>
+        <p class="mt-8 max-w-[72ch] text-body-sm text-papel-suave">{t(locale, 'support.progress.criterion')}</p>
+      </div>
+    )
+  }
+  {
+    !full && (
+      <div class="mt-16">
+        <ArrowLink href={routePath(locale, 'planning')} label={t(locale, 'contribute.goal.more')} />
+      </div>
+    )
+  }
+</IndexSection>
+
+{
+  full && parts.length > 0 && (
+    <IndexSection title={t(locale, 'support.parts.title')} rows>
+      <table class="w-full text-left max-lg:mt-24">
+        <thead class="max-md:sr-only">
+          <tr class="text-label text-papel-suave">
+            <th scope="col" class="py-16 pr-16 font-normal">{t(locale, 'support.parts.col.part')}</th>
+            <th scope="col" class="py-16 pr-16 font-normal">{t(locale, 'support.parts.col.value')}</th>
+            <th scope="col" class="py-16 font-normal">{t(locale, 'support.parts.col.status')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {parts.map((part) => (
+            <tr class="border-t border-pauta max-md:grid max-md:gap-y-8 max-md:py-24">
+              <th scope="row" class="py-12 pr-16 align-middle text-body-sm font-normal text-papel max-md:py-0">
+                {part.quantity > 1 ? `${part.quantity} × ${part.name}` : part.name}
+              </th>
+              <td class="whitespace-nowrap py-12 pr-16 align-middle text-body-sm tabular-nums text-papel-suave max-md:py-0">
+                <span class="text-label md:sr-only">{t(locale, 'support.parts.col.value')}: </span>
+                {formatBrl(part.totalCents, locale)}
+              </td>
+              <td class="whitespace-nowrap py-12 align-middle text-body-sm text-papel-suave max-md:py-0">
+                <span class="text-label md:sr-only">{t(locale, 'support.parts.col.status')}: </span>
+                {t(locale, `support.parts.status.${part.status}` as MessageKey)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </IndexSection>
+  )
+}
+
+{
+  full && partDonations?.accepted === true && (
+    <IndexSection title={t(locale, 'support.partDonations.title')}>
+      <p class="max-w-[72ch] text-body text-papel-suave">{partDonations.how}</p>
+      <div class="mt-16 flex flex-wrap gap-x-24">
+        <ArrowLink href={routePath(locale, 'discord')} label={t(locale, 'cta.join', { channel: 'Discord' })} />
+        <a href={`mailto:${site.contact.general}`} class="link-text inline-flex min-h-[44px] items-center text-body">{site.contact.general}</a>
+      </div>
+    </IndexSection>
+  )
+}

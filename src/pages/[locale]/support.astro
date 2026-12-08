@@ -1,148 +1,154 @@
 ---
-// Apoiar (information-architecture section 7.5): goal, donations (not open, or the form and the panel once open), server
-// parts, donate parts, other ways to help, transparency. The site never receives money (D-28): while not open there is one
-// `data-donations="not-open"` block; once open there is one `data-donations="open"` block whose form posts to the donations
-// service. Either way no payment instruction, account data or provider link is written in the page. The page reads
-// only `getSupport()`. The parts table (P-02) and the progress bar (P-03) exist only when there is real data: with no
-// secured value there is no bar and no "R$ 0" (D-39: this is the only page that shows it). Reaching the goal switches
-// the progress text and hides nothing (D-22).
+// Suporte (site-data 10.1, Design Site IA 12.2): where to go with a problem. It takes no money and has no form. Every
+// channel listed exists, and every rule restates the live Terms or Privacy Policy, with a link to the item.
+// While the donations service still returns payers here, the page also keeps the three return notes (same ids and class,
+// outside any donations block): they show only as the fragment target and say nothing about a payment. Remove them
+// seven days after the service release that returns to Contribuir.
 import type { GetStaticPaths } from 'astro';
 import ArrowLink from '../../components/ArrowLink.astro';
-import DonationsOpen from '../../components/DonationsOpen.astro';
-import DonationsPanel from '../../components/DonationsPanel.astro';
+import FaqItem from '../../components/FaqItem.astro';
 import Index from '../../components/Index.astro';
-import PageHead from '../../components/PageHead.astro';
 import IndexSection from '../../components/IndexSection.astro';
+import LinkedText from '../../components/LinkedText.astro';
+import PageHead from '../../components/PageHead.astro';
+import RegisterList from '../../components/RegisterList.astro';
+import RegisterRow from '../../components/RegisterRow.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { t } from '../../i18n/index.ts';
 import type { MessageKey } from '../../i18n/index.ts';
 import { LOCALES, isLocale, routePath } from '../../lib/routes.ts';
-import { getSite } from '../../lib/site-data.ts';
+import { channelPhrase, getJoinChannels, getSite } from '../../lib/site-data.ts';
 import { getSupport } from '../../lib/support.ts';
-import { formatBrl } from '../../lib/support-rules.ts';
 
 export const getStaticPaths = (() => LOCALES.map((locale) => ({ params: { locale } }))) satisfies GetStaticPaths;
 
 const { locale } = Astro.params;
 if (!isLocale(locale)) throw new Error(`unexpected locale: ${locale}`);
 
-const [site, support] = await Promise.all([getSite(), getSupport(locale)]);
-const { goal, parts, partDonations } = support;
-const target = formatBrl(goal.targetCents, locale);
-const hasProgress = goal.securedCents > 0;
-const reached = goal.remainingCents === 0;
-// Donations are `not-open` until the opening (P2-12). Open adds the form and the transparency panel; the "soon" notice and
-// the not-open sentence go away, so the page never says both. While `not-open`, no form, panel or script reaches the page.
+const [site, support, channels] = await Promise.all([getSite(), getSupport(locale), getJoinChannels(locale)]);
 const donationsOpen = support.donations.status === 'open';
-// Phase 3 path A (`donations.openPhases` holds `a`) replaces the phase 2 form; until the opening release the phase 2 form stays
-// (donations contract phase 3, section 0 "Transition": the service refuses the new keys while `a` is closed).
-const pathA = support.donations.openPhases.includes('a');
-// Phase (c) adds the international card to the path A form; the schema refuses `c` without `a`.
-const pathC = support.donations.openPhases.includes('c');
+const otherChannel = channels.find((channel) => channel.id !== 'discord');
+const requestPhrase = channelPhrase(locale, channels, 'disjunction');
+
+const links = {
+  contribute: { href: routePath(locale, 'contribute'), label: t(locale, 'money.nav.contribute') },
+  transparency: { href: routePath(locale, 'transparency'), label: t(locale, 'money.nav.transparency') },
+};
+const terms = { terms: { href: `${routePath(locale, 'terms')}#donations`, label: t(locale, 'support.rules.terms.link') } };
+const privacy = (item: number, anchor: string) => ({
+  privacy: { href: `${routePath(locale, 'privacy')}#${anchor}`, label: t(locale, 'support.rules.privacy.link', { n: item }) },
+});
+
+const message = (key: string): string => t(locale, key as MessageKey);
+const payments = ['refund', 'pending', 'notDone', 'chargeback', 'role'] as const;
+const withRules: ReadonlySet<string> = new Set(['refund', 'chargeback', 'role']);
+const data = [
+  { id: 'name', item: 7, anchor: 'donations' },
+  { id: 'email', item: 7, anchor: 'donations' },
+  { id: 'rights', item: 11, anchor: 'rights' },
+  { id: 'people', item: 12, anchor: 'people-listed' },
+];
+
+const note = 'thanks-note mb-24 max-w-[40rem] border border-pauta-forte px-16 py-12 text-body font-medium text-papel';
+const row = 'border-t border-pauta py-16';
+const heading = 'font-display text-title text-papel';
+const body = 'mt-8 max-w-[72ch] text-body text-papel-suave';
+const source = 'mt-8 text-body-sm text-papel-suave';
 ---
 
 <BaseLayout locale={locale} routeKey="support">
-  <PageHead title={t(locale, 'support.title')} lead={t(locale, 'support.lead')} />
+  <PageHead title={t(locale, 'support.title')} lead={t(locale, 'support.lead')}>
+    <p class="max-w-[64ch]"><LinkedText text={t(locale, 'support.moved')} links={links} /></p>
+    <p class="mt-4 max-w-[64ch]"><LinkedText text={t(locale, 'support.figures')} links={links} /></p>
+  </PageHead>
   <div class="frame pt-24 lg:pt-32">
     {
-      !donationsOpen && (
-        <p
-          data-donations="soon"
-          role="note"
-          class="mb-24 flex min-h-[48px] items-center border border-pauta-forte px-16 py-12 text-body font-medium text-papel lg:mb-32"
-        >
-          {t(locale, 'support.notice')}
-        </p>
+      donationsOpen && (
+        <>
+          <p id="obrigado" role="status" class={note}>{t(locale, 'donations.open.thanks')}</p>
+          <p id="pendente" role="status" class={note}>{t(locale, 'donations.pathA.pending')}</p>
+          <p id="nao-concluido" role="status" class={note}><LinkedText text={t(locale, 'support.return.notDone')} links={links} /></p>
+        </>
       )
     }
 
     <Index closed>
-      <IndexSection title={goal.title}>
-        <p class="font-display text-figure tabular-nums text-papel">{target}</p>
-        <p class="mt-16 max-w-[72ch] text-body text-papel-suave">{goal.description}</p>
-        {
-          hasProgress && (
-            <div class="mt-24">
-              <progress class="goal-bar" value={goal.securedCents} max={goal.targetCents} aria-label={t(locale, 'support.goal.progress', { secured: formatBrl(goal.securedCents, locale), target })}></progress>
-              <p class="mt-12 text-ledger text-livro-entrada">
-                {reached ? t(locale, 'support.goal.reached') : t(locale, 'support.goal.progress', { secured: formatBrl(goal.securedCents, locale), target })}
-              </p>
-              <p class="mt-8 max-w-[72ch] text-body-sm text-papel-suave">{t(locale, 'support.progress.criterion')}</p>
-            </div>
-          )
-        }
+      <IndexSection title={t(locale, 'support.channels.title')} rows>
+        <RegisterList>
+          <RegisterRow
+            name={t(locale, 'support.channels.discord.name')}
+            nameHref={routePath(locale, 'discord')}
+            description={t(locale, 'support.channels.discord.for')}
+            wide
+          />
+          <RegisterRow name={site.contact.general} nameHref={`mailto:${site.contact.general}`} description={t(locale, 'support.channels.contact.for')} wide />
+          <RegisterRow name={site.contact.legal} nameHref={`mailto:${site.contact.legal}`} description={t(locale, 'support.channels.legal.for')} wide />
+        </RegisterList>
+        <p class="max-w-[72ch] border-t border-pauta py-16 text-body-sm text-papel-suave">{t(locale, 'support.channels.ticketNote')}</p>
       </IndexSection>
 
-      {
-        donationsOpen ? (
-          <>
-            <DonationsOpen locale={locale} pathA={pathA} pathC={pathC} />
-            <DonationsPanel locale={locale} />
-          </>
-        ) : (
-          <IndexSection title={t(locale, 'support.donations.title')}>
-            <p data-donations="not-open" class="max-w-[72ch] text-body text-papel">{t(locale, 'support.donations.notOpen')}</p>
-          </IndexSection>
-        )
-      }
+      <IndexSection title={t(locale, 'support.payments.title')} rows>
+        <RegisterList>
+          {
+            payments.map((id) => (
+              <li class={row}>
+                <h3 class={heading}>{message(`support.payments.${id}.title`)}</h3>
+                <p class={body}><LinkedText text={message(`support.payments.${id}.body`)} links={links} /></p>
+                {withRules.has(id) && (
+                  <p class={source}><LinkedText text={t(locale, 'support.rules.terms')} links={terms} /></p>
+                )}
+              </li>
+            ))
+          }
+        </RegisterList>
+      </IndexSection>
 
-      {
-        parts.length > 0 && (
-          <IndexSection title={t(locale, 'support.parts.title')} rows>
-            <table class="w-full text-left max-lg:mt-24">
-              <thead class="max-md:sr-only">
-                <tr class="text-label text-papel-suave">
-                  <th scope="col" class="py-16 pr-16 font-normal">{t(locale, 'support.parts.col.part')}</th>
-                  <th scope="col" class="py-16 pr-16 font-normal">{t(locale, 'support.parts.col.value')}</th>
-                  <th scope="col" class="py-16 font-normal">{t(locale, 'support.parts.col.status')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {parts.map((part) => (
-                  <tr class="border-t border-pauta max-md:grid max-md:gap-y-8 max-md:py-24">
-                    <th scope="row" class="py-12 pr-16 align-middle text-body-sm font-normal text-papel max-md:py-0">
-                      {part.quantity > 1 ? `${part.quantity} × ${part.name}` : part.name}
-                    </th>
-                    <td class="whitespace-nowrap py-12 pr-16 align-middle text-body-sm tabular-nums text-papel-suave max-md:py-0">
-                      <span class="text-label md:sr-only">{t(locale, 'support.parts.col.value')}: </span>
-                      {formatBrl(part.totalCents, locale)}
-                    </td>
-                    <td class="whitespace-nowrap py-12 align-middle text-body-sm text-papel-suave max-md:py-0">
-                      <span class="text-label md:sr-only">{t(locale, 'support.parts.col.status')}: </span>
-                      {t(locale, `support.parts.status.${part.status}` as MessageKey)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </IndexSection>
-        )
-      }
+      <IndexSection title={t(locale, 'support.data.title')} rows>
+        <RegisterList>
+          {
+            data.map(({ id, item, anchor }) => (
+              <li class={row}>
+                <h3 class={heading}>{message(`support.data.${id}.title`)}</h3>
+                <p class={body}>{message(`support.data.${id}.body`)}</p>
+                <p class={source}><LinkedText text={t(locale, 'support.rules.privacy')} links={privacy(item, anchor)} /></p>
+              </li>
+            ))
+          }
+        </RegisterList>
+      </IndexSection>
 
-      {
-        partDonations?.accepted === true && (
-          <IndexSection title={t(locale, 'support.partDonations.title')}>
-            <p class="max-w-[72ch] text-body text-papel-suave">{partDonations.how}</p>
-            <div class="mt-16 flex flex-wrap gap-x-24">
+      <IndexSection title={t(locale, 'join.faq.title')} rows>
+        <RegisterList>
+          <FaqItem question={t(locale, 'join.faq.contact.q')}>{t(locale, 'join.faq.contact.a', { email: site.contact.general })}</FaqItem>
+          <FaqItem question={t(locale, 'join.faq.paid.q')}>{t(locale, 'join.faq.paid.a')}</FaqItem>
+          <FaqItem question={t(locale, 'join.faq.donate.q')}>{t(locale, 'join.faq.donate.a')}</FaqItem>
+          <FaqItem question={t(locale, 'support.faq.money.q')}><LinkedText text={t(locale, 'support.faq.money.a')} links={links} /></FaqItem>
+          <FaqItem question={t(locale, 'support.faq.balance.q')}>{t(locale, 'support.faq.balance.a')}</FaqItem>
+          <FaqItem question={t(locale, 'support.faq.refundGap.q')}>{t(locale, 'support.faq.refundGap.a')}</FaqItem>
+          <FaqItem question={t(locale, 'join.faq.abroad.q')}>
+            {t(locale, 'join.faq.abroad.a')}
+            {otherChannel !== undefined && ` ${t(locale, 'join.faq.abroad.note', { channel: otherChannel.label })}`}
+          </FaqItem>
+        </RegisterList>
+      </IndexSection>
+
+      <IndexSection title={t(locale, 'support.requests.title')} rows>
+        <RegisterList>
+          <li class={row}>
+            <h3 class={heading}>{t(locale, 'support.requests.game.title')}</h3>
+            <p class={body}>{t(locale, 'support.requests.game.body', { channels: requestPhrase })}</p>
+            <div class="mt-8">
               <ArrowLink href={routePath(locale, 'discord')} label={t(locale, 'cta.join', { channel: 'Discord' })} />
-              <a href={`mailto:${site.contact.general}`} class="link-text inline-flex min-h-[44px] items-center text-body">{site.contact.general}</a>
             </div>
-          </IndexSection>
-        )
-      }
-
-      <IndexSection title={t(locale, 'support.other.title')}>
-        <p class="max-w-[72ch] text-body text-papel-suave">{t(locale, 'support.other.body')}</p>
-        <div class="mt-16">
-          <ArrowLink href={site.links.github} label={t(locale, 'footer.github')} />
-        </div>
-      </IndexSection>
-
-      <IndexSection title={t(locale, 'support.transparency.title')}>
-        <div class="flex max-w-[72ch] flex-col gap-16 text-body text-papel-suave">
-          <p>{t(locale, 'support.transparency.sold')}</p>
-          <p>{t(locale, 'support.transparency.data')}</p>
-        </div>
+          </li>
+          <li class={row}>
+            <h3 class={heading}>{t(locale, 'support.requests.code.title')}</h3>
+            <p class={body}>{t(locale, 'support.other.body')}</p>
+            <div class="mt-8">
+              <ArrowLink href={site.links.github} label={t(locale, 'footer.github')} />
+            </div>
+          </li>
+        </RegisterList>
       </IndexSection>
     </Index>
   </div>

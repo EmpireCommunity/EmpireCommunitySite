@@ -15,12 +15,24 @@ export const ROUTE_KEYS = [
   'game-servers',
   'join',
   'discord',
+  'contribute',
+  'transparency',
+  'planning',
   'support',
   'organization',
   'terms',
   'privacy',
 ] as const;
 export type RouteKey = (typeof ROUTE_KEYS)[number];
+
+/** The money group: one local nav, and the header marks `contribute` on all three. */
+export const MONEY_GROUP = ['contribute', 'transparency', 'planning'] as const satisfies readonly RouteKey[];
+/**
+ * The money pages (routing-locale 1.1): no analytics beacon, no Referer and the money-page CSP. Privacy promises no
+ * statistics on the old Support page, whose content now spans these four, and `support` still receives the gateway
+ * returns, with identifiers in the address.
+ */
+export const MONEY_PAGES: readonly RouteKey[] = [...MONEY_GROUP, 'support'];
 
 /** Slugs are English and identical in both locales; the home slug is empty. */
 const SLUGS: Readonly<Record<RouteKey, string>> = {
@@ -29,6 +41,9 @@ const SLUGS: Readonly<Record<RouteKey, string>> = {
   'game-servers': 'game-servers',
   join: 'join',
   discord: 'discord',
+  contribute: 'contribute',
+  transparency: 'transparency',
+  planning: 'planning',
   support: 'support',
   organization: 'organization',
   terms: 'terms-of-service',

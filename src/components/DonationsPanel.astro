@@ -1,17 +1,18 @@
 ---
-// The donations panel of the Support page (docs/contracts/donations.md section 6, plan P2-08, Bússola's walkthrough of
-// T-74): the totals, each donation (date, name or "anonymous", amount), the expenses, the adjustments and the calculated
-// balance. This file is only the static frame: every heading and column name is written here from the locale messages;
-// the numbers and rows come from the snapshot and are drawn by `src/scripts/donations-panel.ts` with `textContent`.
-// The whole block starts `hidden` and the script shows it only when there is real data (R-6) or, if the service does not
-// answer, one plain sentence. The page renders this component only when donations are open (support.astro): while the
-// site says "not open" it adds no markup and no script. The panel text never promises real time (it says when the
-// snapshot was built) and never calls the balance the Mercado Pago balance. A row the owner replaced carries a small
-// `corrected` word, and a row the owner withdrew shows only as a count (contract 6.13): nothing disappears silently.
+// The statement of the Transparency page (docs/contracts/donations.md section 6, plan P2-08, site-data 10.1): the head
+// figures, each contribution (number, date, name or "anonymous contribution", amount), the expenses, the adjustments and
+// the calculated balance. This file is only the static frame: every heading and column name is written here from the
+// locale messages; the numbers and rows come from the snapshot and are drawn by `src/scripts/donations-panel.ts` with
+// `textContent`. The block starts `hidden` and the script shows it once the snapshot loads (an empty ledger says it is
+// empty) or, if the service does not answer, one plain sentence. The page renders this component only when donations are
+// open (transparency.astro). The panel text never promises real time (it says when the snapshot was built) and never calls
+// the balance the Mercado Pago balance. A row the owner replaced carries a small `corrected` word, and a row the owner
+// withdrew shows only as a count (contract 6.13): nothing disappears silently.
+// The month figure is computed from the published rows (`contribution-month.ts`) and exists only when the list is complete.
 import IndexSection from './IndexSection.astro';
 import { t } from '../i18n/index.ts';
 import type { MessageKey } from '../i18n/index.ts';
-import { EXPENSE_CATEGORIES } from '../lib/donations-snapshot.ts';
+import { panelAttributes } from '../lib/panel-attributes.ts';
 import type { Locale } from '../lib/routes.ts';
 
 interface Props {
@@ -20,31 +21,24 @@ interface Props {
 
 const { locale } = Astro.props;
 const text = (key: string): string => t(locale, `donations.panel.${key}` as MessageKey);
-// The labels the script puts in rows: `data-label-category-hosting` and so on.
-const categoryLabels = Object.fromEntries(
-  EXPENSE_CATEGORIES.map((category) => [`data-label-category-${category}`, text(`category.${category}`)]),
-);
-
 const head = 'py-12 pr-16 text-left text-label font-normal text-papel-suave';
 const headNum = 'py-12 text-right text-label font-normal text-papel-suave max-md:text-left';
 const caption = 'pb-8 text-left font-display text-title text-papel';
 const note = 'mt-12 max-w-[72ch] text-body-sm text-papel-suave';
 ---
 
-<div
-  data-donations-panel
-  hidden
-  data-label-anonymous={text('anonymous')}
-  data-label-received={text('dir.in')}
-  data-label-spent={text('dir.out')}
-  data-label-person={text('payee.person')}
-  data-label-owner={text('payee.owner')}
-  data-label-corrected={text('corrected')}
-  {...categoryLabels}
->
+<div data-donations-panel data-show-empty hidden {...panelAttributes(locale)}>
   <IndexSection title={text('title')} id="doacoes">
     <div data-panel-body hidden>
-      <dl class="grid max-w-[48rem] grid-cols-2 gap-x-24 gap-y-16 border-b border-pauta pb-16 sm:grid-cols-3">
+      {/* With the month figure there are four, in one row from 1024 px; without it, the three of the all-time ledger. */}
+      <dl class="grid max-w-[48rem] grid-cols-2 gap-x-24 gap-y-16 border-b border-pauta pb-16 sm:grid-cols-3 has-[[data-block=month]:not([hidden])]:max-w-none max-lg:has-[[data-block=month]:not([hidden])]:grid-cols-2 lg:has-[[data-block=month]:not([hidden])]:grid-cols-4">
+        <div data-block="month" hidden class="flex flex-col-reverse justify-end">
+          <dt class="text-body-sm text-papel-suave">
+            {t(locale, 'transparency.fig.month')}
+            <span class="block" data-field="monthPeriod"></span>
+          </dt>
+          <dd class="font-display text-figure tabular-nums text-papel" data-field="month"></dd>
+        </div>
         <div class="flex flex-col-reverse justify-end">
           <dt class="text-body-sm text-papel-suave">{text('total')}</dt>
           <dd class="font-display text-figure tabular-nums text-papel" data-field="total"></dd>
@@ -58,18 +52,31 @@ const note = 'mt-12 max-w-[72ch] text-body-sm text-papel-suave';
           <dd class="font-display text-figure tabular-nums text-papel" data-field="balance"></dd>
         </div>
       </dl>
+      <div data-block="month" hidden>
+        <p class={note}>{t(locale, 'transparency.fig.month.meaning')}</p>
+        <p class={note}>{t(locale, 'transparency.month.rule')}</p>
+      </div>
 
       <div data-block="donations" hidden class="mt-24">
         <table class="w-full">
           <caption class={caption}>{text('latest.caption')}</caption>
           <thead class="max-md:sr-only">
             <tr>
+              <th scope="col" class={head}>
+                <span aria-hidden="true">{text('col.seq')}</span>
+                <span class="sr-only">{text('col.seq.full')}</span>
+              </th>
               <th scope="col" class={head}>{text('col.date')}</th>
               <th scope="col" class={head}>{text('col.name')}</th>
               <th scope="col" class={headNum}>{text('col.amount')}</th>
             </tr>
           </thead>
           <tbody data-rows="donations"></tbody>
+          <tbody data-block="donations-empty" hidden>
+            <tr class="border-t border-pauta">
+              <td colspan="4" class="py-12 text-body-sm text-papel-suave">{t(locale, 'transparency.empty.donations')}</td>
+            </tr>
+          </tbody>
         </table>
         <p class={note}>{text('latest.note')}</p>
       </div>
@@ -87,6 +94,11 @@ const note = 'mt-12 max-w-[72ch] text-body-sm text-papel-suave';
             </tr>
           </thead>
           <tbody data-rows="out"></tbody>
+          <tbody data-block="out-empty" hidden>
+            <tr class="border-t border-pauta">
+              <td colspan="5" class="py-12 text-body-sm text-papel-suave">{t(locale, 'transparency.empty.out')}</td>
+            </tr>
+          </tbody>
         </table>
       </div>
 

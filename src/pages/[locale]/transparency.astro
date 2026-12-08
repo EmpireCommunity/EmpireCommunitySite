@@ -1,0 +1,45 @@
+---
+// Transparência (site-data 10.1, Design Site IA 12.4): the statement. Every figure and row comes from the snapshot the
+// donations service publishes; the page itself states no amount.
+import type { GetStaticPaths } from 'astro';
+import DonationsPanel from '../../components/DonationsPanel.astro';
+import Index from '../../components/Index.astro';
+import IndexSection from '../../components/IndexSection.astro';
+import MoneyClosing from '../../components/MoneyClosing.astro';
+import MoneyNav from '../../components/MoneyNav.astro';
+import PageHead from '../../components/PageHead.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { t } from '../../i18n/index.ts';
+import { LOCALES, isLocale } from '../../lib/routes.ts';
+import { getSupport } from '../../lib/support.ts';
+
+export const getStaticPaths = (() => LOCALES.map((locale) => ({ params: { locale } }))) satisfies GetStaticPaths;
+
+const { locale } = Astro.params;
+if (!isLocale(locale)) throw new Error(`unexpected locale: ${locale}`);
+
+const donationsOpen = (await getSupport(locale)).donations.status === 'open';
+---
+
+<BaseLayout locale={locale} routeKey="transparency">
+  <PageHead title={t(locale, 'transparency.title')} lead={t(locale, 'transparency.lead')} wide>
+    <p>{t(locale, 'support.transparency.sold')}</p>
+    <p class="mt-4 max-w-[64ch]">{t(locale, 'support.transparency.data')}</p>
+  </PageHead>
+  <MoneyNav locale={locale} current="transparency" />
+  <div class="frame pt-24 lg:pt-32">
+    <Index closed>
+      {
+        donationsOpen ? (
+          <DonationsPanel locale={locale} />
+        ) : (
+          <IndexSection title={t(locale, 'support.donations.title')}>
+            <p class="max-w-[72ch] text-body text-papel">{t(locale, 'support.donations.notOpen')}</p>
+          </IndexSection>
+        )
+      }
+    </Index>
+
+    <MoneyClosing locale={locale} seeAlso="transparency.seeAlso" />
+  </div>
+</BaseLayout>

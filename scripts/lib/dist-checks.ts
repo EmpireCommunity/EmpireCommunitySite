@@ -385,9 +385,9 @@ export const decodeEntities = (text: string) =>
 export const BEACON_SRC = 'https://static.cloudflareinsights.com/beacon.min.js';
 
 /**
- * Cloudflare Web Analytics (routing-locale section 5, D-52). A locale page other than Apoiar carries exactly one beacon:
- * an external module script from the Cloudflare host whose `data-cf-beacon` holds the configured token and nothing else.
- * The support pages, both gates, the root chooser, the 404 and /discord carry none (the neutral pages have no script at all).
+ * Cloudflare Web Analytics (routing-locale section 5, D-52). A locale page other than the money pages carries exactly one
+ * beacon: an external module script from the Cloudflare host whose `data-cf-beacon` holds the configured token and nothing
+ * else. The money pages, both gates, the root chooser, the 404 and /discord carry none (the neutral pages have no script at all).
  */
 export function analyticsBeacon(html: string, file: string, expected: boolean, token: string): Finding[] {
   const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((match) => attributesOf(match[1] ?? ''));
