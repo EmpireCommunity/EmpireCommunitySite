@@ -337,6 +337,8 @@ export function legalVersion(markdown: string): string | undefined {
 const PAYMENT_MARKERS: [RegExp, string][] = [
   [/data-pix/i, 'attribute data-pix'],
   [/mercadopago|mpago\.la/i, 'payment-provider host or short link'],
+  // The exact hosts of phase 3 (c), which live only in the CSP header; not all of `stripe.com`, so a legal text may link Stripe's policy.
+  [/checkout\.stripe\.com|pay\.empirecommunity\.org/i, 'phase (c) payment host'],
   [/br\.gov\.bcb\.pix/i, 'Pix BR Code marker'],
   [/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i, 'UUID-shaped string (random Pix key)'],
   [/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b|\b\d{14}\b/, 'CNPJ-shaped string'],
@@ -389,10 +391,10 @@ export function analyticsBeacon(html: string, file: string, expected: boolean, t
   return findings;
 }
 
-/** "Pix" and "Mercado Pago" in page text are a warning for the PR reviewer, not a failure. */
+/** "Pix", "Mercado Pago" and "Stripe" in page text are a warning for the PR reviewer, not a failure. */
 export function paymentWords(html: string, file: string): Finding[] {
   const text = html.replace(/<[^>]*>/g, ' ');
-  return /\bpix\b|mercado\s?pago/i.test(text) ? [warn(file, 'the words "Pix" or "Mercado Pago" appear in page text; confirm they do not suggest donations are open')] : [];
+  return /\bpix\b|mercado\s?pago|\bstripe\b/i.test(text) ? [warn(file, 'the words "Pix", "Mercado Pago" or "Stripe" appear in page text; confirm they do not suggest donations are open')] : [];
 }
 
 type Alternate = { lang: string; href: string };

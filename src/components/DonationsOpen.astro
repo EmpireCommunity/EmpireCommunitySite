@@ -13,7 +13,7 @@
 //   no `cycles`, no `discord`. The three return notes `#obrigado`, `#pendente` and `#nao-concluido` show by `:target` and say
 //   nothing about a payment (anyone can open the page with a fragment). The service refuses any other or repeated key;
 // - path C (phase 3 c): the path A form with the `card_intl` method (Stripe, priced in BRL, R$ 20 minimum checked by the
-//   service), the `#cancelado` note, and words that no longer name Mercado Pago as the only place to pay (`donations.pathC.*`).
+//   service), and words that no longer name Mercado Pago as the only place to pay (`donations.pathC.*`).
 //   No payment host is written here: the redirect hosts live only in the CSP header.
 // The page renders this component only when `donations.status` is `open` (support.astro). The words live in
 // `donations.open.*` (phase 2) and `donations.pathA.*` (path A) and nowhere else.
@@ -42,7 +42,7 @@ const textC = (key: string): string => t(locale, `donations.pathC.${key}` as Mes
 const textPhase3 = (key: 'amount.help' | 'method.note' | 'submit' | 'submit.note'): string => (pathC ? textC(key) : textA(key));
 const methods = pathC ? PATH_C_METHODS : PATH_A_METHODS;
 const methodDetail = (method: (typeof PATH_C_METHODS)[number]): string | undefined => {
-  if (method === 'credit') return textA('method.credit.detail');
+  if (method === 'credit') return pathC ? textC('method.credit.detail') : textA('method.credit.detail');
   return method === 'card_intl' ? textC('method.card_intl.detail') : undefined;
 };
 
@@ -70,7 +70,6 @@ const note = 'thanks-note mb-24 max-w-[40rem] border border-pauta-forte px-16 py
         <>
           <p id="pendente" role="status" class={note}>{textA('pending')}</p>
           <p id="nao-concluido" role="status" class={note}>{textA('notDone')}</p>
-          {pathC && <p id="cancelado" role="status" class={note}>{textC('cancelled')}</p>}
         </>
       )
     }
@@ -208,7 +207,7 @@ const note = 'thanks-note mb-24 max-w-[40rem] border border-pauta-forte px-16 py
           ]}
         >
           <span>{pathA ? textPhase3('submit') : text('submit')}</span>
-          <Icon name="external-link" />
+          {!pathC && <Icon name="external-link" />}
         </button>
         {
           pathA ? (

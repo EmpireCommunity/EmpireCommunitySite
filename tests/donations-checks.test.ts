@@ -416,20 +416,19 @@ test('path A: every field rule of the contract and Design P3 is enforced (P3-SIT
 });
 
 const PATH_C_FORM = PATH_A_FORM.replace('value="debit" required> Débito</label>', 'value="debit" required> Débito</label><label><input type="radio" name="method" value="card_intl" required> Internacional</label>');
-const NOTES_C = `${NOTES}<p id="cancelado" class="thanks-note">Cancelado</p>`;
 
-test('path C: path A plus the international card and the cancelled note, and nothing wider (P3-C-8)', () => {
+test('path C: path A plus the international card, and nothing wider (P3-C-8)', () => {
   assert.notEqual(PATH_C_FORM, PATH_A_FORM);
-  const page = openPage(pathABlock(PATH_C_FORM, NOTES_C));
+  const page = openPage(pathABlock(PATH_C_FORM));
   assert.deepEqual(supportPage(page, 'p', { ...OPEN, shape: 'path-c' }), []);
   assert.equal(donationsBlock(page, 'p', 'pt-br').shape, 'path-c');
   assert.equal(errors(supportPage(page, 'p', OPEN_A)), 1, 'the international card built while the data asks for path A only');
   const bad: [string, string][] = [
-    ['no #cancelado note', pathABlock(PATH_C_FORM, NOTES)],
-    ['a method missing', pathABlock(PATH_C_FORM.replace('value="debit"', 'value="paypal"'), NOTES_C)],
-    ['a box', pathABlock(PATH_C_FORM.replace('</fieldset>', '</fieldset><input type="hidden" name="box" value="project_fund">'), NOTES_C)],
-    ['another currency', pathABlock(PATH_C_FORM.replace('value="BRL"', 'value="USD"'), NOTES_C)],
-    ['a payment host in the block', pathABlock(PATH_C_FORM, `${NOTES_C}<a href="https://checkout.stripe.com/x">x</a>`)],
+    ['no #nao-concluido note, where the Stripe cancel returns', pathABlock(PATH_C_FORM, NOTES.replace('id="nao-concluido"', 'id="outro"'))],
+    ['a method missing', pathABlock(PATH_C_FORM.replace('value="debit"', 'value="paypal"'), NOTES)],
+    ['a box', pathABlock(PATH_C_FORM.replace('</fieldset>', '</fieldset><input type="hidden" name="box" value="project_fund">'), NOTES)],
+    ['another currency', pathABlock(PATH_C_FORM.replace('value="BRL"', 'value="USD"'), NOTES)],
+    ['a payment host in the block', pathABlock(PATH_C_FORM, `${NOTES}<a href="https://checkout.stripe.com/x">x</a>`)],
   ];
   for (const [label, block] of bad) assert.ok(errors(supportPage(openPage(block), 'p', { ...OPEN, shape: 'path-c' })) >= 1, label);
 });

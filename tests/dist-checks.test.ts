@@ -20,6 +20,7 @@ test('payment guard refuses every marker of site-data section 10 and accepts the
     '12.345.678/0001-95', '123.456.789-09', 'write to someone@example.com',
   ];
   for (const text of bad) assert.equal(errors(paymentGuard(text, 'x.html', allowed)), 1, text);
+  for (const host of ['https://checkout.stripe.com/c/pay', 'pay.empirecommunity.org']) assert.equal(errors(paymentGuard(`<p>${host}</p>`, 'x.html', allowed)), 1, host);
   assert.equal(paymentGuard('contact@empirecommunity.org, p-3f9a1c7d2b40', 'x.html', allowed).length, 0);
 });
 

@@ -42,10 +42,11 @@ const PHASE3_KEYS: ReadonlySet<string> = new Set(['method', 'currency', 'kind', 
 const PATH_A_FIELDS: ReadonlySet<string> = new Set([...PHASE2_FIELDS, 'method', 'currency', 'kind', 'email', 'consent']);
 /** The return notes path A needs (contract phase 3 (a), "Return URLs"): one element per fragment the service sends back to. */
 const PATH_A_NOTES = ['obrigado', 'pendente', 'nao-concluido'] as const;
-/** Which form the open block carries: the phase 2 form, the path A form of phase 3 (a), or that form with phase (c)'s card. */
+/**
+ * Which form the open block carries: the phase 2 form, the path A form of phase 3 (a), or that form with phase (c)'s card.
+ * Path C keeps the three notes of path A: the Stripe `cancel_url` returns to `#nao-concluido` (contract phase 3 v2.2, (c)).
+ */
 export type FormShape = 'phase2' | 'path-a' | 'path-c';
-/** Path C is path A plus the `card_intl` method and the note of the Stripe `cancel_url` (contract phase 3 (c)). */
-const PATH_C_NOTES = [...PATH_A_NOTES, 'cancelado'] as const;
 const CONTROLS: ReadonlySet<string> = new Set(['input', 'select', 'textarea', 'button', 'output', 'object', 'fieldset']);
 const FORM_OVERRIDES = ['formaction', 'formmethod', 'formtarget', 'formenctype', 'formnovalidate'] as const;
 /** Elements the open block never holds: the ones that load, redirect or script, and the svg animations that can rewrite an address. */
@@ -76,7 +77,7 @@ const DONATIONS_STATES = ['not-open', 'open', 'soon'];
  *   checked), the hidden `kind=one_off` and `currency=BRL`, one required `email` field and one required `consent` checkbox of value
  *   `1`, never pre-ticked, whose label links the locale Terms and Privacy pages in a new tab; no path A control is disabled; the
  *   block holds the three return notes with the `thanks-note` class. Any other phase 3 key (`box`, `cycles`, `discord`) is unknown;
- * - path C (contract phase 3 (c)): path A with the `card_intl` method radio as well, and the `#cancelado` note. A `card_intl`
+ * - path C (contract phase 3 (c)): path A with the `card_intl` method radio as well, and the same three notes. A `card_intl`
  *   radio is what makes a form path C, so the build and the monitor read the same thing.
  */
 function openBlockFindings(inside: readonly Item[], file: string, locale: string | undefined): { shape: FormShape; findings: Finding[] } {
@@ -198,7 +199,7 @@ function pathAFindings(named: ReadonlyMap<string, Map<string, string>[]>, inside
     if (PATH_A_FIELDS.has(name) && all.some((attrs) => attrs.has('disabled'))) findings.push(err(file, `no path A control is disabled: ${name}`));
   }
   // Each note shows only as the fragment target (`.thanks-note:target`); without the class it shows to every visitor (Ensaio S2).
-  for (const note of shape === 'path-c' ? PATH_C_NOTES : PATH_A_NOTES) {
+  for (const note of PATH_A_NOTES) {
     const element = inside.find((item) => item.attrs.get('id') === note);
     if (element === undefined) findings.push(err(file, `the path A block needs the #${note} return note`));
     else if (!(element.attrs.get('class') ?? '').split(/\s+/).includes('thanks-note')) findings.push(err(file, `the #${note} return note carries the thanks-note class`));
