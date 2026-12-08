@@ -6,6 +6,7 @@ import { t } from '../i18n/index.ts';
 import { LEGAL_ITEMS, MONEY_ITEMS, NAV_ITEMS } from '../lib/navigation.ts';
 import { routePath } from '../lib/routes.ts';
 import { getJoinChannels, getSite } from '../lib/site-data.ts';
+import EmailAddress from './EmailAddress.astro';
 import Wordmark from './Wordmark.astro';
 import type { Locale } from '../lib/routes.ts';
 
@@ -18,8 +19,6 @@ const [{ contact, links }, channels] = await Promise.all([getSite(), getJoinChan
 
 const linkClass =
   'link-text inline-flex min-h-[44px] min-w-[44px] items-center text-body-sm [overflow-wrap:anywhere] text-papel-suave hover:text-papel motion-safe:transition-colors';
-// An address never breaks in the middle (Design Site IA 12.6): the Contact group takes a whole row where a column is narrower.
-const emailClass = linkClass.replace('[overflow-wrap:anywhere]', 'whitespace-nowrap');
 const headingClass = 'text-body-sm font-medium text-papel';
 ---
 
@@ -82,6 +81,7 @@ const headingClass = 'text-body-sm font-medium text-papel';
         </ul>
       </section>
 
+      {/* The Contact group takes a whole row where a column is narrower than an address (Design Site IA 12.6). */}
       <section class="col-span-2 sm:col-span-3 md:col-span-1">
         <h2 class={headingClass}>{t(locale, 'footer.contact')}</h2>
         <ul class="mt-8">
@@ -89,10 +89,10 @@ const headingClass = 'text-body-sm font-medium text-papel';
             <a href={routePath(locale, 'support')} class={linkClass}>{t(locale, 'nav.support')}</a>
           </li>
           <li>
-            <a href={`mailto:${contact.general}`} class={emailClass}>{contact.general}</a>
+            <a href={`mailto:${contact.general}`} class={linkClass}><EmailAddress address={contact.general} /></a>
           </li>
           <li>
-            <a href={`mailto:${contact.legal}`} class={emailClass}>{contact.legal}</a>
+            <a href={`mailto:${contact.legal}`} class={linkClass}><EmailAddress address={contact.legal} /></a>
           </li>
         </ul>
       </section>

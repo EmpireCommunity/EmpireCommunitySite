@@ -375,7 +375,7 @@ function strictHead(html: string, file: string): Finding[] {
 }
 
 /** A page that takes nothing from the visitor: clean HTML, no form, no select and no named control, in both readings. */
-function formless(html: string, file: string): Finding[] {
+export function formless(html: string, file: string): Finding[] {
   const messages = readings(html).flatMap(({ items, parseErrors }) => [
     ...parseErrors.map((code) => `the page is not clean HTML: parse error ${code}`),
     ...items.filter((item) => item.name === 'form' || item.name === 'select').map((item) => `this page carries no <${item.name}>`),

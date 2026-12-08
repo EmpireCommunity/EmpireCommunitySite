@@ -23,13 +23,15 @@ interface Props {
 
 const { locale, routeKey } = Astro.props;
 // The three money pages are one group: the header marks Contribuir on all of them, the local nav marks the page itself.
+// Only the page being shown says `aria-current="page"`; the group entry of its sibling pages says `true`, and looks the same.
 const navKey: RouteKey = (MONEY_GROUP as readonly RouteKey[]).includes(routeKey) ? 'contribute' : routeKey;
+const currentOf = (key: RouteKey): 'page' | 'true' | undefined => (routeKey === key ? 'page' : navKey === key ? 'true' : undefined);
 
 const pageLink =
-  'inline-flex min-h-[44px] items-center text-papel-suave [overflow-wrap:anywhere] hover:text-papel aria-[current=page]:font-medium aria-[current=page]:text-papel motion-safe:transition-colors';
+  'inline-flex min-h-[44px] items-center text-papel-suave [overflow-wrap:anywhere] hover:text-papel aria-[current]:font-medium aria-[current]:text-papel motion-safe:transition-colors';
 const barClass =
-  'whitespace-nowrap lg:relative lg:h-full aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-8 aria-[current=page]:after:-bottom-px aria-[current=page]:after:h-[2px] aria-[current=page]:after:bg-papel aria-[current=page]:after:content-[""]';
-const menuCurrent = 'aria-[current=page]:border-s-2 aria-[current=page]:border-papel aria-[current=page]:ps-12';
+  'whitespace-nowrap lg:relative lg:h-full aria-[current]:after:absolute aria-[current]:after:inset-x-8 aria-[current]:after:-bottom-px aria-[current]:after:h-[2px] aria-[current]:after:bg-papel aria-[current]:after:content-[""]';
+const menuCurrent = 'aria-[current]:border-s-2 aria-[current]:border-papel aria-[current]:ps-12';
 ---
 
 <header class="border-b border-pauta bg-violeta-ata">
@@ -58,7 +60,7 @@ const menuCurrent = 'aria-[current=page]:border-s-2 aria-[current=page]:border-p
                 <li class="lg:h-full">
                   <a
                     href={routePath(locale, item.key)}
-                    aria-current={navKey === item.key ? 'page' : undefined}
+                    aria-current={currentOf(item.key)}
                     class={`${pageLink} ${barClass} px-8 text-nav`}
                   >
                     {t(locale, item.label)}
@@ -90,7 +92,7 @@ const menuCurrent = 'aria-[current=page]:border-s-2 aria-[current=page]:border-p
                 <li>
                   <a
                     href={routePath(locale, item.key)}
-                    aria-current={navKey === item.key ? 'page' : undefined}
+                    aria-current={currentOf(item.key)}
                     class={`${pageLink} ${menuCurrent} w-full py-8 text-title`}
                   >
                     {t(locale, item.label)}
