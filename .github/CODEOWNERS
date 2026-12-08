@@ -10,6 +10,9 @@
 /nginx/                    @Or4cu1o
 /deploy/                   @Or4cu1o
 /scripts/                  @Or4cu1o
+# Payment-page monitor and its baseline (PC-R3): named on its own so it stays owned if /scripts/ is narrowed
+/scripts/pay-monitor/      @Or4cu1o
+/.github/workflows/pay-monitor.yml @Or4cu1o
 /package.json              @Or4cu1o
 /pnpm-lock.yaml            @Or4cu1o
 /pnpm-workspace.yaml       @Or4cu1o
