@@ -3,7 +3,15 @@ export const DEFAULT_CSP = "default-src 'self'; script-src 'self' https://static
 // The support pages' form posts to the donations service (`'self'`), which answers with a redirect to the one payment host of its
 // allowlist; browsers apply `form-action` to that redirect, so the host is listed here and nowhere else (donations contract
 // section 2, T-56 m1). The directive is an HTTP header, so no payment host is ever written in the page.
-export const SUPPORT_CSP = "default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' https://www.mercadopago.com.br; frame-ancestors 'none'";
+// Phase 3 (c) adds exactly two more `form-action` hosts, only while the site data opens phase c (donations contract phase 3, G6 and
+// "Site side"): the Stripe hosted page and our payment origin, where the embedded products answer. The opening release changes
+// `nginx/nginx.conf` and `donations.openPhases` together; the HTTP test and the live monitor refuse one without the other.
+const PHASE_A_FORM_HOSTS = ['https://www.mercadopago.com.br'] as const;
+const PHASE_C_FORM_HOSTS = [...PHASE_A_FORM_HOSTS, 'https://checkout.stripe.com', 'https://pay.empirecommunity.org'] as const;
+const supportCsp = (hosts: readonly string[]): string =>
+  `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' ${hosts.join(' ')}; frame-ancestors 'none'`;
+export const SUPPORT_CSP = supportCsp(PHASE_A_FORM_HOSTS);
+export const SUPPORT_CSP_PHASE_C = supportCsp(PHASE_C_FORM_HOSTS);
 export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), interest-cohort=()';
 
 /**

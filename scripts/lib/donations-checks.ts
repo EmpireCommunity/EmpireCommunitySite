@@ -10,7 +10,7 @@
 // referrer meta or a form-tied button inside a `noscript`; tests/donations-checks.test.ts pins both.) Any parse error the standard names is a finding too:
 // Astro writes clean HTML, and markup that needs error recovery to mean anything is markup to refuse. Attribute values are the
 // decoded ones the browser sees: `&#47;` is a slash here as it is there.
-import { CHECKOUT_PATH, CONSENT_VALUE, EMAIL_MAXLENGTH, PATH_A_FIXED, PATH_A_METHODS } from '../../src/lib/donation-amount.ts';
+import { CHECKOUT_PATH, CONSENT_VALUE, EMAIL_MAXLENGTH, PATH_A_FIXED, PATH_A_METHODS, PATH_C_METHODS } from '../../src/lib/donation-amount.ts';
 import { isLocale, routePath } from '../../src/lib/routes.ts';
 import { err } from './dist-checks.ts';
 import type { Finding } from './dist-checks.ts';
@@ -36,14 +36,17 @@ export const CHECKOUT_ACTION = CHECKOUT_PATH;
 const PHASE2_FIELDS: ReadonlySet<string> = new Set(['amount', 'locale', 'display_name']);
 /**
  * The keys phase 3 adds (donations contract phase 3, section 0 "Transition"): a form posting any of them is a phase 3 form, which
- * the service refuses while its phase is closed. The site builds path A only, so `box`, `cycles` and `discord` stay unknown fields.
+ * the service refuses while its phase is closed. The site builds paths A and C, so `box`, `cycles` and `discord` stay unknown fields.
  */
 const PHASE3_KEYS: ReadonlySet<string> = new Set(['method', 'currency', 'kind', 'box', 'cycles', 'email', 'consent', 'discord']);
 const PATH_A_FIELDS: ReadonlySet<string> = new Set([...PHASE2_FIELDS, 'method', 'currency', 'kind', 'email', 'consent']);
 /** The return notes path A needs (contract phase 3 (a), "Return URLs"): one element per fragment the service sends back to. */
 const PATH_A_NOTES = ['obrigado', 'pendente', 'nao-concluido'] as const;
-/** Which form the open block carries: the phase 2 form, or the path A form of phase 3 (a). */
-export type FormShape = 'phase2' | 'path-a';
+/**
+ * Which form the open block carries: the phase 2 form, the path A form of phase 3 (a), or that form with phase (c)'s card.
+ * Path C keeps the three notes of path A: the Stripe `cancel_url` returns to `#nao-concluido` (contract phase 3 v2.2, (c)).
+ */
+export type FormShape = 'phase2' | 'path-a' | 'path-c';
 const CONTROLS: ReadonlySet<string> = new Set(['input', 'select', 'textarea', 'button', 'output', 'object', 'fieldset']);
 const FORM_OVERRIDES = ['formaction', 'formmethod', 'formtarget', 'formenctype', 'formnovalidate'] as const;
 /** Elements the open block never holds: the ones that load, redirect or script, and the svg animations that can rewrite an address. */
@@ -73,7 +76,9 @@ const DONATIONS_STATES = ['not-open', 'open', 'soon'];
  * - path A (contract phase 3, sections 0 and a): those plus the `method` radios (pix, credit, debit, each once, required, none
  *   checked), the hidden `kind=one_off` and `currency=BRL`, one required `email` field and one required `consent` checkbox of value
  *   `1`, never pre-ticked, whose label links the locale Terms and Privacy pages in a new tab; no path A control is disabled; the
- *   block holds the three return notes with the `thanks-note` class. Any other phase 3 key (`box`, `cycles`, `discord`) is unknown.
+ *   block holds the three return notes with the `thanks-note` class. Any other phase 3 key (`box`, `cycles`, `discord`) is unknown;
+ * - path C (contract phase 3 (c)): path A with the `card_intl` method radio as well, and the same three notes. A `card_intl`
+ *   radio is what makes a form path C, so the build and the monitor read the same thing.
  */
 function openBlockFindings(inside: readonly Item[], file: string, locale: string | undefined): { shape: FormShape; findings: Finding[] } {
   const findings: Finding[] = [];
@@ -104,8 +109,10 @@ function openBlockFindings(inside: readonly Item[], file: string, locale: string
   }
   const controls = inside.filter((item) => CONTROLS.has(item.name) && owned.has(item.element));
   // The shape is read the way the service reads it: the presence of any phase 3 key, on any control (S1, P3-A1).
-  const shape: FormShape = controls.some((item) => PHASE3_KEYS.has(item.attrs.get('name') ?? '')) ? 'path-a' : 'phase2';
-  const fields = shape === 'path-a' ? PATH_A_FIELDS : PHASE2_FIELDS;
+  const phase3 = controls.some((item) => PHASE3_KEYS.has(item.attrs.get('name') ?? ''));
+  const international = controls.some((item) => item.attrs.get('name') === 'method' && item.attrs.get('value') === 'card_intl');
+  const shape: FormShape = !phase3 ? 'phase2' : international ? 'path-c' : 'path-a';
+  const fields = phase3 ? PATH_A_FIELDS : PHASE2_FIELDS;
   const named = new Map<string, Map<string, string>[]>();
   let submits = 0;
   for (const item of controls) {
@@ -119,7 +126,7 @@ function openBlockFindings(inside: readonly Item[], file: string, locale: string
       if (attrs.has('name')) findings.push(err(file, 'no button of the donation form has a name: a named button posts a field of its own'));
       continue;
     }
-    if (item.name === 'fieldset' && shape === 'path-a') {
+    if (item.name === 'fieldset' && phase3) {
       // The method group (Design P3 1.4, a `fieldset` with its `legend`). A fieldset posts nothing, but a name would be one more key
       // and `disabled` would silently drop the method from the post.
       if (attrs.has('name') || attrs.has('disabled')) findings.push(err(file, 'the method fieldset has no name and is never disabled'));
@@ -130,8 +137,8 @@ function openBlockFindings(inside: readonly Item[], file: string, locale: string
     if (['file', 'image', 'submit', 'reset'].includes(type)) findings.push(err(file, `the donation form has no ${type} input`));
     // A radio is only the path A method choice, a checkbox only the path A consent: anything else would post a value the service
     // does not model, or tick something for the donor.
-    if (type === 'radio' && !(shape === 'path-a' && name === 'method')) findings.push(err(file, 'the donation form has no radio input other than the path A method choice'));
-    if (type === 'checkbox' && !(shape === 'path-a' && name === 'consent')) findings.push(err(file, 'the donation form has no checkbox input other than the path A consent'));
+    if (type === 'radio' && !(phase3 && name === 'method')) findings.push(err(file, 'the donation form has no radio input other than the path A method choice'));
+    if (type === 'checkbox' && !(phase3 && name === 'consent')) findings.push(err(file, 'the donation form has no checkbox input other than the path A consent'));
     if (name === undefined) continue;
     if (!fields.has(name)) findings.push(err(file, `the donation form posts an unknown field: ${name}`));
     const typed = new Map(attrs);
@@ -155,7 +162,7 @@ function openBlockFindings(inside: readonly Item[], file: string, locale: string
   }
   if (amount?.has('pattern') === true) findings.push(err(file, 'the amount field has no pattern: the service is the only parser (donations contract 6.15)'));
   if (inside.some((item) => item.attrs.has('data-amount-presets') && !item.attrs.has('hidden'))) findings.push(err(file, 'the preset buttons container stays hidden until the script runs'));
-  if (shape === 'path-a') findings.push(...pathAFindings(named, inside, file));
+  if (phase3) findings.push(...pathAFindings(named, inside, file, shape));
   return { shape, findings };
 }
 
@@ -167,13 +174,14 @@ const single = (named: ReadonlyMap<string, Map<string, string>[]>, name: string,
 };
 
 /** The path A fields beyond the phase 2 ones (contract phase 3, section 0 "Form and routing", C10, C11; Design P3 1.4 and 2). */
-function pathAFindings(named: ReadonlyMap<string, Map<string, string>[]>, inside: readonly Item[], file: string): Finding[] {
+function pathAFindings(named: ReadonlyMap<string, Map<string, string>[]>, inside: readonly Item[], file: string, shape: FormShape): Finding[] {
   const findings: Finding[] = [];
+  const offered: readonly string[] = shape === 'path-c' ? PATH_C_METHODS : PATH_A_METHODS;
   const methods = named.get('method') ?? [];
   const values = methods.map((attrs) => attrs.get('value') ?? '');
-  const sameSet = values.length === PATH_A_METHODS.length && PATH_A_METHODS.every((method) => values.includes(method));
+  const sameSet = values.length === offered.length && offered.every((method) => values.includes(method));
   if (!sameSet || methods.some((attrs) => attrs.get('type') !== 'radio' || !attrs.has('required'))) {
-    findings.push(err(file, `the path A form needs one required method radio per method, each once: ${PATH_A_METHODS.join(', ')}`));
+    findings.push(err(file, `the path A form needs one required method radio per method, each once: ${offered.join(', ')}`));
   }
   if (methods.some((attrs) => attrs.has('checked'))) findings.push(err(file, 'no method radio is pre-checked: the donor chooses (Design P3 1.4)'));
   if (single(named, 'kind', 'hidden', PATH_A_FIXED.kind) === undefined) findings.push(err(file, `the path A form needs one hidden kind field holding ${PATH_A_FIXED.kind}`));
@@ -366,12 +374,15 @@ export function supportPage(html: string, file: string, expectation: string | Su
  * and the service's change together, so the consent never names a text the record does not (Sentinela M1, P3-SITE-A-SEC).
  */
 export const PATH_A_LEGAL_VERSION = '3.0';
+/** Phase (c) opens only with Terms and Privacy 3.1 (contract phase 3, section 8 item 1); the service's constant moves with it. */
+export const PATH_C_LEGAL_VERSION = '3.1';
 
 /**
  * `donations.status` and `donations.openPhases` of the site data, and the gates in front of them. `open` waits for the legal
  * texts (`PENDING.legalPages`, a proxy; the text that covers donations is a human gate at P2-12). Path A (`openPhases: [a]`) needs
  * `open` and every Terms and Privacy file at exactly `PATH_A_LEGAL_VERSION` (`legalVersions`, the four front matter versions):
- * the consent names those texts (D-121) and the service stores `terms-3.0;privacy-3.0`. Returns the status and the form shape when they are
+ * the consent names those texts (D-121) and the service stores `terms-3.0;privacy-3.0`. `[a, c]` is the same rule at
+ * `PATH_C_LEGAL_VERSION`; `c` alone is refused. Returns the status and the form shape when they are
  * valid, so the build can tell the page checks what to expect.
  */
 export function supportStatus(
@@ -386,16 +397,19 @@ export function supportStatus(
   if (status !== 'not-open' && status !== 'open') return { status: undefined, findings: [err(file, 'donations.status must be "not-open" or "open"')] };
   const findings = status === 'open' && legalPending ? [err(file, 'donations.status "open" waits for the new Privacy and Terms (PENDING.legalPages is not false)')] : [];
   const phases = openPhases === undefined ? [] : openPhases;
-  if (!Array.isArray(phases) || phases.some((phase) => phase !== 'a') || phases.length > 1) {
-    return { status, findings: [...findings, err(file, 'donations.openPhases is absent, [] or [a] (phases b, c and d are not built on the site yet)')] };
+  const listed = Array.isArray(phases) ? [...phases].sort().join(',') : undefined;
+  if (listed !== '' && listed !== 'a' && listed !== 'a,c') {
+    return { status, findings: [...findings, err(file, 'donations.openPhases is absent, [], [a] or [a, c] (phases b and d are not built on the site yet)')] };
   }
-  const pathA = phases.length === 1;
-  if (pathA && status !== 'open') findings.push(err(file, 'donations.openPhases [a] needs donations.status "open"'));
-  const legalMatch = legalVersions.length > 0 && legalVersions.every((version) => version === PATH_A_LEGAL_VERSION);
-  if (pathA && !legalMatch) {
-    findings.push(err(file, `donations.openPhases [a] needs Terms and Privacy at exactly ${PATH_A_LEGAL_VERSION} in both locales, the version the service records (contract phase 3, C10, C11)`));
+  const shape: FormShape = listed === 'a,c' ? 'path-c' : listed === 'a' ? 'path-a' : 'phase2';
+  const label = shape === 'path-c' ? '[a, c]' : '[a]';
+  const version = shape === 'path-c' ? PATH_C_LEGAL_VERSION : PATH_A_LEGAL_VERSION;
+  if (shape !== 'phase2' && status !== 'open') findings.push(err(file, `donations.openPhases ${label} needs donations.status "open"`));
+  const legalMatch = legalVersions.length > 0 && legalVersions.every((found) => found === version);
+  if (shape !== 'phase2' && !legalMatch) {
+    findings.push(err(file, `donations.openPhases ${label} needs Terms and Privacy at exactly ${version} in both locales, the version the service records (contract phase 3, C10, C11)`));
   }
-  return status === 'open' ? { status, shape: pathA ? 'path-a' : 'phase2', findings } : { status, findings };
+  return status === 'open' ? { status, shape, findings } : { status, findings };
 }
 
 /** `/donations/` is reserved for the donations service (routing-locale, reserved paths): no built file may sit under it. */

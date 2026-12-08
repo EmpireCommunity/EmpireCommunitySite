@@ -37,6 +37,8 @@ const donationsOpen = support.donations.status === 'open';
 // Phase 3 path A (`donations.openPhases` holds `a`) replaces the phase 2 form; until the opening release the phase 2 form stays
 // (donations contract phase 3, section 0 "Transition": the service refuses the new keys while `a` is closed).
 const pathA = support.donations.openPhases.includes('a');
+// Phase (c) adds the international card to the path A form; the schema refuses `c` without `a`.
+const pathC = support.donations.openPhases.includes('c');
 ---
 
 <BaseLayout locale={locale} routeKey="support">
@@ -74,7 +76,7 @@ const pathA = support.donations.openPhases.includes('a');
       {
         donationsOpen ? (
           <>
-            <DonationsOpen locale={locale} pathA={pathA} />
+            <DonationsOpen locale={locale} pathA={pathA} pathC={pathC} />
             <DonationsPanel locale={locale} />
           </>
         ) : (

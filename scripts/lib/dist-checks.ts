@@ -1,4 +1,4 @@
-import { HTML_LANG, LOCALES, routePath, type Locale } from '../../src/lib/routes.ts';
+import { HTML_LANG, LOCALES, routePath, slugOf, type Locale } from '../../src/lib/routes.ts';
 import { elementsOf, innerHtml, parsedReadings, publishedText } from './html-tree.ts';
 
 // Pure checks over the built site (docs/contracts/site-data.md section 12, routing-locale sections 4 and 6).
@@ -337,6 +337,8 @@ export function legalVersion(markdown: string): string | undefined {
 const PAYMENT_MARKERS: [RegExp, string][] = [
   [/data-pix/i, 'attribute data-pix'],
   [/mercadopago|mpago\.la/i, 'payment-provider host or short link'],
+  // The exact hosts of phase 3 (c), which live only in the CSP header; not all of `stripe.com`, so a legal text may link Stripe's policy.
+  [/checkout\.stripe\.com|pay\.empirecommunity\.org/i, 'phase (c) payment host'],
   [/br\.gov\.bcb\.pix/i, 'Pix BR Code marker'],
   [/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i, 'UUID-shaped string (random Pix key)'],
   [/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b|\b\d{14}\b/, 'CNPJ-shaped string'],
@@ -344,11 +346,32 @@ const PAYMENT_MARKERS: [RegExp, string][] = [
 ];
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 
+/** The four legal Markdown sources and their four built pages, by the names `check-dist` passes to the guard. */
+const LEGAL_TEXT_FILES: ReadonlySet<string> = new Set(LOCALES.flatMap((locale) => (['terms', 'privacy'] as const).flatMap(
+  (key) => [`src/content/legal/${locale}/${slugOf(key)}.md`, `${routePath(locale, key).slice(1)}index.html`],
+)));
+/**
+ * The pay host written as running prose: no scheme, slash, path or longer name around it, and not a Markdown link target, which is
+ * what follows `](` or the `]:` of a reference definition, across spaces, line breaks and quote markers.
+ */
+const PAY_HOST_AS_PROSE = /(?<![^\s(>])(?<!\][(:][\s>]*)pay\.empirecommunity\.org(?=[.,;:)]*(?:\s|<|$))/gi;
+
+/**
+ * What the markers read. A legal text tells the payer where they pay (Privacy 3.1), so there the pay host passes as prose and in no
+ * other form: every attribute value (`href`, `action`, `src` and the rest), as the parser reads it, is still scanned.
+ */
+function scannedForMarkers(text: string, file: string): string {
+  if (!LEGAL_TEXT_FILES.has(file)) return text;
+  const values = parsedReadings(text).flatMap(({ document }) => elementsOf(document).flatMap(({ attrs }) => [...attrs.values()]));
+  return [text.replace(PAY_HOST_AS_PROSE, ''), ...values].join('\n');
+}
+
 /** Payment guard (site-data section 10, D-28): the site receives no money and shows no way to send any. */
 export function paymentGuard(text: string, file: string, allowedEmails: ReadonlySet<string>): Finding[] {
   const findings: Finding[] = [];
+  const scanned = scannedForMarkers(text, file);
   for (const [pattern, label] of PAYMENT_MARKERS) {
-    if (pattern.test(text)) findings.push(err(file, `payment marker: ${label}`));
+    if (pattern.test(scanned)) findings.push(err(file, `payment marker: ${label}`));
   }
   for (const email of text.match(EMAIL) ?? []) {
     if (!allowedEmails.has(email.toLowerCase())) findings.push(err(file, `e-mail outside the site.yaml contact allowlist: ${email}`));
@@ -389,10 +412,10 @@ export function analyticsBeacon(html: string, file: string, expected: boolean, t
   return findings;
 }
 
-/** "Pix" and "Mercado Pago" in page text are a warning for the PR reviewer, not a failure. */
+/** "Pix", "Mercado Pago" and "Stripe" in page text are a warning for the PR reviewer, not a failure. */
 export function paymentWords(html: string, file: string): Finding[] {
   const text = html.replace(/<[^>]*>/g, ' ');
-  return /\bpix\b|mercado\s?pago/i.test(text) ? [warn(file, 'the words "Pix" or "Mercado Pago" appear in page text; confirm they do not suggest donations are open')] : [];
+  return /\bpix\b|mercado\s?pago|\bstripe\b/i.test(text) ? [warn(file, 'the words "Pix", "Mercado Pago" or "Stripe" appear in page text; confirm they do not suggest donations are open')] : [];
 }
 
 type Alternate = { lang: string; href: string };

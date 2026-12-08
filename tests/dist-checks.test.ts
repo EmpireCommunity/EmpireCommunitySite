@@ -20,7 +20,33 @@ test('payment guard refuses every marker of site-data section 10 and accepts the
     '12.345.678/0001-95', '123.456.789-09', 'write to someone@example.com',
   ];
   for (const text of bad) assert.equal(errors(paymentGuard(text, 'x.html', allowed)), 1, text);
+  for (const host of ['https://checkout.stripe.com/c/pay', 'pay.empirecommunity.org']) assert.equal(errors(paymentGuard(`<p>${host}</p>`, 'x.html', allowed)), 1, host);
   assert.equal(paymentGuard('contact@empirecommunity.org, p-3f9a1c7d2b40', 'x.html', allowed).length, 0);
+});
+
+const LEGAL_FILES = ['pt-br', 'en-us'].flatMap((locale) => ['terms-of-service', 'privacy-policy'].flatMap((slug) => [`src/content/legal/${locale}/${slug}.md`, `${locale}/${slug}/index.html`]));
+const OTHER_FILES = ['pt-br/support/index.html', 'src/data/support.yaml', 'src/i18n/messages/pt-br.json', 'x/pt-br/privacy-policy/index.html'];
+
+test('the pay host is plain text in the four legal sources and their built pages, and nowhere else (P3-C-8-FIX2)', () => {
+  const prose = ['pela nossa página de pagamento, em pay.empirecommunity.org.', '<p>em pay.empirecommunity.org</p>', 'our payment page (pay.empirecommunity.org), then', 'em pay.empirecommunity.org: o cartão'];
+  for (const text of prose) {
+    for (const file of LEGAL_FILES) assert.equal(paymentGuard(text, file, new Set()).length, 0, `${file}: ${text}`);
+    for (const file of OTHER_FILES) assert.equal(errors(paymentGuard(text, file, new Set())), 1, `${file}: ${text}`);
+  }
+});
+
+test('a link, form action or source to the pay host fails in legal pages too (P3-C-8-FIX2)', () => {
+  const linked = [
+    '<a href="https://pay.empirecommunity.org">x</a>', '<a href="//pay.empirecommunity.org/p">x</a>', '<a href="pay.empirecommunity.org">x</a>',
+    '<a title="a>b" href=" pay.empirecommunity.org ">x</a>', '<form action="https://pay.empirecommunity.org/p">', '<img src=pay.empirecommunity.org>',
+    '[pague](pay.empirecommunity.org)', '[pague](https://pay.empirecommunity.org)', '<https://pay.empirecommunity.org>', 'https://pay.empirecommunity.org',
+    'em pay.empirecommunity.org/p/abc', 'em pay.empirecommunity.org.evil.example', 'em evil-pay.empirecommunity.org', 'em pay.empirecommunity.org e <a href="https://pay.empirecommunity.org">aqui</a>',
+    'em checkout.stripe.com',
+    '[p]: pay.empirecommunity.org', '[p]:\npay.empirecommunity.org',
+    '[aqui]( pay.empirecommunity.org)',
+    '[aqui](\npay.empirecommunity.org)', '> [aqui](\n> pay.empirecommunity.org)',
+  ];
+  for (const text of linked) for (const file of LEGAL_FILES) assert.equal(errors(paymentGuard(text, file, new Set())), 1, `${file}: ${text}`);
 });
 
 test('inline script, style and handlers fail; external scripts and ld+json pass', () => {

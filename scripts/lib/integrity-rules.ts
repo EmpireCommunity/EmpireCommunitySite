@@ -1,7 +1,7 @@
 import { HTML_LANG, LOCALES, routePath, type Locale } from '../../src/lib/routes.ts';
 // Pure decisions for deploy section 8. Inputs are public, untrusted responses; time is supplied by the caller.
 import ts from 'typescript';
-import { DEFAULT_CSP, SUPPORT_CSP, PERMISSIONS_POLICY, hstsProblem } from './security-headers.ts';
+import { DEFAULT_CSP, SUPPORT_CSP, SUPPORT_CSP_PHASE_C, PERMISSIONS_POLICY, hstsProblem } from './security-headers.ts';
 import { membersFromPayload } from '../../src/lib/members.ts';
 import { discordLinks, htmlLang, internalDiscordLinks, paymentGuard } from './dist-checks.ts';
 import { charsetFirst, donationsBlock, donationsBlockElsewhere, noReferrerMeta, notOpenText } from './donations-checks.ts';
@@ -142,8 +142,11 @@ export function liveMembers(text: string, now: number): string[] {
 
 export function publicHeaders(response: PublicResponse, support: boolean): string[] {
   const problems: string[] = [];
+  // The phase (c) hosts are accepted only on a live page that carries the phase (c) form (donations contract phase 3, G6): read from
+  // the released page, never from main. Anything else is held to the narrower policy.
+  const supportPolicy = support && donationsBlock(response.text, 'live page').shape === 'path-c' ? SUPPORT_CSP_PHASE_C : SUPPORT_CSP;
   const expected: Record<string, string> = {
-    'content-security-policy': support ? SUPPORT_CSP : DEFAULT_CSP,
+    'content-security-policy': support ? supportPolicy : DEFAULT_CSP,
     'permissions-policy': PERMISSIONS_POLICY,
     'cross-origin-opener-policy': 'same-origin',
     'cache-control': 'no-cache',

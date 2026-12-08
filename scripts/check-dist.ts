@@ -189,7 +189,7 @@ for (const file of htmlFiles) {
 
 // D-28, P2-09: support pages carry one donations block in the state the site data asks for (`not-open` until the opening,
 // P2-12; `open` is the form that posts to the donations service, in the shape `donations.openPhases` asks for: the phase 2 form,
-// or path A of phase 3); the payment guard runs on dist/ and on the content sources.
+// path A of phase 3, or path A with phase c's international card); the payment guard runs on dist/ and on the content sources.
 // A pending flag counts unless it is exactly false (the same reading as the release guard); the parameter type is widened so the
 // flag is not narrowed to its current literal.
 const stillPending = (flag: boolean): boolean => flag !== false;
@@ -197,7 +197,8 @@ const stillPending = (flag: boolean): boolean => flag !== false;
 // status with the legal texts pending fails the build (tests/dist-checks.test.ts), and it is never set in a workflow or a script: a
 // release run reads the repository file. Unset, the run reads `src/data/support.yaml`.
 const supportDataFile = process.env.CHECK_DIST_SUPPORT_DATA ?? 'src/data/support.yaml';
-// Path A (`donations.openPhases: [a]`) needs Terms and Privacy 3.0 in both locales: the four front matter versions, read here.
+// Path A (`donations.openPhases: [a]`) needs Terms and Privacy 3.0 in both locales, and `[a, c]` needs 3.1: the four front matter
+// versions, read here.
 const legalVersions = (['pt-br', 'en-us'] as const).flatMap((locale) => (['terms', 'privacy'] as const).map((key) => {
   const source = `src/content/legal/${locale}/${slugOf(key)}.md`;
   return existsSync(source) ? legalVersion(readFileSync(source, 'utf8')) : undefined;
