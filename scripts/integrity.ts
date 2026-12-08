@@ -6,7 +6,7 @@ import { parse } from 'yaml';
 import { INTEGRITY_PENDING } from './lib/integrity-pending.ts';
 import {
   SITE_ORIGIN, WORKER_CONFIG_URL, SITEMAP_LIMIT, discordEntry, discordRedirect, discordRetryDelay, findingLevel,
-  inviteLookup, inviteLinks, liveMembers, memberAgreement, noPayment, noReferrer, publicDestination, publicHeaders, rewriting, rootRedirect, sitemapUrls, siteUrl,
+  inviteLookup, inviteLinks, liveMembers, memberAgreement, noPayment, donationsOpen, strictPage, publicDestination, publicHeaders, rewriting, rootRedirect, sitemapUrls, siteUrl,
   workerCopies, type PublicResponse, type Level,
 } from './lib/integrity-rules.ts';
 
@@ -92,9 +92,10 @@ for (const path of ['/pt-br/', '/en-us/', ...['contribute', 'support', 'transpar
     const response = await once(path);
     const form = path.endsWith('/contribute/');
     const strict = STRICT_PAGE.test(path);
-    const allowPanel = /\/(transparency|planning)\/$/.test(path);
+    // The released state, not main's: read from the live contribute page of the same locale. Unreadable means not open (it alerts).
+    const allowPanel = /\/(transparency|planning)\/$/.test(path) && donationsOpen((await once(`/${path.split('/')[1]}/contribute/`)).text);
     return [...successful(response), ...noPayment(response.text, form, path.split('/')[1], allowPanel),
-      ...(strict ? rewriting(response.text) : []), ...(strict && !form ? noReferrer(response.text) : [])];
+      ...(strict ? rewriting(response.text) : []), ...(strict && !form ? strictPage(response.text) : [])];
   });
 }
 for (const path of ['/pt-br/', '/en-us/contribute/', '/en-us/support/', '/en-us/transparency/', '/en-us/planning/']) {

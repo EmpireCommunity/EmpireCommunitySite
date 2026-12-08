@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { DEFAULT_CSP, STRICT_CSP, SUPPORT_CSP, SUPPORT_CSP_PHASE_C, PERMISSIONS_POLICY, hstsProblem } from './security-headers.ts';
 import { membersFromPayload } from '../../src/lib/members.ts';
 import { discordLinks, htmlLang, internalDiscordLinks, paymentGuard } from './dist-checks.ts';
-import { charsetFirst, donationsBlock, donationsBlockElsewhere, noReferrerMeta, notOpenText } from './donations-checks.ts';
+import { charsetFirst, donationsBlock, donationsBlockElsewhere, formless, noReferrerMeta, notOpenText } from './donations-checks.ts';
 
 export const SITE_ORIGIN = 'https://empirecommunity.org';
 export const WORKER_CONFIG_URL = 'https://raw.githubusercontent.com/EmpireCommunity/EmpireCommunitySite-Worker/main/wrangler.jsonc';
@@ -106,9 +106,17 @@ export function noPayment(html: string, support: boolean, locale?: string, allow
   return problems;
 }
 
-/** A strict page without the form still sends no Referer: a payment return may land on it with identifiers in the address. */
-export function noReferrer(html: string): string[] {
-  return noReferrerMeta(html, 'live page').map((finding) => finding.message);
+/**
+ * A strict page without the form (support, transparency, planning): no form or named control, UTF-8 first (routing-locale section
+ * 6), and no Referer, since a payment return may land on it with identifiers in the address.
+ */
+export function strictPage(html: string): string[] {
+  return [...formless(html, 'live page'), ...charsetFirst(html, 'live page'), ...noReferrerMeta(html, 'live page')].map((finding) => finding.message);
+}
+
+/** Whether the released contribute page says donations are open: only then may a ledger page carry the read-only panel. */
+export function donationsOpen(contributeHtml: string): boolean {
+  return donationsBlock(contributeHtml, 'live page').state === 'open';
 }
 
 export function rewriting(html: string): string[] {

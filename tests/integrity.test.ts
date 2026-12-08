@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   SITE_ORIGIN, WORKER_CONFIG_URL, discordEntry, discordRedirect, discordRetryDelay, findingLevel, inviteLookup, inviteGuild, inviteLinks,
-  liveMembers, memberAgreement, noPayment, publicDestination, publicHeaders, rewriting, rootRedirect, sitemapUrls, siteUrl,
+  liveMembers, memberAgreement, noPayment, publicDestination, publicHeaders, rewriting, donationsOpen, strictPage, rootRedirect, sitemapUrls, siteUrl,
   workerCopies, type PublicResponse,
 } from '../scripts/lib/integrity-rules.ts';
 
@@ -251,4 +251,14 @@ test('member count agreement: only the count and guild are read, a refused looku
   // The message never carries any part of Discord's answer.
   const text = JSON.stringify(outcome(400, lookup(888)));
   assert.ok(!text.includes('secret-name'));
+});
+
+test('a strict page without the form refuses forms, named controls, a late charset and a missing no-referrer', () => {
+  const page = (head: string, body = '') => `<!doctype html><html lang="en"><head>${head}</head><body>${body}</body></html>`;
+  const good = '<meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>x</title>';
+  assert.deepEqual(strictPage(page(good, '<p>ok</p>')), []);
+  for (const body of ['<form></form>', '<input name="amount">']) assert.ok(strictPage(page(good, body)).length > 0, body);
+  assert.ok(strictPage(page('<title>x</title><meta charset="utf-8"><meta name="referrer" content="no-referrer">')).length > 0);
+  assert.ok(strictPage(page('<meta charset="utf-8"><title>x</title>')).length > 0);
+  assert.equal(donationsOpen(page(good, '<p>ok</p>')), false);
 });
