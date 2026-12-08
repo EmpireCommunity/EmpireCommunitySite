@@ -10,7 +10,7 @@ import SiteHeader from '../components/SiteHeader.astro';
 import SkipLink from '../components/SkipLink.astro';
 import { t } from '../i18n/index.ts';
 import type { MessageKey } from '../i18n/index.ts';
-import { alternates, HTML_LANG, LOCALES, OG_LOCALE, routePath, xDefaultPath } from '../lib/routes.ts';
+import { alternates, HTML_LANG, LOCALES, MONEY_PAGES, OG_LOCALE, routePath, xDefaultPath } from '../lib/routes.ts';
 import type { Locale, RouteKey } from '../lib/routes.ts';
 
 interface Props {
@@ -35,8 +35,8 @@ const otherLocales = LOCALES.filter((other) => other !== locale);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {/* The Support page sends no Referer: the return from a payment carries identifiers in its address (donations contract section 2). */}
-    {routeKey === 'support' && <meta name="referrer" content="no-referrer" />}
+    {/* The money pages send no Referer: the return from a payment carries identifiers in its address (donations contract section 2). */}
+    {MONEY_PAGES.includes(routeKey) && <meta name="referrer" content="no-referrer" />}
     {noindex && <meta name="robots" content="noindex" />}
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -55,7 +55,7 @@ const otherLocales = LOCALES.filter((other) => other !== locale);
     {otherLocales.map((other) => <meta property="og:locale:alternate" content={OG_LOCALE[other]} />)}
     <BrandHead />
     <FontPreload />
-    {routeKey !== 'support' && !noindex && <AnalyticsBeacon />}
+    {!MONEY_PAGES.includes(routeKey) && !noindex && <AnalyticsBeacon />}
   </head>
   <body class="flex min-h-screen flex-col">
     <SkipLink locale={locale} />

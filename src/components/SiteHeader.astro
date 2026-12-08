@@ -1,16 +1,17 @@
 ---
 // Header of every locale page (information-architecture section 4, DESIGN.md "Layout" and "Navigation").
-// - 1024 px and up: 56 px row (T-69, as at every width) with wordmark, the five pages and the language selector. The
-//   current page is `papel` at weight 500 with a 2 px bar of `papel` over the header's bottom rule, as wide as its text.
+// - 1024 px and up: 56 px row (T-69, as at every width) with wordmark and the six pages. The current page is `papel` at
+//   weight 500 with a 2 px bar of `papel` over the header's bottom rule, as wide as its text. A page name never breaks.
 // - Below 1024 px: 56 px row with wordmark, selector and a Menu button; the pages move into the menu panel.
-// - Below 640 px: the selector goes to a 44 px strip above the row (two full names do not fit beside the logo).
+// - Below 640 px, and from 1024 to 1279 px: the selector goes to a 44 px strip above the row (two full names do not fit
+//   beside the logo, or beside the six pages: Design Site IA 12.6).
 // The menu is a native <details>: it works with no script and no client framework, the browser exposes the
 // expanded state, and the open panel sits in the flow, so it pushes the page down instead of covering it.
 // The Menu button is positioned over the right edge of the row, so the row reserves its width in rem: with a larger
 // browser font size the reserve grows with the button and the wordmark wraps (Wordmark allows it) instead of sliding under it.
 import { t } from '../i18n/index.ts';
 import { NAV_ITEMS } from '../lib/navigation.ts';
-import { routePath } from '../lib/routes.ts';
+import { MONEY_GROUP, routePath } from '../lib/routes.ts';
 import type { Locale, RouteKey } from '../lib/routes.ts';
 import LanguageSelector from './LanguageSelector.astro';
 import Wordmark from './Wordmark.astro';
@@ -21,16 +22,20 @@ interface Props {
 }
 
 const { locale, routeKey } = Astro.props;
+// The three money pages are one group: the header marks Contribuir on all of them, the local nav marks the page itself.
+// Only the page being shown says `aria-current="page"`; the group entry of its sibling pages says `true`, and looks the same.
+const navKey: RouteKey = (MONEY_GROUP as readonly RouteKey[]).includes(routeKey) ? 'contribute' : routeKey;
+const currentOf = (key: RouteKey): 'page' | 'true' | undefined => (routeKey === key ? 'page' : navKey === key ? 'true' : undefined);
 
 const pageLink =
-  'inline-flex min-h-[44px] items-center text-papel-suave [overflow-wrap:anywhere] hover:text-papel aria-[current=page]:font-medium aria-[current=page]:text-papel motion-safe:transition-colors';
+  'inline-flex min-h-[44px] items-center text-papel-suave [overflow-wrap:anywhere] hover:text-papel aria-[current]:font-medium aria-[current]:text-papel motion-safe:transition-colors';
 const barClass =
-  'lg:relative lg:h-full aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-8 aria-[current=page]:after:-bottom-px aria-[current=page]:after:h-[2px] aria-[current=page]:after:bg-papel aria-[current=page]:after:content-[""]';
-const menuCurrent = 'aria-[current=page]:border-s-2 aria-[current=page]:border-papel aria-[current=page]:ps-12';
+  'whitespace-nowrap lg:relative lg:h-full aria-[current]:after:absolute aria-[current]:after:inset-x-8 aria-[current]:after:-bottom-px aria-[current]:after:h-[2px] aria-[current]:after:bg-papel aria-[current]:after:content-[""]';
+const menuCurrent = 'aria-[current]:border-s-2 aria-[current]:border-papel aria-[current]:ps-12';
 ---
 
 <header class="border-b border-pauta bg-violeta-ata">
-  <div class="sm:hidden">
+  <div class="sm:hidden lg:max-xl:block">
     <div class="frame flex min-h-[44px] items-center justify-end">
       <LanguageSelector locale={locale} routeKey={routeKey} />
     </div>
@@ -55,7 +60,7 @@ const menuCurrent = 'aria-[current=page]:border-s-2 aria-[current=page]:border-p
                 <li class="lg:h-full">
                   <a
                     href={routePath(locale, item.key)}
-                    aria-current={routeKey === item.key ? 'page' : undefined}
+                    aria-current={currentOf(item.key)}
                     class={`${pageLink} ${barClass} px-8 text-nav`}
                   >
                     {t(locale, item.label)}
@@ -66,7 +71,7 @@ const menuCurrent = 'aria-[current=page]:border-s-2 aria-[current=page]:border-p
           </ul>
         </nav>
 
-        <div class="ml-auto hidden sm:block">
+        <div class="ml-auto hidden sm:block lg:max-xl:hidden">
           <LanguageSelector locale={locale} routeKey={routeKey} />
         </div>
       </div>
@@ -87,7 +92,7 @@ const menuCurrent = 'aria-[current=page]:border-s-2 aria-[current=page]:border-p
                 <li>
                   <a
                     href={routePath(locale, item.key)}
-                    aria-current={routeKey === item.key ? 'page' : undefined}
+                    aria-current={currentOf(item.key)}
                     class={`${pageLink} ${menuCurrent} w-full py-8 text-title`}
                   >
                     {t(locale, item.label)}

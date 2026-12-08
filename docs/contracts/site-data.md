@@ -1,6 +1,6 @@
 # Contract: site data and content schemas
 
-- Version: 1. Owner: Alicerce. Consumers: Vitral (pages and components), Forja (loaders, build checks, CI), Ensaio
+- Version: 1.1 (SITE-IA, 2026-12-08: section 10.1, the money pages and the contribution month; 1 was the launch). Owner: Alicerce. Consumers: Vitral (pages and components), Forja (loaders, build checks, CI), Ensaio
   (C-1 to C-4), Sentinela (money and personal data surfaces), Regente (content intake from the owner).
 - Decisions: D-2, D-3, D-5, D-6, D-7, D-14, D-21, D-22, D-23, D-28, D-29, D-33, D-41, D-44, D-50, D-51, D-62, D-65, D-78 (D-16 is superseded by D-21; D-41 amends D-29; D-78 amends D-41: one gate page per language, `/discord` redirects by country; D-50 raises `support.yaml` to High; D-65 sets the legal `effectiveDate` in the launch PR). Stack: [ADR-0001](../adr/0001-stack.md). Routes and locales:
   [routing-locale](routing-locale.md). Member count endpoint: [members-json](members-json.md).
@@ -493,6 +493,81 @@ Rules:
   section 2. Part names are Localized; `acquiredOn` is not displayed unless the owner asks.
 - The page shows: goal title and description, progress (secured of target), parts with status, what was bought, part
   donation route (if shown), and the donations-not-open block. Same content in both locales (C-3).
+
+### 10.1 The money pages and the contribution month (1.1, SITE-IA; owner decisions 2026-12-08)
+
+Routes and serving rules: [routing-locale](routing-locale.md) 1.1 (`support`, `contribute`, `transparency`,
+`planning`; no beacon and `no-referrer` on all four; the form CSP on `contribute`, the same policy with `form-action
+'none'` on the other three). Structure and copy outline: the note "Design Site IA"
+(Bússola). This section moves what section 10 says about "the Support page" and fixes the one figure the site computes.
+Where section 10 above names the Support page for the donations block, the form, the panel or their scripts, read the
+page of the table below; every other rule of section 10 (the strict schema, the parse5 guard and its rules, the
+`openPhases` gate, the four places of the checkout host) is unchanged.
+
+| Page | Carries | Never carries |
+|---|---|---|
+| `contribute` | The one donations block (`data-donations`, `not-open` or `open`), the form of the phase in `openPhases`, its three return notes (`#obrigado`, `#pendente`, `#nao-concluido`, `.thanks-note:target`), and the three head figures read from the snapshot | anything but this page's own form |
+| `transparency` | The panel (`DonationsPanel`): the head figures and the statement rows from the snapshot | a form, a named control, a return note |
+| `planning` | What was already done, read from the snapshot's `out[]` (the owner's recorded expenses, as published), and the goal from `support.yaml`; monthly costs and next steps marked as coming soon until the owner supplies them (C-4: nothing invented) | a form, a figure not in the snapshot or the site data |
+| `support` | Help channels; one line pointing to Contribute. **Until the Donations release that moves the return addresses to `/<locale>/contribute/`, plus 7 days** (older checkouts: Mercado Pago 30 min, Stripe up to 73 h 1 min), and only while `donations.status` is `open` (no checkout can return while it is `not-open`), it also keeps the three return notes, with the same ids and class, outside any block and with no `data-donations` marker | a form, a named control, the panel |
+
+- **The payment guard follows the table.** `check-dist` and the live monitor: the donations block and the form only on
+  `contribute`; a `Donations*.js` script only on `contribute`, `transparency` and `planning`; the words `data-donations`
+  on no other page; on `support`, during the window above, the three notes and nothing else of the block. The guard,
+  the HTTP test and the integrity monitor change in the same release as the pages (the monitor runs from `main`).
+- **Legal texts are not changed by this version.** Terms and Privacy still name "the Support page"; the page-name
+  references move in Legal 3.1, approved by the owner. Until then the Support page's pointer line is what links the
+  two.
+- **Donor rows.** Every donation row shows its `seq` ("nº 12"); a row with no name reads "Contribuição anônima nº 12" /
+  "Anonymous contribution no. 12". Nothing else about a donation is shown (section 6 of the donations contract: no
+  method, time of day, gateway or fee).
+- **Fees.** The snapshot publishes the fees only as one all-time figure (`received.feesCents`). The page shows that
+  figure in the head, never a fee per row. The monthly fee row the owner chose needs per-month fees from the service
+  (snapshot 4, a later contract round) and is not built before it.
+- **No running balance yet.** A "balance after" column needs every row since opening and the fees per month; the
+  snapshot holds the latest 100 donations and an all-time fee figure, so the column would not end at
+  `balance.calculatedCents`. It comes with snapshot 4.
+- **Balance wording.** The balance is `balance.calculatedCents`, labelled as calculated and checked monthly by the
+  owner, with `reconciledOn` when it is not null. It is never called the account balance alone.
+
+**The contribution month (owner decision).** A month starts on the last business day of the previous calendar month
+and ends the day before the last business day of its own month. Business days are Monday to Friday except the
+national bank holidays below. Days are calendar days in `America/Sao_Paulo`.
+
+- `lastBusinessDay(year, month)`: the last day of the calendar month that is Monday to Friday and not a holiday.
+- Holidays: the fixed days 01-01, 04-21, 05-01, 09-07, 10-12, 11-02, 11-15, 11-20, 12-25, and, from Easter Sunday `E`
+  (Gregorian computus), `E − 48` and `E − 47` (Carnival Monday and Tuesday), `E − 2` (Good Friday) and `E + 60`
+  (Corpus Christi). The list changes only by an amendment of this contract. **Open for the owner:** 31 December (a
+  business day under this list).
+- `contributionMonth(day)`: when `day >= lastBusinessDay(year and month of day)`, the next calendar month, otherwise
+  the calendar month of `day`; the result is `YYYY-MM`. `startsOn(M)` is `lastBusinessDay` of the month before `M`;
+  `endsOn(M)` is the day before `lastBusinessDay(M)`.
+- One pure function in `src/lib` (no clock inside; the caller passes the day), with these test values:
+  `lastBusinessDay` 2026-11 → 2026-11-30, 2026-12 → 2026-12-31, 2027-01 → 2027-01-29, 2028-02 → 2028-02-25
+  (Carnival), 2029-03 → 2029-03-29 (Good Friday), 2029-05 → 2029-05-30 (Corpus Christi), 2033-02 → 2033-02-25;
+  `contributionMonth` 2026-11-29 → 2026-11, 2026-11-30 → 2026-12, 2028-02-24 → 2028-02, 2028-02-25 → 2028-03,
+  2026-12-31 → 2027-01; Easter 2027-03-28 and 2029-04-01. The Donations service will implement the same rule when it
+  publishes the figure itself (snapshot 4), from the same list and the same test values.
+
+**"Raised this month", computed by the site until snapshot 4 publishes it:**
+
+- The open month is `contributionMonth` of the São Paulo day of the snapshot's `generatedAt` (never the visitor's
+  clock: the figure then always matches the data it was computed from).
+- `raised` = the sum of `cents` of the `donations[]` rows whose `date` is from `startsOn` to `endsOn` (string
+  comparison of `YYYY-MM-DD`), and `count` the number of those rows.
+- **Rendered only when the list is complete:** `received.count === donations.length` (the parser already requires
+  `donations.length === min(count, 100)`, so this means at most 100 donations since opening). Otherwise the figure is
+  not rendered (C-4), because rows of the open month can sit beyond the latest 100: the list is ordered by `seq`, and a
+  late approval (a Stripe payment credited by the backstop up to 73 hours later) has a higher `seq` than rows with a
+  later date, so the date of the oldest listed row does not bound the month.
+- What the figure means, said with it: the contributions approved in the period, before fees; a partial refund
+  lowers its row and a full refund or chargeback removes it, so the figure can go down after the fact. Snapshot 4 may
+  change this when the service publishes the figure (refunds counted in the month they happen); the page then reads
+  the service's value and drops this computation.
+- The period is always written out ("dezembro de 2026, de 30/11 a 30/12"; "December 2026, from Nov 30 to Dec 30").
+- Tests: the boundary days above, an empty month (0 shown when the list is complete), a list of 100 with
+  `received.count` 101 (not rendered), and a `generatedAt` of 02:59Z on a boundary day (still the previous São Paulo
+  day).
 
 ## 11. Legal pages (Terms and Privacy)
 

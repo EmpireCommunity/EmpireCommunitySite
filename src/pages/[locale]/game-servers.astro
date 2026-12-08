@@ -61,7 +61,7 @@ const servers = sortGameServers((await getCollection('gameServers')).map((entry)
         <Status locale={locale} status="coming-soon" label="servers.own.status" />
         <p class="mt-8 max-w-[72ch] text-body text-papel-suave">{t(locale, 'servers.own.body')}</p>
         <div class="mt-16">
-          <ArrowLink href={routePath(locale, 'support')} label={t(locale, 'servers.own.link')} />
+          <ArrowLink href={routePath(locale, 'planning')} label={t(locale, 'servers.own.link')} />
         </div>
       </IndexSection>
     </Index>

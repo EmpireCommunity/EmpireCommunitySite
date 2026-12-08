@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   SITE_ORIGIN, WORKER_CONFIG_URL, discordEntry, discordRedirect, discordRetryDelay, findingLevel, inviteLookup, inviteGuild, inviteLinks,
-  liveMembers, memberAgreement, noPayment, publicDestination, publicHeaders, rewriting, rootRedirect, sitemapUrls, siteUrl,
+  liveMembers, memberAgreement, noPayment, publicDestination, publicHeaders, rewriting, donationsOpen, strictPage, rootRedirect, sitemapUrls, siteUrl,
   workerCopies, type PublicResponse,
 } from '../scripts/lib/integrity-rules.ts';
 
@@ -158,6 +158,10 @@ test('public header invariants detect missing headers, CSP changes, cookies and 
     assert.ok(publicHeaders(response, true).length > 0, key);
   }
   assert.ok(publicHeaders(snapshot('', 200, headers), false).length > 0);
+  // SITE-IA: a strict page without the form is refused the payment host, and passes only with form-action 'none'.
+  const strict = { ...headers, 'content-security-policy': headers['content-security-policy'].replace("'self' https://www.mercadopago.com.br", "'none'") };
+  assert.deepEqual(publicHeaders(snapshot('', 200, strict), false, true), []);
+  assert.ok(publicHeaders(snapshot('', 200, headers), false, true).length > 0);
 });
 
 test('the support CSP carries the phase (c) hosts exactly while the live page carries the phase (c) form (donations contract G6)', () => {
@@ -247,4 +251,18 @@ test('member count agreement: only the count and guild are read, a refused looku
   // The message never carries any part of Discord's answer.
   const text = JSON.stringify(outcome(400, lookup(888)));
   assert.ok(!text.includes('secret-name'));
+});
+
+test('a strict page without the form refuses forms, named controls, a late charset and a missing no-referrer', () => {
+  const page = (head: string, body = '') => `<!doctype html><html lang="en"><head>${head}</head><body>${body}</body></html>`;
+  const good = '<meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>x</title>';
+  assert.deepEqual(strictPage(page(good, '<p>ok</p>')), []);
+  for (const body of ['<form></form>', '<input name="amount">']) assert.ok(strictPage(page(good, body)).length > 0, body);
+  assert.ok(strictPage(page('<title>x</title><meta charset="utf-8"><meta name="referrer" content="no-referrer">')).length > 0);
+  assert.ok(strictPage(page('<meta charset="utf-8"><title>x</title>')).length > 0);
+  assert.equal(donationsOpen(page(good, '<p>ok</p>')), false);
+});
+
+test('critical: a released contribute page with the open form says donations are open, so a ledger page may carry its panel (Ensaio, SITE-IA-QA)', () => {
+  assert.equal(donationsOpen(supportDocument(openBlock())), true);
 });

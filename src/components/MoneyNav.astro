@@ -1,0 +1,34 @@
+---
+// Local nav of the money group (Design Site IA 12.6): a ruled row under the page head band, with the header's own link
+// pattern so the two navs read as one system. The current page changes weight and colour, carries the 2 px bar on the
+// rule and says so with `aria-current`.
+import { t } from '../i18n/index.ts';
+import { MONEY_ITEMS } from '../lib/navigation.ts';
+import { routePath } from '../lib/routes.ts';
+import type { Locale, RouteKey } from '../lib/routes.ts';
+
+interface Props {
+  locale: Locale;
+  current: RouteKey;
+}
+
+const { locale, current } = Astro.props;
+const linkClass =
+  'relative inline-flex min-h-[44px] items-center whitespace-nowrap px-8 text-nav text-papel-suave hover:text-papel motion-safe:transition-colors aria-[current=page]:font-medium aria-[current=page]:text-papel aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-8 aria-[current=page]:after:-bottom-px aria-[current=page]:after:h-[2px] aria-[current=page]:after:bg-papel aria-[current=page]:after:content-[""]';
+---
+
+<div class="frame">
+  <nav aria-label={t(locale, 'money.nav.aria')} class="border-b border-pauta">
+    <ul class="-ml-8 flex flex-wrap gap-x-8">
+      {
+        MONEY_ITEMS.map((item) => (
+          <li>
+            <a href={routePath(locale, item.key)} aria-current={current === item.key ? 'page' : undefined} class={linkClass}>
+              {t(locale, item.label)}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+</div>

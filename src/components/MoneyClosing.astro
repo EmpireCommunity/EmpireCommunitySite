@@ -1,0 +1,25 @@
+---
+// The last two lines of every money page (Design Site IA 12.1 and 12.3 to 12.5): the other pages of the group, then
+// where to go with a problem.
+import LinkedText from './LinkedText.astro';
+import { t } from '../i18n/index.ts';
+import type { MessageKey } from '../i18n/index.ts';
+import { routePath } from '../lib/routes.ts';
+import type { Locale } from '../lib/routes.ts';
+
+interface Props {
+  locale: Locale;
+  seeAlso: MessageKey;
+}
+
+const { locale, seeAlso } = Astro.props;
+const link = (key: 'contribute' | 'transparency' | 'planning' | 'support') => ({
+  href: routePath(locale, key),
+  label: t(locale, key === 'support' ? 'nav.support' : `money.nav.${key}`),
+});
+---
+
+<div class="flex max-w-[72ch] flex-col gap-12 py-32 text-body text-papel-suave">
+  <p><LinkedText text={t(locale, seeAlso)} links={{ contribute: link('contribute'), transparency: link('transparency'), planning: link('planning') }} /></p>
+  <p><LinkedText text={t(locale, 'money.help')} links={{ support: link('support') }} /></p>
+</div>
