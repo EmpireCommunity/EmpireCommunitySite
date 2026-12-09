@@ -12,7 +12,7 @@ import {
   staleDates, whatsappAbsent, whatsappInviteLink,
   type Finding,
 } from './lib/dist-checks.ts';
-import { contributePage, donationsBlockElsewhere, ledgerPage, reservedDonationsPath, supportOnlyPage, supportStatus } from './lib/donations-checks.ts';
+import { contributePage, donationsBlockElsewhere, formPage, ledgerPage, reservedDonationsPath, supportOnlyPage, supportStatus } from './lib/donations-checks.ts';
 import { PENDING } from './lib/pending.ts';
 import { LOCALES, MONEY_PAGES, routePath, slugOf, type Locale } from '../src/lib/routes.ts';
 
@@ -189,10 +189,10 @@ for (const file of htmlFiles) {
   add(...analyticsBeacon(read(distDir, file), file, expected, beaconToken));
 }
 
-// D-28, P2-09: the contribute pages carry one donations block in the state the site data asks for (`not-open` until the opening,
+// D-28, P2-09: the form pages carry one donations block in the state the site data asks for (`not-open` until the opening,
 // P2-12; `open` is the form that posts to the donations service, in the shape `donations.openPhases` asks for: the phase 2 form,
-// path A of phase 3, or path A with phase c's international card); support, transparency and planning have their own rules
-// (site-data 10.1); the payment guard runs on dist/ and on the content sources.
+// path A of phase 3, or path A with phase c's international card); contribute, support, transparency and planning have their
+// own rules (site-data 10.1); the payment guard runs on dist/ and on the content sources.
 // A pending flag counts unless it is exactly false (the same reading as the release guard); the parameter type is widened so the
 // flag is not narrowed to its current literal.
 const stillPending = (flag: boolean): boolean => flag !== false;
@@ -223,9 +223,10 @@ for (const locale of LOCALES) {
       continue;
     }
     const html = read(distDir, file);
-    if (key === 'contribute') {
-      add(...contributePage(html, file, { status: open ? 'open' : 'not-open', notOpenMessage, locale, ...(shape === undefined ? {} : { shape }) }));
-    } else if (key === 'support') add(...supportOnlyPage(html, file, open));
+    const expected = { status: open ? ('open' as const) : ('not-open' as const), notOpenMessage, locale, ...(shape === undefined ? {} : { shape }) };
+    if (key === 'contribute-form') add(...formPage(html, file, expected));
+    else if (key === 'contribute') add(...contributePage(html, file, expected));
+    else if (key === 'support') add(...supportOnlyPage(html, file, open));
     else add(...ledgerPage(html, file, open));
   }
 }

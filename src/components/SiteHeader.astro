@@ -11,7 +11,7 @@
 // browser font size the reserve grows with the button and the wordmark wraps (Wordmark allows it) instead of sliding under it.
 import { t } from '../i18n/index.ts';
 import { NAV_ITEMS } from '../lib/navigation.ts';
-import { MONEY_GROUP, routePath } from '../lib/routes.ts';
+import { CONTRIBUTE_SECTION, routePath } from '../lib/routes.ts';
 import type { Locale, RouteKey } from '../lib/routes.ts';
 import LanguageSelector from './LanguageSelector.astro';
 import Wordmark from './Wordmark.astro';
@@ -22,9 +22,9 @@ interface Props {
 }
 
 const { locale, routeKey } = Astro.props;
-// The three money pages are one group: the header marks Contribuir on all of them, the local nav marks the page itself.
+// The money pages and the form page are one section: the header marks Contribuir on all of them.
 // Only the page being shown says `aria-current="page"`; the group entry of its sibling pages says `true`, and looks the same.
-const navKey: RouteKey = (MONEY_GROUP as readonly RouteKey[]).includes(routeKey) ? 'contribute' : routeKey;
+const navKey: RouteKey = CONTRIBUTE_SECTION.includes(routeKey) ? 'contribute' : routeKey;
 const currentOf = (key: RouteKey): 'page' | 'true' | undefined => (routeKey === key ? 'page' : navKey === key ? 'true' : undefined);
 
 const pageLink =

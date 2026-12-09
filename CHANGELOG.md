@@ -9,7 +9,9 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- The contribution form gets its own page (SITE-IA-FORM-BUILD; Vitral; High: moves the payment form). New route `contribute-form` at `/{locale}/contribute/form/`, with only the form, a link back and the help line. `contribute` keeps the explanation, the goal and the three figures, gains a "Contribute" button to the form, and holds the return notes, since the service returns payers there; it takes no input. The "try again" links of the not-completed texts point to the form page. The build guards follow: the donations block and the form on `contribute-form` only. No analytics beacon and no referrer on the new page. Legal texts unchanged.
 - Headers and monitor for the form page (SITE-IA-FORM-INFRA; Guindaste; High: payment page): the form policy moves to `contribute/form`; `contribute` gets the strict policy without a form; the HTTP test and the integrity monitor follow.
+
 ## [1.2.0] - 2026-12-08
 
 - Support page split into four pages (SITE-IA-BUILD; Vitral; High: moves the contribution form). New routes `contribute` (short goal, the form, three figures), `transparency` (the statement, with the contribution number on every row and "raised this month" computed from the published rows when the list is complete) and `planning` (full goal and parts, the recorded expenses, monthly costs and next steps marked as coming soon); `support` is now support only (channels, payment and data questions, FAQ) and keeps the three return notes while the service still returns there. Header: Projects, Infrastructure, Join, Contribute, Organization, Support; Transparency and Planning from the local nav and the footer. No analytics beacon and no referrer on the four pages. The build guards follow: one form on `contribute` only, none on the other three. Legal texts unchanged.
