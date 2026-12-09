@@ -96,19 +96,19 @@ const PERSON_BLOCK = /<article\b[^>]*\bdata-person-id=[^>]*>[\s\S]*?<\/article>/
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Team data is personal data (site-data section 9, C-4). Every `data-person-id` in a page must be an id of a validated
- * `team.yaml` entry, and no name or nickname of that file may appear outside such a block.
+ * Team and supporter data are personal data (site-data sections 9 and 10, C-4). Every `data-person-id` in a page must be
+ * an id of a validated `team.yaml` entry or named supporter, and none of their names may appear outside such a block.
  */
 export function personData(text: string, file: string, people: readonly { id: string; names: readonly string[] }[]): Finding[] {
   const findings: Finding[] = [];
   const known = new Set(people.map((person) => person.id));
   for (const match of text.matchAll(/\bdata-person-id="([^"]*)"/g)) {
-    if (!known.has(match[1] ?? '')) findings.push(err(file, `person marker ${match[1]} has no entry in team.yaml (C-4)`));
+    if (!known.has(match[1] ?? '')) findings.push(err(file, `person marker ${match[1]} has no entry in team.yaml or among the supporters (C-4)`));
   }
   const outside = text.replace(PERSON_BLOCK, '');
   for (const name of people.flatMap((person) => person.names)) {
     if (new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, 'u').test(outside)) {
-      findings.push(err(file, 'a name or nickname of team.yaml appears outside a person block (C-4)'));
+      findings.push(err(file, 'a name or nickname of team.yaml or of a supporter appears outside a person block (C-4)'));
     }
   }
   return findings;
@@ -561,8 +561,8 @@ export interface ReviewDates {
   whatsappAsOf: string | undefined;
   /** `verified.on` of support.yaml. */
   supportVerifiedOn: string | undefined;
-  /** `consent.reviewOn` of each team entry (opaque ids only). */
-  reviewOns: readonly { id: string; on: string }[];
+  /** `consent.reviewOn` of each team entry and named supporter (opaque ids only); `file` defaults to team.yaml. */
+  reviewOns: readonly { id: string; on: string; file?: string }[];
 }
 
 const MS_PER_DAY = 86_400_000;
@@ -579,8 +579,8 @@ export function staleDates(dates: ReviewDates, today: Date): Finding[] {
     const age = daysBetween(dates.supportVerifiedOn, today);
     if (age > SUPPORT_VERIFIED_MAX_AGE_DAYS) findings.push(warn('src/data/support.yaml', `verified.on is ${age} days old (over ${SUPPORT_VERIFIED_MAX_AGE_DAYS}): the owner re-verifies the support data`));
   }
-  for (const { id, on } of dates.reviewOns) {
-    if (daysBetween(on, today) > 0) findings.push(warn('src/data/team.yaml', `entry ${id}: consent.reviewOn (${on}) is in the past: the yearly consent review is due`));
+  for (const { id, on, file = 'src/data/team.yaml' } of dates.reviewOns) {
+    if (daysBetween(on, today) > 0) findings.push(warn(file, `entry ${id}: consent.reviewOn (${on}) is in the past: the yearly consent review is due`));
   }
   return findings;
 }

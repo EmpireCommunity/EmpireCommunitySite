@@ -1,6 +1,8 @@
 ---
-// "What we have done" on Planejamento (site-data 10.1, Design Site IA 12.5): the owner's recorded expenses as the
-// snapshot publishes them, drawn by the same script and row code as the statement. Nothing here is typed by hand.
+// The expenses part of "What we have done" on Planejamento (site-data 10.1, Design Site IA 12.5 and 14.2): the owner's
+// recorded expenses as the snapshot publishes them, drawn by the same script and row code as the statement. Nothing here
+// is typed by hand. With received parts the page owns the section and the hidden panel wraps only this part; without
+// them this component draws the section inside the panel.
 import IndexSection from './IndexSection.astro';
 import LinkedText from './LinkedText.astro';
 import { t } from '../i18n/index.ts';
@@ -11,46 +13,49 @@ import type { Locale } from '../lib/routes.ts';
 
 interface Props {
   locale: Locale;
+  /** Nothing else is in the section: the panel wraps it whole, so its title never shows alone (Design Site IA 14.2). */
+  wholeSection?: boolean;
 }
 
-const { locale } = Astro.props;
+const { locale, wholeSection = false } = Astro.props;
+const Section = wholeSection ? IndexSection : Fragment;
 const text = (key: string): string => t(locale, `donations.panel.${key}` as MessageKey);
 const head = 'py-12 pr-16 text-left text-label font-normal text-papel-suave';
 const headNum = 'py-12 text-right text-label font-normal text-papel-suave max-md:text-left';
 ---
 
-<div data-donations-panel data-show-empty hidden {...panelAttributes(locale)}>
-  <IndexSection title={t(locale, 'planning.done.title')}>
-    <div data-panel-body hidden>
-      <div data-block="out" hidden>
-        <table class="w-full">
-          <caption class="sr-only">{t(locale, 'planning.done.title')}</caption>
-          <thead class="max-md:sr-only">
-            <tr>
-              <th scope="col" class={head}>{text('col.date')}</th>
-              <th scope="col" class={head}>{text('col.category')}</th>
-              <th scope="col" class={head}>{text('col.payee')}</th>
-              <th scope="col" class={head}>{text('col.reason')}</th>
-              <th scope="col" class={headNum}>{text('col.amount')}</th>
-            </tr>
-          </thead>
-          <tbody data-rows="out"></tbody>
-          <tbody data-block="out-empty" hidden>
-            <tr class="border-t border-pauta">
-              <td colspan="5" class="py-12 text-body-sm text-papel-suave">{t(locale, 'planning.done.empty')}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="mt-12 max-w-[72ch] text-body-sm text-papel-suave">
-        <LinkedText
-          text={t(locale, 'planning.done.note')}
-          links={{ transparency: { href: routePath(locale, 'transparency'), label: t(locale, 'money.nav.transparency') } }}
-        />
-      </p>
+<div data-donations-panel data-show-empty hidden class="peer" {...panelAttributes(locale)}>
+  <Section title={t(locale, 'planning.done.title')}>
+  <div data-panel-body hidden>
+    <div data-block="out" hidden>
+      <table class="w-full">
+        <caption class="sr-only">{t(locale, 'planning.done.title')}</caption>
+        <thead class="max-md:sr-only">
+          <tr>
+            <th scope="col" class={head}>{text('col.date')}</th>
+            <th scope="col" class={head}>{text('col.category')}</th>
+            <th scope="col" class={head}>{text('col.payee')}</th>
+            <th scope="col" class={head}>{text('col.reason')}</th>
+            <th scope="col" class={headNum}>{text('col.amount')}</th>
+          </tr>
+        </thead>
+        <tbody data-rows="out"></tbody>
+        <tbody data-block="out-empty" hidden>
+          <tr class="border-t border-pauta">
+            <td colspan="5" class="py-12 text-body-sm text-papel-suave">{t(locale, 'planning.done.empty')}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
-    <p data-panel-unavailable hidden role="status" class="max-w-[72ch] text-body text-papel-suave">{t(locale, 'planning.unavailable')}</p>
-  </IndexSection>
+    <p class="mt-12 max-w-[72ch] text-body-sm text-papel-suave">
+      <LinkedText
+        text={t(locale, 'planning.done.note')}
+        links={{ transparency: { href: routePath(locale, 'transparency'), label: t(locale, 'money.nav.transparency') } }}
+      />
+    </p>
+  </div>
+  <p data-panel-unavailable hidden role="status" class="max-w-[72ch] text-body text-papel-suave">{t(locale, 'planning.unavailable')}</p>
+  </Section>
 </div>
 
 <script>

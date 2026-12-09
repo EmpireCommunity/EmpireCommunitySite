@@ -6,7 +6,9 @@ import { parse } from 'yaml';
 import { parseEntryList } from '../src/lib/yaml-entries.ts';
 import { formatRulesDate, inviteUrl } from '../src/lib/community-rules.ts';
 import { CommunityRulesSchema } from '../src/schemas/community-rules.ts';
+import { ReceivedPartSchema } from '../src/schemas/support.ts';
 import { TeamMemberSchema } from '../src/schemas/team.ts';
+import { assertSupportersAllowed, supporterMarker } from '../src/lib/support-rules.ts';
 import {
   analyticsBeacon, discordChooser, internalDiscordLinks, discordLinks, discordPage, gateCss, hasEffectiveDate, legalMarkdownHtml, legalVersion, headerLogoLink, hreflangReciprocity, htmlLang, inlineExecutable, languageSelector, mainContent, membersFallback, paymentGuard, paymentWords, personData,
   staleDates, whatsappAbsent, whatsappInviteLink,
@@ -120,10 +122,22 @@ const team = parseEntryList(read('src/data', 'team.yaml'), TEAM_FILE).map((entry
   if (!result.success) throw new Error(`${TEAM_FILE}: entry "${entry.id}" is invalid: ${result.error.message}`);
   return result.data;
 });
-const people = team.map((person) => ({
-  id: person.id,
-  names: [person.name, person.nickname].filter((name): name is string => typeof name === 'string' && name !== ''),
-}));
+// Supporters named on received parts are held to the same marker rule and yearly consent review (site-data section 10).
+// `CHECK_DIST_SUPPORT_DATA` points the run at another support data file. It is a TEST HOOK for the spawn tests in
+// tests/dist-checks.test.ts (donations gate, supporters), and it is never set in a workflow or a script: a release run reads
+// the repository file. Unset, the run reads `src/data/support.yaml`.
+const supportDataFile = process.env.CHECK_DIST_SUPPORT_DATA ?? 'src/data/support.yaml';
+const { receivedParts } = (parse(readFileSync(supportDataFile, 'utf8')) ?? {}) as { receivedParts?: unknown };
+const received = ReceivedPartSchema.array().parse(receivedParts ?? []);
+const supporters = received.flatMap(({ id, supporter }) =>
+  supporter === undefined ? [] : [{ id: supporterMarker(id), nickname: supporter.nickname, reviewOn: supporter.consent.reviewOn }]);
+const people = [
+  ...team.map((person) => ({
+    id: person.id,
+    names: [person.name, person.nickname].filter((name): name is string => typeof name === 'string' && name !== ''),
+  })),
+  ...supporters.map((supporter) => ({ id: supporter.id, names: [supporter.nickname] })),
+];
 for (const file of files.filter((f) => TEXT_EXTENSIONS.test(f))) add(...personData(read(distDir, file), file, people));
 
 // Stale dates only warn (site-data section 12).
@@ -135,7 +149,10 @@ const dateOf = (text: string, ...path: string[]): string | undefined => {
 add(...staleDates({
   whatsappAsOf: dateOf(read('src/data', 'community.yaml'), 'whatsapp', 'asOf'),
   supportVerifiedOn: dateOf(read('src/data', 'support.yaml'), 'verified', 'on'),
-  reviewOns: team.map((person) => ({ id: person.id, on: person.consent.reviewOn })),
+  reviewOns: [
+    ...team.map((person) => ({ id: person.id, on: person.consent.reviewOn })),
+    ...supporters.map((supporter) => ({ id: supporter.id, on: supporter.reviewOn, file: 'src/data/support.yaml' })),
+  ],
 }, new Date()));
 
 // D-78: localized rules gates, plus a neutral chooser at the public address.
@@ -196,16 +213,19 @@ for (const file of htmlFiles) {
 // A pending flag counts unless it is exactly false (the same reading as the release guard); the parameter type is widened so the
 // flag is not narrowed to its current literal.
 const stillPending = (flag: boolean): boolean => flag !== false;
-// `CHECK_DIST_SUPPORT_DATA` points the run at another support data file. It is a TEST HOOK for the spawn test that proves an `open`
-// status with the legal texts pending fails the build (tests/dist-checks.test.ts), and it is never set in a workflow or a script: a
-// release run reads the repository file. Unset, the run reads `src/data/support.yaml`.
-const supportDataFile = process.env.CHECK_DIST_SUPPORT_DATA ?? 'src/data/support.yaml';
 // Path A (`donations.openPhases: [a]`) needs Terms and Privacy 3.0 in both locales, and `[a, c]` needs 3.1: the four front matter
 // versions, read here.
 const legalVersions = (['pt-br', 'en-us'] as const).flatMap((locale) => (['terms', 'privacy'] as const).map((key) => {
   const source = `src/content/legal/${locale}/${slugOf(key)}.md`;
   return existsSync(source) ? legalVersion(readFileSync(source, 'utf8')) : undefined;
 }));
+// The supporter name gate of the page loader, held here too: Privacy 3.1 in both locales (site-data section 10). The list
+// above is terms then privacy per locale, so the two Privacy versions are at 1 and 3.
+try {
+  assertSupportersAllowed(received, [legalVersions[1], legalVersions[3]]);
+} catch (error) {
+  add({ level: 'error', file: 'src/data/support.yaml', message: (error as Error).message });
+}
 const supportStatusResult = supportStatus(parse(readFileSync(supportDataFile, 'utf8')), stillPending(PENDING.legalPages), legalVersions);
 add(...supportStatusResult.findings);
 const donationsStatus = supportStatusResult.status;

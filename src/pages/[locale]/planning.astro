@@ -1,6 +1,6 @@
 ---
-// Planejamento (site-data 10.1, Design Site IA 12.5): the goal from support.yaml, what was already done as the snapshot
-// publishes it, and the monthly costs and next steps marked as coming soon until the owner supplies them (nothing is
+// Planejamento (site-data 10.1, Design Site IA 12.5 and 14): the goal from support.yaml, what was already done (expenses
+// as the snapshot publishes them, then the parts received from supporters), and the monthly costs and next steps marked as coming soon until the owner supplies them (nothing is
 // invented here).
 import type { GetStaticPaths } from 'astro';
 import DonationsDone from '../../components/DonationsDone.astro';
@@ -10,6 +10,7 @@ import IndexSection from '../../components/IndexSection.astro';
 import MoneyClosing from '../../components/MoneyClosing.astro';
 import MoneyNav from '../../components/MoneyNav.astro';
 import PageHead from '../../components/PageHead.astro';
+import ReceivedParts from '../../components/ReceivedParts.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { t } from '../../i18n/index.ts';
 import { LOCALES, isLocale } from '../../lib/routes.ts';
@@ -20,7 +21,8 @@ export const getStaticPaths = (() => LOCALES.map((locale) => ({ params: { locale
 const { locale } = Astro.params;
 if (!isLocale(locale)) throw new Error(`unexpected locale: ${locale}`);
 
-const donationsOpen = (await getSupport(locale)).donations.status === 'open';
+const { donations, receivedParts } = await getSupport(locale);
+const donationsOpen = donations.status === 'open';
 ---
 
 <BaseLayout locale={locale} routeKey="planning">
@@ -32,7 +34,14 @@ const donationsOpen = (await getSupport(locale)).donations.status === 'open';
   <div class="frame">
     <Index closed flush>
       <GoalSection locale={locale} full />
-      {donationsOpen && <DonationsDone locale={locale} />}
+      {receivedParts.length > 0 ? (
+        <IndexSection title={t(locale, 'planning.done.title')}>
+          {donationsOpen && <DonationsDone locale={locale} />}
+          <ReceivedParts locale={locale} parts={receivedParts} />
+        </IndexSection>
+      ) : (
+        donationsOpen && <DonationsDone locale={locale} wholeSection />
+      )}
       <IndexSection title={t(locale, 'planning.costs.title')}>
         <p class="max-w-[72ch] text-body text-papel-suave">{t(locale, 'planning.costs.soon')}</p>
       </IndexSection>
