@@ -2,8 +2,8 @@
 title: Termos de Uso
 slug: terms-of-service
 locale: pt-br
-version: "3.0"
-effectiveDate: 2026-12-03
+version: "3.1"
+effectiveDate: 2026-12-09 # PLACEHOLDER: the release day, set in all four files before the release (LEGAL-3.1)
 ---
 
 ## 1. Sobre este site {#about}
@@ -24,7 +24,7 @@ No cartão de crédito, a contribuição pode ser parcelada em até 12 vezes. At
 
 Para pedir um estorno, escreva para contact@empirecommunity.org ou abra um ticket no [Discord](/pt-br/discord/), informando o e-mail usado na contribuição. Não é preciso login nem comprovante. A resposta vai para o e-mail usado na contribuição. Se esse e-mail já foi apagado a seu pedido (Política de Privacidade, item 7), informe o dia e o valor da contribuição: localizamos o pagamento por eles e confirmamos pelo Mercado Pago que o pedido é seu. O estorno é feito só a pedido, só para quem pagou e pelo mesmo meio de pagamento. Contestações seguem as regras do Mercado Pago.
 
-Os números da página Apoiar são montados assim: as contribuições vêm do Mercado Pago; a taxa do Mercado Pago é lida de cada pagamento e descontada do saldo junto com ele, e a conferência mensal ajusta as taxas que não puderam ser lidas; as saídas e os ajustes são registrados pelo responsável, com o nome da empresa que recebeu (ou só "Pessoa", quando é uma pessoa física). O saldo é calculado pelo nosso próprio registro e conferido uma vez por mês pelo responsável; ele não é lido da conta do Mercado Pago. Uma correção aparece marcada como corrigida, e a quantidade de registros anulados é publicada. Uma vez por ano, os totais do extrato do Mercado Pago confirmam os números publicados.
+Os números das páginas Contribuir e Transparência são montados assim: as contribuições vêm do Mercado Pago, e o responsável também registra as recebidas fora do site, como um Pix feito diretamente para a conta do Mercado Pago que recebe as contribuições ou as recebidas antes de as contribuições abrirem no site, que entram na lista e nos totais como as demais; a taxa do Mercado Pago é lida de cada pagamento e descontada do saldo junto com ele, e a conferência mensal ajusta as taxas que não puderam ser lidas; as saídas e os ajustes são registrados pelo responsável, com o nome da empresa que recebeu (ou só "Pessoa", quando é uma pessoa física). O saldo é calculado pelo nosso próprio registro e conferido uma vez por mês pelo responsável; ele não é lido da conta do Mercado Pago. Uma correção aparece marcada como corrigida, e a quantidade de registros anulados é publicada. Uma vez por ano, os totais do extrato do Mercado Pago confirmam os números publicados. As peças recebidas de apoiadores não entram no total arrecadado nem no saldo.
 
 Quem quiser pode pedir, por ticket no Discord, o cargo de apoiador no Discord e o acesso às funções limitadas do EmpireMuse, como as conexões de rádio e a reprodução 24h. A equipe concede à mão, a seu critério, independentemente do valor da contribuição, e pode encerrar a qualquer momento. Esse pedido não fica ligado a um pagamento nem a um nome público.
 

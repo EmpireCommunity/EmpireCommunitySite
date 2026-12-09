@@ -213,8 +213,8 @@ for (const file of htmlFiles) {
 // A pending flag counts unless it is exactly false (the same reading as the release guard); the parameter type is widened so the
 // flag is not narrowed to its current literal.
 const stillPending = (flag: boolean): boolean => flag !== false;
-// Path A (`donations.openPhases: [a]`) needs Terms and Privacy 3.0 in both locales, and `[a, c]` needs 3.1: the four front matter
-// versions, read here.
+// Path A (`donations.openPhases: [a]`) needs Terms and Privacy at `PATH_A_LEGAL_VERSION` in both locales, and `[a, c]` at
+// `PATH_C_LEGAL_VERSION` (scripts/lib/donations-checks.ts): the four front matter versions, read here.
 const legalVersions = (['pt-br', 'en-us'] as const).flatMap((locale) => (['terms', 'privacy'] as const).map((key) => {
   const source = `src/content/legal/${locale}/${slugOf(key)}.md`;
   return existsSync(source) ? legalVersion(readFileSync(source, 'utf8')) : undefined;

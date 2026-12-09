@@ -474,26 +474,26 @@ test('path C: path A plus the international card, and nothing wider (P3-C-8)', (
   for (const [label, block] of bad) assert.ok(errors(formPage(openPage(block), 'p', { ...OPEN, shape: 'path-c' })) >= 1, label);
 });
 
-test('donations.openPhases [a, c] needs Terms and Privacy 3.1, and c never opens alone (P3-C-8)', () => {
+test('donations.openPhases [a, c] needs Terms and Privacy 3.2, and c never opens alone (P3-C-8)', () => {
   const data = (openPhases: unknown) => ({ donations: { status: 'open', openPhases } });
-  const v31 = ['3.1', '3.1', '3.1', '3.1'];
-  assert.deepEqual(supportStatus(data(['a', 'c']), false, v31), { status: 'open', shape: 'path-c', findings: [] });
-  assert.equal(errors(supportStatus(data(['a', 'c']), false, ['3.0', '3.0', '3.0', '3.0']).findings), 1, 'still 3.0');
-  assert.equal(errors(supportStatus(data(['a', 'c']), false, ['3.1', '3.1', '3.1', '3.0']).findings), 1, 'one file behind');
-  assert.equal(errors(supportStatus(data(['c']), false, v31).findings), 1, 'c without a');
+  const v32 = ['3.2', '3.2', '3.2', '3.2'];
+  assert.deepEqual(supportStatus(data(['a', 'c']), false, v32), { status: 'open', shape: 'path-c', findings: [] });
+  assert.equal(errors(supportStatus(data(['a', 'c']), false, ['3.1', '3.1', '3.1', '3.1']).findings), 1, 'still 3.1');
+  assert.equal(errors(supportStatus(data(['a', 'c']), false, ['3.2', '3.2', '3.2', '3.1']).findings), 1, 'one file behind');
+  assert.equal(errors(supportStatus(data(['c']), false, v32).findings), 1, 'c without a');
 });
 
-test('donations.openPhases: path A needs open and Terms and Privacy at exactly 3.0 in all four files (contract phase 3, C10, C11; Sentinela M1)', () => {
+test('donations.openPhases: path A needs open and Terms and Privacy at exactly 3.1 in all four files (contract phase 3, C10, C11; Sentinela M1)', () => {
   const data = (status: unknown, openPhases?: unknown) => ({ donations: openPhases === undefined ? { status } : { status, openPhases } });
-  const v3 = ['3.0', '3.0', '3.0', '3.0'];
-  assert.deepEqual(supportStatus(data('open', ['a']), false, v3), { status: 'open', shape: 'path-a', findings: [] });
+  const v31 = ['3.1', '3.1', '3.1', '3.1'];
+  assert.deepEqual(supportStatus(data('open', ['a']), false, v31), { status: 'open', shape: 'path-a', findings: [] });
   assert.deepEqual(supportStatus(data('open', []), false, ['2.1', '2.1', '2.1', '2.1']), { status: 'open', shape: 'phase2', findings: [] });
   const gated: [string, readonly (string | undefined)[]][] = [
-    ['all 2.1', ['2.1', '2.1', '2.1', '2.1']],
-    ['one file still 2.1', ['3.0', '3.0', '3.0', '2.1']],
-    ['one version unreadable', ['3.0', '3.0', undefined, '3.0']],
-    ['a later Terms version the service does not record', ['3.1', '3.0', '3.1', '3.0']],
-    ['all four at a later version', ['3.1', '3.1', '3.1', '3.1']],
+    ['all at the old 3.0', ['3.0', '3.0', '3.0', '3.0']],
+    ['one file still 3.0', ['3.1', '3.1', '3.1', '3.0']],
+    ['one version unreadable', ['3.1', '3.1', undefined, '3.1']],
+    ['a later Terms version the service does not record', ['3.2', '3.1', '3.2', '3.1']],
+    ['all four at a later version', ['3.2', '3.2', '3.2', '3.2']],
     ['a later major', ['4.0', '4.0', '4.0', '4.0']],
     ['no file read', []],
   ];
@@ -502,9 +502,9 @@ test('donations.openPhases: path A needs open and Terms and Privacy at exactly 3
     assert.equal(result.shape, 'path-a', label);
     assert.equal(errors(result.findings), 1, label);
   }
-  assert.ok(errors(supportStatus(data('not-open', ['a']), false, v3).findings) >= 1, 'path A while not open');
+  assert.ok(errors(supportStatus(data('not-open', ['a']), false, v31).findings) >= 1, 'path A while not open');
   for (const bad of [['b'], ['a', 'a'], ['a', 'b'], 'a', [1], null]) {
-    assert.equal(errors(supportStatus(data('open', bad), false, v3).findings), 1, JSON.stringify(bad));
+    assert.equal(errors(supportStatus(data('open', bad), false, v31).findings), 1, JSON.stringify(bad));
   }
 });
 
