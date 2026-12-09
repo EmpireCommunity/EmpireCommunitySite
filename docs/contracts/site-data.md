@@ -1,6 +1,7 @@
 # Contract: site data and content schemas
 
-- Version: 1.2 (SITE-IA-FORM, 2026-12-09: section 10.1 gains the form page `contribute-form`; `contribute` keeps the
+- Version: 1.3 (PLAN-INKIND, 2026-12-09: section 10 gains `receivedParts`, the parts received in kind, listed apart from
+  `parts` with no price and never counted in any figure. 1.2, SITE-IA-FORM, 2026-12-09: section 10.1 gains the form page `contribute-form`; `contribute` keeps the
   figures and the return notes and carries no donations block. 1.1, SITE-IA, 2026-12-08: section 10.1, the money pages and the contribution month; 1 was the launch). Owner: Alicerce. Consumers: Vitral (pages and components), Forja (loaders, build checks, CI), Ensaio
   (C-1 to C-4), Sentinela (money and personal data surfaces), Regente (content intake from the owner).
 - Decisions: D-2, D-3, D-5, D-6, D-7, D-14, D-21, D-22, D-23, D-28, D-29, D-33, D-41, D-44, D-50, D-51, D-62, D-65, D-78 (D-16 is superseded by D-21; D-41 amends D-29; D-78 amends D-41: one gate page per language, `/discord` redirects by country; D-50 raises `support.yaml` to High; D-65 sets the legal `effectiveDate` in the launch PR). Stack: [ADR-0001](../adr/0001-stack.md). Routes and locales:
@@ -336,6 +337,8 @@ type SupportSnapshot = {
   parts: { id: string; name: string; quantity: number; totalCents: number /* quantity x unit price */;
            status: 'needed' | 'purchased' | 'donated' }[];
   partDonations: { accepted: boolean; how: string } | null;
+  receivedParts: { id: string; name: string; quantity: number; receivedOn: string | null;
+                   supporter: string | null /* the consented nickname */ }[];   /* 1.3; [] when absent */
 };
 ```
 
@@ -371,6 +374,15 @@ parts:
 partDonations:                                 # optional; a physical part, not money
   accepted: true
   how: { pt-br: ..., en-us: ... }              # route to offer a part (Discord or e-mail), max 200
+receivedParts:                                 # optional (1.3); parts received in kind; no price, never in a figure
+  - id: hd-1tb-a
+    name: { pt-br: HD 1 TB, en-us: 1 TB HDD }
+    quantity: 2                                # integer 1 to 99
+    # receivedOn: 2026-12-01                   # optional; a real day, not after the build day
+    # supporter:                               # optional; the nickname and its consent, or nothing
+    #   nickname: ...
+    #   consent: { given: true, isAdult: true, recordedOn: ..., evidenceRef: CONS-..., scope: [nickname],
+    #              historyNoticeGiven: true, reviewOn: ... }
 ```
 
 Rules:
@@ -492,6 +504,24 @@ Rules:
   **stays available at launch by default**, because a physical part handles no money. The owner can reverse this by
   setting `accepted: false` or omitting the key. Part photos and `alt` follow
   section 2. Part names are Localized; `acquiredOn` is not displayed unless the owner asks.
+- **Parts received in kind (1.3, PLAN-INKIND; Design Site IA 14).** `receivedParts` is its own list, apart from
+  `parts`. Each item is strict: `id`, `name` (Localized), `quantity` (1 to 99), an optional `receivedOn` and an
+  optional `supporter`.
+  - **No price, no money.** The item has no price or amount field, and the strict schema refuses one. A received part
+    is **never counted** in `securedCents`, `remainingCents`, `progress`, the donations snapshot's totals, the
+    balance, the month figure or any other figure. It is a list, not a value.
+  - **`receivedOn`** is a real `YYYY-MM-DD` day, not after the build day. Absent means the day is not shown.
+  - **`supporter`** is `{nickname, consent}`. The consent block is the one of `team.yaml` (section 9): `given` and
+    `isAdult` literal `true`, `recordedOn`, `evidenceRef`, `historyNoticeGiven: true`, `reviewOn`. Its `scope` is
+    exactly `[nickname]`.
+    - There is never a `name` field, a contact or any other personal datum.
+    - The build fails on a supporter without a valid consent block.
+    - The build fails on **any** supporter while the site's Privacy text is below 3.1, the version that covers
+      in-kind supporters. Until then every item is anonymous.
+    - The page renders only the nickname. The same review item as section 9 applies: free text must not carry a
+      real name.
+  - The page shows the list under its own heading, apart from the parts bought with money and from the goal progress.
+    An item with no `supporter` shows no name, and one with no `receivedOn` shows no date.
 - The page shows: goal title and description, progress (secured of target), parts with status, what was bought, part
   donation route (if shown), and the donations-not-open block. Same content in both locales (C-3).
 
