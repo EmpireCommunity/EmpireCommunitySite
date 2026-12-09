@@ -1,6 +1,7 @@
 # Contract: site data and content schemas
 
-- Version: 1.1 (SITE-IA, 2026-12-08: section 10.1, the money pages and the contribution month; 1 was the launch). Owner: Alicerce. Consumers: Vitral (pages and components), Forja (loaders, build checks, CI), Ensaio
+- Version: 1.2 (SITE-IA-FORM, 2026-12-09: section 10.1 gains the form page `contribute-form`; `contribute` keeps the
+  figures and the return notes and carries no donations block. 1.1, SITE-IA, 2026-12-08: section 10.1, the money pages and the contribution month; 1 was the launch). Owner: Alicerce. Consumers: Vitral (pages and components), Forja (loaders, build checks, CI), Ensaio
   (C-1 to C-4), Sentinela (money and personal data surfaces), Regente (content intake from the owner).
 - Decisions: D-2, D-3, D-5, D-6, D-7, D-14, D-21, D-22, D-23, D-28, D-29, D-33, D-41, D-44, D-50, D-51, D-62, D-65, D-78 (D-16 is superseded by D-21; D-41 amends D-29; D-78 amends D-41: one gate page per language, `/discord` redirects by country; D-50 raises `support.yaml` to High; D-65 sets the legal `effectiveDate` in the launch PR). Stack: [ADR-0001](../adr/0001-stack.md). Routes and locales:
   [routing-locale](routing-locale.md). Member count endpoint: [members-json](members-json.md).
@@ -494,11 +495,11 @@ Rules:
 - The page shows: goal title and description, progress (secured of target), parts with status, what was bought, part
   donation route (if shown), and the donations-not-open block. Same content in both locales (C-3).
 
-### 10.1 The money pages and the contribution month (1.1, SITE-IA; owner decisions 2026-12-08)
+### 10.1 The money pages and the contribution month (1.1, SITE-IA; owner decisions 2026-12-08; 1.2, SITE-IA-FORM)
 
-Routes and serving rules: [routing-locale](routing-locale.md) 1.1 (`support`, `contribute`, `transparency`,
-`planning`; no beacon and `no-referrer` on all four; the form CSP on `contribute`, the same policy with `form-action
-'none'` on the other three). Structure and copy outline: the note "Design Site IA"
+Routes and serving rules: [routing-locale](routing-locale.md) 1.2 (`support`, `contribute`, `contribute-form`,
+`transparency`, `planning`; no beacon and `no-referrer` on all five; the form CSP on `contribute-form` only, the same
+policy with `form-action 'none'` on the other four). Structure and copy outline: the note "Design Site IA"
 (Bússola). This section moves what section 10 says about "the Support page" and fixes the one figure the site computes.
 Where section 10 above names the Support page for the donations block, the form, the panel or their scripts, read the
 page of the table below; every other rule of section 10 (the strict schema, the parse5 guard and its rules, the
@@ -506,14 +507,16 @@ page of the table below; every other rule of section 10 (the strict schema, the 
 
 | Page | Carries | Never carries |
 |---|---|---|
-| `contribute` | The one donations block (`data-donations`, `not-open` or `open`), the form of the phase in `openPhases`, its three return notes (`#obrigado`, `#pendente`, `#nao-concluido`, `.thanks-note:target`), and the three head figures read from the snapshot | anything but this page's own form |
+| `contribute-form` (1.2) | The one donations block (`data-donations`, `not-open` or `open`) and the form of the phase in `openPhases`, with the form script | a return note, the panel |
+| `contribute` | Open: a link to `contribute-form`, the head figures read from the snapshot (`data-donations-panel` and the panel script), and the return notes (`.thanks-note:target`; phase 2: `#obrigado` only; path A: `#obrigado`, `#pendente` and `#nao-concluido`). Not open: the "soon" notice and the not-open sentence, with no marker and no link to the form. The gateways return here (`/<locale>/contribute/` and its fragments) | a `data-donations` block marker in any state, a form, a named control |
 | `transparency` | The panel (`DonationsPanel`): the head figures and the statement rows from the snapshot | a form, a named control, a return note |
 | `planning` | What was already done, read from the snapshot's `out[]` (the owner's recorded expenses, as published), and the goal from `support.yaml`; monthly costs and next steps marked as coming soon until the owner supplies them (C-4: nothing invented) | a form, a figure not in the snapshot or the site data |
 | `support` | Help channels; one line pointing to Contribute. **Until the Donations release that moves the return addresses to `/<locale>/contribute/`, plus 7 days** (older checkouts: Mercado Pago 30 min, Stripe up to 73 h 1 min), and only while `donations.status` is `open` (no checkout can return while it is `not-open`), it also keeps the three return notes, with the same ids and class, outside any block and with no `data-donations` marker | a form, a named control, the panel |
 
 - **The payment guard follows the table.** `check-dist` and the live monitor: the donations block and the form only on
-  `contribute`; a `Donations*.js` script only on `contribute`, `transparency` and `planning`; the words `data-donations`
-  on no other page; on `support`, during the window above, the three notes and nothing else of the block. The guard,
+  `contribute-form` (1.2); a `Donations*.js` script only on `contribute-form` (the form) and on `contribute`,
+  `transparency` and `planning` (the panel); the `data-donations` block marker on no other page (the
+  `data-donations-panel` root is the panel's, allowed where the panel is); on `support`, during the window above, the three notes and nothing else of the block. The guard,
   the HTTP test and the integrity monitor change in the same release as the pages (the monitor runs from `main`).
 - **Legal texts are not changed by this version.** Terms and Privacy still name "the Support page"; the page-name
   references move in Legal 3.1, approved by the owner. Until then the Support page's pointer line is what links the

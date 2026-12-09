@@ -1,6 +1,7 @@
 # Contract: routing, locale and serving rules
 
-- Version: 1.1 (SITE-IA, 2026-12-08: the routes `contribute`, `transparency` and `planning`, and one serving rule for
+- Version: 1.2 (SITE-IA-FORM, 2026-12-09: the form page `contribute-form` at `contribute/form/`, which alone carries the
+  form policy; `contribute` becomes strict. 1.1, SITE-IA, 2026-12-08: the routes `contribute`, `transparency` and `planning`, and one serving rule for
   the four money pages; 1 was the launch). Owner: Alicerce. Consumers: Vitral (pages, selector, head tags), Forja (nginx, build scripts), Guindaste
   (Cloudflare rules, compose), Ensaio (C-3, C-5, C-8), Sentinela (headers, CSP).
 - Decisions: D-2 (two locales), D-3 (WhatsApp pt-BR only), D-8 (sitemap, robots, llms.txt, Web Analytics), D-15
@@ -20,6 +21,7 @@ Locale path segments are `pt-br` and `en-us`; the `lang` attribute and `hreflang
 | join | `/pt-br/join/` | `/en-us/join/` |
 | support | `/pt-br/support/` | `/en-us/support/` |
 | contribute | `/pt-br/contribute/` | `/en-us/contribute/` |
+| contribute-form (1.2) | `/pt-br/contribute/form/` | `/en-us/contribute/form/` |
 | transparency | `/pt-br/transparency/` | `/en-us/transparency/` |
 | planning | `/pt-br/planning/` | `/en-us/planning/` |
 | organization | `/pt-br/organization/` | `/en-us/organization/` |
@@ -27,13 +29,15 @@ Locale path segments are `pt-br` and `en-us`; the `lang` attribute and `hreflang
 | privacy | `/pt-br/privacy-policy/` | `/en-us/privacy-policy/` |
 | discord (gate, D-78) | `/pt-br/discord/` | `/en-us/discord/` |
 
-- **Slugs are identical in both locales and are English**, so the selector and `hreflang` map a page by swapping the
+- **Slugs are identical in both locales and are English** (1.2: a slug may have two segments when its page belongs
+  under another, as `contribute/form`; the first segment after the locale is still the only one the selector swaps), so the selector and `hreflang` map a page by swapping the
   first segment. The route keys and slugs live in one module (`src/lib/routes.ts`); nothing else hardcodes a URL.
 - **The money pages (1.1, SITE-IA; owner decision 2026-12-08):** `support` (Suporte / Support: help channels, plus a
-  pointer to Contribute), `contribute` (Contribuir / Contribute: the payment form), `transparency` (Transparência /
+  pointer to Contribute), `contribute` (Contribuir / Contribute: the figures, the return notes and a link to the form; 1.2), `contribute-form`
+  (the payment form, 1.2), `transparency` (Transparência /
   Transparency: the statement) and `planning` (Planejamento / Planning). They share the serving rules of section 5 and
   section 6 (no analytics beacon, a strict CSP with no analytics host, `<meta name="referrer" content="no-referrer">`; only
-  `contribute` allows a form action), so a donor's
+  `contribute-form` allows a form action, 1.2), so a donor's
   name, a return address or a payment identifier never reaches an analytics host or a `Referer`. The header has six
   items (Projetos, Infraestrutura, Participar, Contribuir, Organização, Suporte); Transparency and Planning are reached
   from Contribute's local navigation and the footer. No redirect from the old content: `/support/` keeps its URL.
@@ -235,13 +239,13 @@ code **302**, **preserve query string: on**; R1 to R4 have a static target, R5 a
   page, which is `noindex`). No WhatsApp.
 - **Cloudflare Web Analytics:** use the **manual JS snippet** in the layout (the token is public), never automatic
   injection, so the CSP can be tested before deploy. The snippet is **not included on the money pages**
-  (`support`, `contribute`, `transparency` and `planning` in both locales; 1.0 named the support pages only), which carry payment-related content or donor names (D-28); the strict setting applies from launch; opening them loosens only `form-action` (section 6). Never send `Cache-Control: ... no-transform`
+  (`support`, `contribute`, `contribute-form`, `transparency` and `planning` in both locales; 1.0 named the support pages only), which carry payment-related content or donor names (D-28); the strict setting applies from launch; opening them loosens only `form-action` (section 6). Never send `Cache-Control: ... no-transform`
   (it blocks automatic injection per Cloudflare's FAQ; harmless here but keep it out).
 - **Cloudflare features that rewrite HTML are off for the zone** (a required setup item, copied by Guindaste into the
   Ops Runbook with the date): **Email Address Obfuscation** (it replaces visible e-mail addresses in the HTML, which
   would alter contact addresses), **Rocket Loader** (it rewrites script loading and conflicts with
   the CSP), and **automatic Web Analytics injection**. Any other feature that modifies delivered HTML is also off.
-  The integrity check in [deploy](deploy.md) section 8 checks the delivered money pages of both locales and the home pages (1.1: the donations block only on `contribute`, no-referrer and no rewriting marker on the four money pages) for the expected state block and no payment marker, so a
+  The integrity check in [deploy](deploy.md) section 8 checks the delivered money pages of both locales and the home pages (1.2: the donations block only on `contribute-form`, no-referrer and no rewriting marker on the four money pages) for the expected state block and no payment marker, so a
   re-enabled feature is detected.
 
 ## 6. nginx (`nginxinc/nginx-unprivileged`, port 8080)
@@ -320,25 +324,27 @@ add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment
 add_header Cross-Origin-Opener-Policy "same-origin" always;
 ```
 
-`$csp_policy` comes from one `map $uri $csp_policy` in the http context, with three values, matched in this order:
+`$csp_policy` comes from one `map $uri $csp_policy` in the http context, with three values, matched in this order (the first match wins, so the form page comes first; the patterns are prefixes,
+because `$uri` already ends in `index.html` when the header is added):
 
 | Paths | Content-Security-Policy |
 |---|---|
 | default | `default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
-| `^/(pt-br\|en-us)/contribute(/\|$)` (1.1; the support pages before it) | `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' https://www.mercadopago.com.br; frame-ancestors 'none'` |
-| `^/(pt-br\|en-us)/(support\|transparency\|planning)(/\|$)` (1.1) | `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+| `^/(pt-br\|en-us)/contribute/form(/\|$)` (1.2; `contribute` in 1.1, the support pages before it) | `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' https://www.mercadopago.com.br; frame-ancestors 'none'` |
+| `^/(pt-br\|en-us)/(contribute\|support\|transparency\|planning)(/\|$)` (1.2; `contribute` joins in 1.2) | `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
 
 - nginx sends `charset utf-8` (the `charset` directive, default `charset_types`), so every HTML answer is `text/html; charset=utf-8`, and every page also
   starts its `head` with `<meta charset="utf-8">`. The HTTP test checks the header; `check-dist` and the integrity monitor check the meta on the money
   pages (the guard of site-data section 10 reads them as UTF-8, and a browser that guessed another encoding could read the markup differently).
-- The money-page pattern also matches each of the four paths without the slash (for example `/pt-br/contribute`), so the 301 to the slash form
+- The money-page pattern also matches each of the five paths without the slash (for example `/pt-br/contribute/form`), so the 301 to the slash form
   already carries the policy of its page (the HTTP test asserts it).
 - The money pages have **no Cloudflare analytics hosts** in their CSP and carry no beacon. The form lives on
-  `contribute` only (site-data section 10), so only its policy names a form action; `support`, `transparency` and
-  `planning` carry the same policy with `form-action 'none'` (one pattern for the three; `planning` is held to it although
+  `contribute-form` only (site-data section 10.1), so only its policy names a form action; `contribute`, `support`,
+  `transparency` and `planning` carry the same policy with `form-action 'none'` (one pattern for the four; `contribute`
+  receives the return fragments and shows notes only, which needs no form action; `planning` is held to it although
   it shows no payment content, so that every money page shares one rule). `data:` is **not** allowed
   in `img-src` anywhere; an inline `<svg>` element is markup, not an image request, and is not affected. The
-  contribute policy (the support policy before 1.1) is the baseline of the donation contract (P2-09): its only loosening is `form-action 'self' https://www.mercadopago.com.br`. While the site data opens phase 3 (c) (`donations.openPhases` holds `c`), and only then, that directive is `form-action 'self' https://www.mercadopago.com.br https://checkout.stripe.com https://pay.empirecommunity.org` (donations contract phase 3, G6: the Stripe hosted page and our payment origin, both reached by the service's `303`); `nginx/nginx.conf` changes in the same release as the flag, the HTTP test compares the header with `openPhases`, and the live monitor accepts the two hosts only on a live page with the phase (c) form. The form posts to the donations service (`'self'`), which answers `303` to the one host of its allowlist, and browsers apply `form-action` to that redirect (T-56 m1); the directive is a header, so the HTML never names the payment host (payment guard, site-data section 10). The money pages also carry `<meta name="referrer" content="no-referrer">`, because the return from a payment carries identifiers in its address (on `contribute`, and on `support` while it keeps the return notes, site-data section 10.1), and `transparency` and `planning` carry it too, so the four share one rule that the integrity monitor checks; `connect-src 'self'` already covers the panel's snapshot request.
+  form-page policy (`contribute` in 1.1, the support policy before it) is the baseline of the donation contract (P2-09): its only loosening is `form-action 'self' https://www.mercadopago.com.br`. While the site data opens phase 3 (c) (`donations.openPhases` holds `c`), and only then, that directive is `form-action 'self' https://www.mercadopago.com.br https://checkout.stripe.com https://pay.empirecommunity.org` (donations contract phase 3, G6: the Stripe hosted page and our payment origin, both reached by the service's `303`); `nginx/nginx.conf` changes in the same release as the flag, the HTTP test compares the header with `openPhases`, and the live monitor accepts the two hosts only on a live page with the phase (c) form. The form posts to the donations service (`'self'`), which answers `303` to the one host of its allowlist, and browsers apply `form-action` to that redirect (T-56 m1); the directive is a header, so the HTML never names the payment host (payment guard, site-data section 10). The money pages also carry `<meta name="referrer" content="no-referrer">`, because the return from a payment carries identifiers in its address (on `contribute`, and on `support` while it keeps the return notes, site-data section 10.1), and `contribute-form`, `transparency` and `planning` carry it too, so the five share one rule that the integrity monitor checks; `connect-src 'self'` already covers the panel's snapshot request.
 - The Cloudflare hosts in the default policy are what the Web Analytics beacon uses to load and report; Cloudflare's
   documentation checked here does not list them, so Ensaio verifies C-5 against the real snippet and adjusts.
 - The proxy layer in front of the origin adds `X-Content-Type-Options: nosniff`, `Referrer-Policy:
@@ -383,7 +389,7 @@ add_header Cross-Origin-Opener-Policy "same-origin" always;
 ### HTTP header test (required check)
 
 Run in CI against the built image, and again against the public URL after a deploy. For each of `/pt-br/`,
-`/en-us/contribute/`, `/en-us/support/`, `/en-us/transparency/` and `/en-us/planning/`, each also without the slash (the 301 carries the policy of its page), `/pt-br/discord/`, `/en-us/discord/`, `/discord`, an unknown path (status 404), a hashed file under `/_astro/`, `/data/members.json` and `/healthz`,
+`/en-us/contribute/form/`, `/en-us/contribute/`, `/en-us/support/`, `/en-us/transparency/` and `/en-us/planning/`, each also without the slash (the 301 carries the policy of its page), `/pt-br/discord/`, `/en-us/discord/`, `/discord`, an unknown path (status 404), a hashed file under `/_astro/`, `/data/members.json` and `/healthz`,
 assert:
 
 - `Content-Security-Policy` is present and equals the policy for that path (the money pages have no Cloudflare
