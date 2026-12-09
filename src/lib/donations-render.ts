@@ -136,9 +136,15 @@ export function adjustmentRow(doc: PanelDocument, adjustment: Adjustment, lang: 
   return tr;
 }
 
-/** Every listed row, newest first as the snapshot gives them. */
+/**
+ * Every listed row, newest day first and, among rows of one day, the higher number first (Design Site IA 16). The snapshot and its
+ * cut of 100 stay in number order; a contribution the owner records later can carry a high number and an old day, so the numbers
+ * shown may not run in sequence. The sort works on a copy.
+ */
 export function donationRows(doc: PanelDocument, snapshot: Snapshot, lang: string, labels: PanelLabels): PanelElement[] {
-  return snapshot.donations.map((donation) => donationRow(doc, donation, lang, labels));
+  return [...snapshot.donations]
+    .sort((a, b) => b.date.localeCompare(a.date) || b.seq - a.seq)
+    .map((donation) => donationRow(doc, donation, lang, labels));
 }
 
 /**
