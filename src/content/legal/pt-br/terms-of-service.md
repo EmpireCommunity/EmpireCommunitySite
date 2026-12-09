@@ -3,7 +3,7 @@ title: Termos de Uso
 slug: terms-of-service
 locale: pt-br
 version: "3.1"
-effectiveDate: 2026-12-09 # PLACEHOLDER: the release day, set in all four files before the release (LEGAL-3.1)
+effectiveDate: 2026-12-09
 ---
 
 ## 1. Sobre este site {#about}
