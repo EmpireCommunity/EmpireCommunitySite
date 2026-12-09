@@ -63,7 +63,7 @@ parts:
     category: cooling
     quantity: 1
     unitPriceCents: 2000
-    status: purchased
+    status: donated
     acquiredOn: 2026-11-01
   - id: ssd-kingston-kc3000-512gb
     name:

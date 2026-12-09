@@ -34,11 +34,13 @@ const donationsOpen = donations.status === 'open';
   <div class="frame">
     <Index closed flush>
       <GoalSection locale={locale} full />
-      {(donationsOpen || receivedParts.length > 0) && (
+      {receivedParts.length > 0 ? (
         <IndexSection title={t(locale, 'planning.done.title')}>
           {donationsOpen && <DonationsDone locale={locale} />}
           <ReceivedParts locale={locale} parts={receivedParts} />
         </IndexSection>
+      ) : (
+        donationsOpen && <DonationsDone locale={locale} wholeSection />
       )}
       <IndexSection title={t(locale, 'planning.costs.title')}>
         <p class="max-w-[72ch] text-body text-papel-suave">{t(locale, 'planning.costs.soon')}</p>

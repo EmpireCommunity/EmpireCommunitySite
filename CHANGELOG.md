@@ -10,6 +10,8 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 ## [Unreleased]
 
 - Planejamento lists the parts received from supporters, under "What we have done" (PLAN-INKIND-BUILD; Vitral; Low). New optional list `receivedParts` in `support.yaml`, apart from the goal's parts: no price, so it counts in no figure. It is built into the page, so it shows without JavaScript, without a snapshot and while contributions are not open. First entries: two 2.5" 1 TB drives and one 2.5" 2 TB drive, with no date and no name. A supporter's nickname needs its consent record and Privacy 3.1 or later in both languages; the build refuses it otherwise. Contract site-data 1.3 (Alicerce).
+- The note above the latest contributions no longer says each one comes from a Mercado Pago approval, which is untrue for contributions the owner records: each shows the day it was received and appears once its payment is confirmed (PANEL-NOTE; Bússola's text, Design Site IA 15; Low).
+- The LGA 2011-3 fan bracket of the goal shows as received from a supporter instead of bought (owner, 2026-12-09). It keeps its R$ 20 in the goal table and the progress, and is not repeated in the received list.
 
 ## [1.3.0] - 2026-12-09
 
