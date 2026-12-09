@@ -6,6 +6,7 @@ import { t } from '../i18n/index.ts';
 import { formatDay } from '../lib/donations-snapshot.ts';
 import type { Locale } from '../lib/routes.ts';
 import type { ReceivedPart } from '../lib/support.ts';
+import { supporterMarker } from '../lib/support-rules.ts';
 
 interface Props {
   locale: Locale;
@@ -13,7 +14,10 @@ interface Props {
 }
 
 const { locale, parts } = Astro.props;
+// A named row is personal data: it is a person block, so `check-dist` can hold the nickname inside it (C-4).
 const rows = parts.map((part) => ({
+  Row: part.supporter === null ? 'div' : 'article',
+  marker: part.supporter === null ? undefined : supporterMarker(part.id),
   name: part.quantity > 1 ? `${part.quantity} × ${part.name}` : part.name,
   meta: [
     part.receivedOn === null ? null : t(locale, 'planning.inKind.received', { date: formatDay(part.receivedOn, locale) }),
@@ -26,10 +30,12 @@ const rows = parts.map((part) => ({
   <div class="peer-[:not([hidden])]:mt-32">
     <h3 class="pb-8 font-display text-title text-papel">{t(locale, 'planning.inKind.title')}</h3>
     <ul>
-      {rows.map((row) => (
+      {rows.map(({ Row, marker, name, meta }) => (
         <li class="border-t border-pauta py-12 last:border-b">
-          <p class="text-body-sm text-papel">{row.name}</p>
-          {row.meta !== '' && <p class="mt-4 text-label text-papel-suave">{row.meta}</p>}
+          <Row data-person-id={marker}>
+            <p class="text-body-sm text-papel">{name}</p>
+            {meta !== '' && <p class="mt-4 text-label text-papel-suave">{meta}</p>}
+          </Row>
         </li>
       ))}
     </ul>

@@ -41,6 +41,9 @@ export function assertSupportersAllowed(receivedParts: SupportData['receivedPart
   if (!covered) throw new Error(`support receivedParts ${named.join(', ')}: a supporter name needs Privacy ${SUPPORTER_PRIVACY_VERSION} or later in both locales`);
 }
 
+/** The `data-person-id` of a named received part: the page writes it and `check-dist` expects it (C-4). */
+export const supporterMarker = (partId: string): string => `received-${partId}`;
+
 /** `receivedOn` is never after the build day (site-data section 10), counted in the owner's time zone. */
 export function assertReceivedByToday(receivedParts: SupportData['receivedParts'], now: Date): void {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);

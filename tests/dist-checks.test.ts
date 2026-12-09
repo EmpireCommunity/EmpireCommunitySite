@@ -326,6 +326,28 @@ test('check-dist reads the real Terms and Privacy versions for the path A gate (
   }
 });
 
+// A supporter named on a received part is personal data like a team member's: Crivo m1 found the review wired to team.yaml only.
+test('critical: check-dist reviews a supporter consent every year and keeps the nickname inside its person block', () => {
+  const dist = mkdtempSync(join(tmpdir(), 'check-dist-'));
+  const file = join(dist, 'support-supporter.yaml');
+  const consent = '{ given: true, isAdult: true, recordedOn: 2019-01-01, evidenceRef: ref-001, scope: [nickname], historyNoticeGiven: true, reviewOn: 2020-01-01 }';
+  writeFileSync(file, `donations:\n  status: not-open\nreceivedParts:\n  - id: hdd\n    name: { pt-br: HD, en-us: HDD }\n    quantity: 1\n    supporter: { nickname: Zyxwv, consent: ${consent} }\n`);
+  const run = (body: string) => {
+    mkdirSync(join(dist, 'pt-br/planning'), { recursive: true });
+    writeFileSync(join(dist, 'pt-br/planning/index.html'), `<main>${body}</main>`);
+    return spawnSync(process.execPath, ['scripts/check-dist.ts', dist], { encoding: 'utf8', env: { ...process.env, CHECK_DIST_SUPPORT_DATA: file } }).stdout.split('\n').filter((line) => line.includes('(C-4)') || line.includes('consent review'));
+  };
+  try {
+    const inside = run('<article data-person-id="received-hdd"><p>Zyxwv</p></article>');
+    assert.equal(inside.length, 1);
+    assert.ok(inside[0]?.startsWith('::warning file=src/data/support.yaml::entry received-hdd: consent.reviewOn (2020-01-01)'), inside[0]);
+    const outside = run('<p>Zyxwv</p>');
+    assert.ok(outside.some((line) => line.startsWith('::error file=pt-br/planning/index.html::') && line.includes('outside a person block')), outside.join('\n'));
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
+});
+
 test('legal pages are scanned on their <main> only, so the shared pt-BR footer may list the channel', () => {
   const page = '<footer>WhatsApp</footer><main><p>texto legal</p></main>';
   assert.equal(whatsappAbsent(mainContent(page), 'pt-br/terms-of-service/index.html').length, 0);

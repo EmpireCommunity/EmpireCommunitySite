@@ -272,7 +272,7 @@
   "planning.inKind.received": "Received: {date}",
   "planning.inKind.from": "Sent by: {nickname}",
   "planning.inKind.note": "Parts sent by supporters for the server. They carry no value in reais on this list and do not count in the totals or the balance.",
-  "planning.unavailable":"The data could not be loaded right now. Please try again later.",
+  "planning.unavailable": "The data could not be loaded right now. Please try again later.",
   "planning.costs.title": "Monthly costs",
   "planning.costs.soon": "Coming soon: the community's monthly costs, with the amount of each.",
   "planning.next.title": "Next steps",

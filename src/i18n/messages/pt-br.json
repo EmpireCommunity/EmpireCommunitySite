@@ -272,7 +272,7 @@
   "planning.inKind.received": "Recebimento: {date}",
   "planning.inKind.from": "Quem enviou: {nickname}",
   "planning.inKind.note": "Peças enviadas por apoiadores para o servidor. Elas não têm valor em reais nesta lista e não entram nos totais nem no saldo.",
-  "planning.unavailable":"Não foi possível carregar os dados agora. Tente de novo mais tarde.",
+  "planning.unavailable": "Não foi possível carregar os dados agora. Tente de novo mais tarde.",
   "planning.costs.title": "Custos mensais",
   "planning.costs.soon": "Em breve: os custos mensais da comunidade, com o valor de cada um.",
   "planning.next.title": "Próximos passos",
