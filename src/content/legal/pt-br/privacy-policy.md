@@ -2,25 +2,25 @@
 title: Política de Privacidade
 slug: privacy-policy
 locale: pt-br
-version: "3.0"
-effectiveDate: 2026-12-03
+version: "3.1"
+effectiveDate: 2026-12-09 # PLACEHOLDER: the release day, set in all four files before the release (LEGAL-3.1)
 ---
 
 ## 1. Quem é responsável {#controller}
 
-O controlador dos dados, nos termos da LGPD, é Leone Santos Martins, pessoa física. Contato: legal@empirecommunity.org. Esta política vale para o site empirecommunity.org, incluindo as contribuições feitas pela página Apoiar. Os demais serviços da comunidade têm políticas próprias.
+O controlador dos dados, nos termos da LGPD, é Leone Santos Martins, pessoa física. Contato: legal@empirecommunity.org. Esta política vale para o site empirecommunity.org, incluindo as contribuições feitas pelo site e as recebidas fora dele que o responsável registra (item 7). Os demais serviços da comunidade têm políticas próprias.
 
 ## 2. O que este site não faz {#what-the-site-does-not-do}
 
-O site não tem contas ou cadastro, não define cookies próprios e não vende dados de usuários. O único formulário é o de contribuição, na página Apoiar (item 7). O item 3 descreve os registros técnicos, inclusive o registro de acesso do proxy do nosso servidor, e o item 8 diz com quem os dados são compartilhados.
+O site não tem contas ou cadastro, não define cookies próprios e não vende dados de usuários. O único formulário é o de contribuição, na página Fazer uma contribuição (item 7). O item 3 descreve os registros técnicos, inclusive o registro de acesso do proxy do nosso servidor, e o item 8 diz com quem os dados são compartilhados.
 
 ## 3. Registros técnicos {#technical-records}
 
-O serviço do site, que entrega as páginas, não mantém registros de acesso. Ele guarda apenas registros mínimos de erro, para diagnóstico. Esses registros podem conter o endereço de conexão de quem acessava o site quando o erro ocorreu, são substituídos em rotação curta e se perdem quando o servidor do site é recriado. O serviço de contribuições também não registra os pedidos que recebe. Já o proxy do nosso servidor, que recebe as visitas antes do serviço do site e do serviço de contribuições, mantém um registro de acesso: para cada visita ele grava o endereço IP de quem acessou, a hora e o endereço pedido, incluindo a parte depois do ponto de interrogação, quando houver. Ele não grava o que você digita no formulário de contribuição. Quando você volta do Mercado Pago para a página Apoiar, o Mercado Pago acrescenta ao endereço identificadores do pagamento, então uma linha desse registro pode ligar um endereço IP e uma hora a um pagamento. Usamos esse registro para segurança e para prevenir abusos. Ele é lido apenas no servidor, por quem o opera, não é usado para estatísticas nem para traçar perfis e não é repassado a terceiros. O serviço automático que atualiza o número de membros armazena apenas esse número da comunidade e dados técnicos da própria atualização, sem nenhum dado de visitantes.
+O serviço do site, que entrega as páginas, não mantém registros de acesso. Ele guarda apenas registros mínimos de erro, para diagnóstico. Esses registros podem conter o endereço de conexão de quem acessava o site quando o erro ocorreu, são substituídos em rotação curta e se perdem quando o servidor do site é recriado. O serviço de contribuições também não registra os pedidos que recebe. Já o proxy do nosso servidor, que recebe as visitas antes do serviço do site e do serviço de contribuições, mantém um registro de acesso: para cada visita ele grava o endereço IP de quem acessou, a hora e o endereço pedido, incluindo a parte depois do ponto de interrogação, quando houver. Ele não grava o que você digita no formulário de contribuição. Quando você volta do Mercado Pago para o site, o Mercado Pago acrescenta ao endereço identificadores do pagamento, então uma linha desse registro pode ligar um endereço IP e uma hora a um pagamento. Usamos esse registro para segurança e para prevenir abusos. Ele é lido apenas no servidor, por quem o opera, não é usado para estatísticas nem para traçar perfis e não é repassado a terceiros. O serviço automático que atualiza o número de membros armazena apenas esse número da comunidade e dados técnicos da própria atualização, sem nenhum dado de visitantes.
 
 ## 4. Estatísticas de uso {#statistics}
 
-Usamos o Cloudflare Web Analytics para saber quantas visitas as páginas do site recebem. A página Apoiar e a página de regras da comunidade (/discord) não usam essa ferramenta, e as visitas a elas não são contadas. Essa ferramenta não usa cookies nem armazenamento local no seu navegador e não identifica pessoas.
+Usamos o Cloudflare Web Analytics para saber quantas visitas as páginas do site recebem. As páginas Contribuir, Fazer uma contribuição, Transparência, Planejamento e Suporte e a página de regras da comunidade (/discord) não usam essa ferramenta, e as visitas a elas não são contadas. Essa ferramenta não usa cookies nem armazenamento local no seu navegador e não identifica pessoas.
 
 ## 5. Escolha de idioma {#language}
 
@@ -40,20 +40,23 @@ Usamos o e-mail só para falar com você sobre a sua contribuição, como num pe
 
 Para confirmar um pagamento, nosso serviço de contribuições consulta o Mercado Pago. A resposta pode trazer dados de quem pagou, como nome, e-mail, documento e dados do Pix. Esses dados passam só pela memória do serviço e são descartados na hora: não são gravados nem aparecem em registros. O e-mail que guardamos é o que você digitou no nosso formulário, nunca o que vem dessas respostas.
 
-Para cada contribuição aprovada, publicamos na página Apoiar o dia (sem horário), o valor e o nome público, ou "anônimo". O valor e o dia são públicos mesmo nas contribuições anônimas. A lista é atualizada poucos minutos depois de cada pagamento aprovado, então quem acompanha a página pode ver mais ou menos quando cada contribuição foi feita. Nunca publicamos o horário, a forma de pagamento, o número de parcelas, identificadores do Mercado Pago, o e-mail nem dados de quem pagou.
+Para cada contribuição aprovada, publicamos na página Transparência o dia (sem horário), o valor e o nome público, ou "anônimo". O valor e o dia são públicos mesmo nas contribuições anônimas. A lista é atualizada poucos minutos depois de cada pagamento aprovado, então quem acompanha a página pode ver mais ou menos quando cada contribuição foi feita. Nunca publicamos o horário, a forma de pagamento, o número de parcelas, identificadores do Mercado Pago, o e-mail nem dados de quem pagou.
 
 O nome público é escolhido por você, pode ser um apelido e nunca é obrigatório. Um filtro automático recusa alguns nomes. O nome aceito é publicado sem revisão prévia, e o responsável pode retirá-lo da lista a qualquer momento.
 
-Uma contribuição estornada por inteiro ou contestada sai da lista e dos totais. Cada contribuição recebe um número nos dados publicados, e esse número não é reaproveitado. Por isso, quem acompanha os dados pode perceber que uma contribuição específica, com nome ou anônima, foi estornada ou contestada.
+Quando você contribui fora do site, por exemplo com um Pix feito diretamente para a conta do Mercado Pago que recebe as contribuições, o responsável pode registrar a contribuição com o dia em que a recebeu, o valor e o apelido que você concordou em mostrar, ou como anônima. Ela aparece na lista e entra nos totais como as demais, a partir do momento em que é registrada, e recebe o próximo número da lista nesse momento. Guardamos o apelido e como e em que dia você concordou com ele. Não registramos o seu nome como o banco o mostra, o CPF, a chave Pix, o e-mail nem o banco. Para retirar o apelido, o caminho é o mesmo das outras contribuições (abaixo).
 
-Ao voltar do Mercado Pago, o endereço da página pode trazer identificadores do pagamento colocados pelo Mercado Pago. A página Apoiar não lê esses identificadores e não os repassa, mas o registro de acesso do proxy (item 3) grava o endereço pedido, com eles.
+Uma contribuição estornada por inteiro ou contestada, ou um registro retirado pelo responsável, sai da lista e dos totais. Cada contribuição recebe um número nos dados publicados, e esse número não é reaproveitado. Por isso, quem acompanha os dados pode perceber que uma contribuição específica, com nome ou anônima, foi estornada, contestada ou retirada.
 
-O serviço de contribuições usa o endereço de conexão só na memória, para limitar tentativas repetidas, e nunca o grava. A página Apoiar e o serviço de contribuições não usam cookies nem estatísticas de uso.
+Ao voltar do Mercado Pago, o endereço da página pode trazer identificadores do pagamento colocados pelo Mercado Pago. As páginas do site não leem esses identificadores e não os repassam, mas o registro de acesso do proxy (item 3) grava o endereço pedido, com eles.
+
+O serviço de contribuições usa o endereço de conexão só na memória, para limitar tentativas repetidas, e nunca o grava. As páginas Contribuir, Fazer uma contribuição, Transparência, Planejamento e Suporte e o serviço de contribuições não usam cookies nem estatísticas de uso.
 
 O que o serviço de contribuições guarda e por quanto tempo:
 
 - Pedido de contribuição não pago (valor, nome público, e-mail, aceite dos termos e identificador do pedido no Mercado Pago): apagado 14 dias depois de expirar. O pedido expira 30 minutos depois de criado.
 - Contribuição aprovada (valor, situação, forma de pagamento, número de parcelas, data e hora da aprovação, identificadores do Mercado Pago e nome público): 5 anos, como registro fiscal; depois disso, o registro é anonimizado e os identificadores do Mercado Pago são apagados. O nome público sai antes, se você pedir.
+- Contribuição registrada pelo responsável (dia, valor, apelido e como e em que dia você concordou com ele): o apelido segue as regras do nome público e sai se você pedir; o restante fica com o registro das contribuições e, depois que o apelido sai, não aponta para ninguém.
 - E-mail de uma contribuição aprovada: apagado 180 dias depois da aprovação, o prazo em que o Mercado Pago permite estorno.
 - Aceite dos termos de uma contribuição aprovada (dia e hora e versões aceitas, sem IP): fica com o registro da contribuição pelos mesmos 5 anos, mesmo depois que o e-mail é apagado, e continua no registro anonimizado, quando já não aponta para ninguém.
 - Registros internos de verificação (o livro-caixa e a trilha de auditoria): pelo mesmo prazo do registro da contribuição, sem e-mail nem dados de quem pagou.
@@ -82,7 +85,7 @@ Alguns desses fornecedores, como a Cloudflare, o Discord, o Resend e a Microsoft
 
 ## 9. Base legal {#legal-basis}
 
-Tratamos registros de erro, o registro de acesso do proxy do nosso servidor e estatísticas com base em legítimo interesse, para manter o site funcionando e seguro e para prevenir abusos, e mensagens e tickets para atender ao seu pedido de contato. Publicamos o nome público com base no seu consentimento, que você pode retirar a qualquer momento (item 7). Guardamos o registro de cada contribuição aprovada para cumprir obrigação legal.
+Tratamos registros de erro, o registro de acesso do proxy do nosso servidor e estatísticas com base em legítimo interesse, para manter o site funcionando e seguro e para prevenir abusos, e mensagens e tickets para atender ao seu pedido de contato. Publicamos o nome público, o apelido de uma contribuição registrada pelo responsável e o apelido de quem enviou uma peça com base no consentimento de cada pessoa, que pode ser retirado a qualquer momento (itens 7 e 12). Guardamos o registro de cada contribuição aprovada para cumprir obrigação legal.
 
 Guardamos os pedidos de contribuição não pagos, os avisos técnicos do Mercado Pago, os registros internos de verificação e as cópias de segurança com base em legítimo interesse: confirmar cada pagamento contra o que foi pedido, detectar erros, fraudes e abusos e recuperar os dados em caso de falha, pelos prazos do item 7. O nome público informado num pedido não pago segue o seu consentimento.
 
@@ -98,7 +101,7 @@ Pela LGPD, você pode pedir confirmação do tratamento, acesso, correção, ano
 
 ## 12. Pessoas listadas no site {#people-listed}
 
-Só aparecem na página Organização pessoas maiores de idade que deram consentimento registrado, e somente com os dados que cada uma autorizou. Para retirar o consentimento ou pedir a remoção, escreva para legal@empirecommunity.org; removemos esses dados do site e dos arquivos que publicamos. O código e os dados deste site ficam em um repositório público no GitHub, que guarda o histórico de todas as alterações. Por isso, mesmo depois da remoção, o que já foi publicado continua nesse histórico e em cópias do repositório feitas por outras pessoas. Cada pessoa é avisada disso antes de ser listada.
+Só aparecem na página Organização, e como quem enviou uma peça na lista de peças recebidas de apoiadores da página Planejamento, pessoas maiores de idade que deram consentimento registrado, e somente com os dados que cada uma autorizou. Na lista de peças, aparece só o apelido que a pessoa escolheu, junto com a peça e o dia em que a recebemos. Para retirar o consentimento ou pedir a remoção, escreva para legal@empirecommunity.org; removemos esses dados do site e dos arquivos que publicamos. O código e os dados deste site ficam em um repositório público no GitHub, que guarda o histórico de todas as alterações. Por isso, mesmo depois da remoção, o que já foi publicado continua nesse histórico e em cópias do repositório feitas por outras pessoas. Cada pessoa é avisada disso antes de ser listada.
 
 ## 13. Alterações {#changes}
 

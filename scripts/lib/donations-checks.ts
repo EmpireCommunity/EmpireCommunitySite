@@ -207,7 +207,7 @@ function pathAFindings(named: ReadonlyMap<string, Map<string, string>[]>, inside
 /**
  * The consent label names our Terms of Use and our Privacy Policy (C11, D-121): the label that wraps the consent box holds one link
  * to the locale's Terms page and one to its Privacy page, each opening in a new tab with `rel` holding `noopener`, so the typed form
- * is not lost (Design P3 2). The service records `terms-3.0;privacy-3.0` as what the donor agreed to (Ensaio, P3-SITE-A-QA Minor 1).
+ * is not lost (Design P3 2). The service records the versions of those texts as what the donor agreed to (Ensaio, P3-SITE-A-QA Minor 1).
  */
 function consentLinkFindings(inside: readonly Item[], locale: string | undefined, file: string): Finding[] {
   const consent = inside.find((item) => item.name === 'input' && item.attrs.get('name') === 'consent');
@@ -447,19 +447,21 @@ export function ledgerPage(html: string, file: string, open: boolean): Finding[]
 
 /**
  * The Terms and Privacy version path A is built for: exactly the one the service records. Contract phase 3 v1.9 section 0
- * (C10, C11): phase (a) opens only after Privacy and Terms 3.0, and the service stores the fixed server constant
- * `consent_versions` `terms-3.0;privacy-3.0`. A later legal version (3.1 comes with phase b) fails the build until this constant
- * and the service's change together, so the consent never names a text the record does not (Sentinela M1, P3-SITE-A-SEC).
+ * (C10, C11): phase (a) opened after Privacy and Terms 3.0, and the service stores the fixed server constant
+ * `consent_versions`. Any other legal version fails the build until this constant and the service's change together, so the
+ * consent never names a text the record does not (Sentinela M1, P3-SITE-A-SEC). Legal 3.1: the consent and the service's
+ * `CONSENT_VERSIONS` move to `terms-3.1;privacy-3.1` together, in Donations 0.1.8, with checkout off between the releases
+ * (site-data 1.4).
  */
-export const PATH_A_LEGAL_VERSION = '3.0';
-/** Phase (c) opens only with Terms and Privacy 3.1 (contract phase 3, section 8 item 1); the service's constant moves with it. */
-export const PATH_C_LEGAL_VERSION = '3.1';
+export const PATH_A_LEGAL_VERSION = '3.1';
+/** Phase (c) opens only with Terms and Privacy 3.2 (contract phase 3 2.10, section 8 item 1); the service's constant moves with it. */
+export const PATH_C_LEGAL_VERSION = '3.2';
 
 /**
  * `donations.status` and `donations.openPhases` of the site data, and the gates in front of them. `open` waits for the legal
  * texts (`PENDING.legalPages`, a proxy; the text that covers donations is a human gate at P2-12). Path A (`openPhases: [a]`) needs
  * `open` and every Terms and Privacy file at exactly `PATH_A_LEGAL_VERSION` (`legalVersions`, the four front matter versions):
- * the consent names those texts (D-121) and the service stores `terms-3.0;privacy-3.0`. `[a, c]` is the same rule at
+ * the consent names those texts (D-121) and the service stores their versions. `[a, c]` is the same rule at
  * `PATH_C_LEGAL_VERSION`; `c` alone is refused. Returns the status and the form shape when they are
  * valid, so the build can tell the page checks what to expect.
  */

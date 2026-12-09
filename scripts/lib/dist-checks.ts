@@ -357,7 +357,7 @@ const LEGAL_TEXT_FILES: ReadonlySet<string> = new Set(LOCALES.flatMap((locale) =
 const PAY_HOST_AS_PROSE = /(?<![^\s(>])(?<!\][(:][\s>]*)pay\.empirecommunity\.org(?=[.,;:)]*(?:\s|<|$))/gi;
 
 /**
- * What the markers read. A legal text tells the payer where they pay (Privacy 3.1), so there the pay host passes as prose and in no
+ * What the markers read. A legal text tells the payer where they pay (Privacy 3.2), so there the pay host passes as prose and in no
  * other form: every attribute value (`href`, `action`, `src` and the rest), as the parser reads it, is still scanned.
  */
 function scannedForMarkers(text: string, file: string): string {

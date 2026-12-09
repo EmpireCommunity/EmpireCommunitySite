@@ -9,6 +9,9 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Terms of Use and Privacy Policy 3.1, both languages (LEGAL-3.1-BUILD; Bússola's text, approved by the owner on 2026-12-09; High: legal text, personal data, consent). They name the current pages, cover the contributions the owner records and the sender of a received part, and say that received parts are not in the amount raised or the balance. The effective date is a placeholder for the release day, in all four files.
+- The build holds path A at Terms and Privacy 3.1 and phase (c) at 3.2 (site-data 1.4). Release order: checkout off before this release goes live, then Donations 0.1.8 with `terms-3.1;privacy-3.1`, then checkout on again.
+
 - Planejamento lists the parts received from supporters, under "What we have done" (PLAN-INKIND-BUILD; Vitral; Low). New optional list `receivedParts` in `support.yaml`, apart from the goal's parts: no price, so it counts in no figure. It is built into the page, so it shows without JavaScript, without a snapshot and while contributions are not open. First entries: two 2.5" 1 TB drives and one 2.5" 2 TB drive, with no date and no name. A supporter's nickname needs its consent record and Privacy 3.1 or later in both languages; the build refuses it otherwise. Contract site-data 1.3 (Alicerce). A named supporter also gets the yearly consent-review warning and the person-block rule that team members have.
 - The note above the latest contributions no longer says each one comes from a Mercado Pago approval, which is untrue for contributions the owner records: each shows the day it was received and appears once its payment is confirmed (PANEL-NOTE; Bússola's text, Design Site IA 15; Low).
 - The LGA 2011-3 fan bracket of the goal shows as received from a supporter instead of bought (owner, 2026-12-09). It keeps its R$ 20 in the goal table and the progress, and is not repeated in the received list.
