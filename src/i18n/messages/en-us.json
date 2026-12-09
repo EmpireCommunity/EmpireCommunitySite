@@ -76,7 +76,7 @@
   "donations.panel.count": "contributions",
   "donations.panel.balance": "calculated balance",
   "donations.panel.latest.caption": "Latest contributions",
-  "donations.panel.latest.note": "Shows the latest 100 contributions recorded, each with the day it was received. A contribution appears once its payment is confirmed, usually within minutes. A contribution that is fully refunded or charged back leaves the list and the total; after a partial refund, the amount shown goes down.",
+  "donations.panel.latest.note": "Shows the latest 100 contributions recorded, each with the day it was received, newest first. A contribution's number is given when it is recorded, so it may not follow the order of the dates. A contribution appears once its payment is confirmed, usually within minutes. A contribution that is fully refunded or charged back leaves the list and the total; after a partial refund, the amount shown goes down.",
   "donations.panel.out.caption": "Expenses",
   "donations.panel.out.note": "Expenses and adjustments are recorded by the owner.",
   "donations.panel.adjustments.caption": "Adjustments",

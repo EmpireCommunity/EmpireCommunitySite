@@ -9,6 +9,8 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Transparency: the latest contributions are listed by day, newest first, and by number among rows of one day, at every width (PANEL-DATE-ORDER, Design Site IA 16; Low). The snapshot and its cut of 100 stay in number order and the number column is unchanged, so a number can now be out of sequence; the note under the list says so, in both languages.
+
 ## [1.4.0] - 2026-12-09
 
 - Terms of Use and Privacy Policy 3.1, both languages (LEGAL-3.1-BUILD; Bússola's text, approved by the owner on 2026-12-09; High: legal text, personal data, consent). They name the current pages, cover the contributions the owner records and the sender of a received part, and say that received parts are not in the amount raised or the balance. The effective date is a placeholder for the release day, in all four files.

@@ -76,7 +76,7 @@
   "donations.panel.count": "contribuições",
   "donations.panel.balance": "saldo calculado",
   "donations.panel.latest.caption": "Últimas contribuições",
-  "donations.panel.latest.note": "Mostra as últimas 100 contribuições registradas, cada uma com o dia em que foi recebida. Uma contribuição aparece depois que o pagamento é confirmado, em geral em poucos minutos. Contribuição estornada por inteiro ou contestada sai da lista e do total; num estorno parcial, o valor mostrado diminui.",
+  "donations.panel.latest.note": "Mostra as últimas 100 contribuições registradas, cada uma com o dia em que foi recebida, da mais recente para a mais antiga. O número de cada contribuição é dado quando ela é registrada, por isso pode não seguir a ordem das datas. Uma contribuição aparece depois que o pagamento é confirmado, em geral em poucos minutos. Contribuição estornada por inteiro ou contestada sai da lista e do total; num estorno parcial, o valor mostrado diminui.",
   "donations.panel.out.caption": "Saídas",
   "donations.panel.out.note": "Saídas e ajustes são registrados pelo dono.",
   "donations.panel.adjustments.caption": "Ajustes",

@@ -141,6 +141,19 @@ test('an adjustment row shows its sign and the reason of the page language', () 
   assert.equal((minus.children[2]?.children[0]?.children[1]?.textContent ?? '').replace(/\s/g, ' '), '− R$ 5,00');
 });
 
+// A contribution the owner records gets the next number when it is recorded, so a late entry can carry a high number and an old
+// day (Design Site IA 16). The cut of 100 stays by number in the service; only the render orders by day.
+test('latest contributions are shown by day, newest first, ties by number, whatever order the service sends them in', () => {
+  const row = (seq: number, date: string) => ({ seq, date, cents: 1000, name: null });
+  const donations = [row(5, '2026-12-03'), row(6, '2026-12-01'), row(7, '2026-12-03'), row(8, '2026-12-07'), row(9, '2026-11-20')];
+  const view = { ...snapshot, donations };
+  const numbers = (rows: FakeElement[]): string[] => rows.map((each) => each.children[0]?.children[0]?.textContent ?? '');
+  const shown = numbers(donationRows(doc, view, 'pt-BR', labels) as FakeElement[]);
+  assert.deepEqual(shown, ['nº 8', 'nº 7', 'nº 5', 'nº 6', 'nº 9'], 'a number can run out of sequence now');
+  assert.deepEqual(numbers(donationRows(doc, { ...view, donations: [...donations].reverse() }, 'pt-BR', labels) as FakeElement[]), shown, 'the same either way');
+  assert.deepEqual(donations.map((each) => each.seq), [5, 6, 7, 8, 9], 'the snapshot itself is not reordered');
+});
+
 test('the document is never asked for anything but createElement, and every row is built fresh', () => {
   const made: string[] = [];
   const spy: PanelDocument = { createElement: (tag) => (made.push(tag), new FakeElement(tag)) };
