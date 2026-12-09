@@ -3,7 +3,7 @@ title: Privacy Policy
 slug: privacy-policy
 locale: en-us
 version: "3.1"
-effectiveDate: 2026-12-09 # PLACEHOLDER: the release day, set in all four files before the release (LEGAL-3.1)
+effectiveDate: 2026-12-09
 ---
 
 ## 1. Who is responsible {#controller}
