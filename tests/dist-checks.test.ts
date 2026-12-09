@@ -326,6 +326,21 @@ test('check-dist reads the real Terms and Privacy versions for the path A gate (
   }
 });
 
+// The build refuses the name in the page loader; this run is the second hold, and the one a test can reach (Ensaio, INKIND-QA).
+test('critical: check-dist refuses a supporter name while a Privacy text is below 3.1', () => {
+  const covered = (['pt-br', 'en-us'] as const).every((locale) => Number(legalVersion(readFileSync(`src/content/legal/${locale}/privacy-policy.md`, 'utf8'))) >= 3.1);
+  const dist = mkdtempSync(join(tmpdir(), 'check-dist-'));
+  const file = join(dist, 'support-supporter.yaml');
+  const consent = '{ given: true, isAdult: true, recordedOn: 2026-01-01, evidenceRef: ref-001, scope: [nickname], historyNoticeGiven: true, reviewOn: 2099-01-01 }';
+  writeFileSync(file, `donations:\n  status: not-open\nreceivedParts:\n  - id: hdd\n    name: { pt-br: HD, en-us: HDD }\n    quantity: 1\n    supporter: { nickname: Zyxwv, consent: ${consent} }\n`);
+  try {
+    const out = spawnSync(process.execPath, ['scripts/check-dist.ts', dist], { encoding: 'utf8', env: { ...process.env, CHECK_DIST_SUPPORT_DATA: file } }).stdout;
+    assert.equal(out.split('\n').some((line) => line.startsWith('::error file=src/data/support.yaml::') && line.includes('a supporter name needs Privacy 3.1')), !covered);
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
+});
+
 // A supporter named on a received part is personal data like a team member's: Crivo m1 found the review wired to team.yaml only.
 test('critical: check-dist reviews a supporter consent every year and keeps the nickname inside its person block', () => {
   const dist = mkdtempSync(join(tmpdir(), 'check-dist-'));

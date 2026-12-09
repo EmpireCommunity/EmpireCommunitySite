@@ -8,7 +8,7 @@ import { formatRulesDate, inviteUrl } from '../src/lib/community-rules.ts';
 import { CommunityRulesSchema } from '../src/schemas/community-rules.ts';
 import { ReceivedPartSchema } from '../src/schemas/support.ts';
 import { TeamMemberSchema } from '../src/schemas/team.ts';
-import { supporterMarker } from '../src/lib/support-rules.ts';
+import { assertSupportersAllowed, supporterMarker } from '../src/lib/support-rules.ts';
 import {
   analyticsBeacon, discordChooser, internalDiscordLinks, discordLinks, discordPage, gateCss, hasEffectiveDate, legalMarkdownHtml, legalVersion, headerLogoLink, hreflangReciprocity, htmlLang, inlineExecutable, languageSelector, mainContent, membersFallback, paymentGuard, paymentWords, personData,
   staleDates, whatsappAbsent, whatsappInviteLink,
@@ -128,7 +128,8 @@ const team = parseEntryList(read('src/data', 'team.yaml'), TEAM_FILE).map((entry
 // the repository file. Unset, the run reads `src/data/support.yaml`.
 const supportDataFile = process.env.CHECK_DIST_SUPPORT_DATA ?? 'src/data/support.yaml';
 const { receivedParts } = (parse(readFileSync(supportDataFile, 'utf8')) ?? {}) as { receivedParts?: unknown };
-const supporters = ReceivedPartSchema.array().parse(receivedParts ?? []).flatMap(({ id, supporter }) =>
+const received = ReceivedPartSchema.array().parse(receivedParts ?? []);
+const supporters = received.flatMap(({ id, supporter }) =>
   supporter === undefined ? [] : [{ id: supporterMarker(id), nickname: supporter.nickname, reviewOn: supporter.consent.reviewOn }]);
 const people = [
   ...team.map((person) => ({
@@ -218,6 +219,13 @@ const legalVersions = (['pt-br', 'en-us'] as const).flatMap((locale) => (['terms
   const source = `src/content/legal/${locale}/${slugOf(key)}.md`;
   return existsSync(source) ? legalVersion(readFileSync(source, 'utf8')) : undefined;
 }));
+// The supporter name gate of the page loader, held here too: Privacy 3.1 in both locales (site-data section 10). The list
+// above is terms then privacy per locale, so the two Privacy versions are at 1 and 3.
+try {
+  assertSupportersAllowed(received, [legalVersions[1], legalVersions[3]]);
+} catch (error) {
+  add({ level: 'error', file: 'src/data/support.yaml', message: (error as Error).message });
+}
 const supportStatusResult = supportStatus(parse(readFileSync(supportDataFile, 'utf8')), stillPending(PENDING.legalPages), legalVersions);
 add(...supportStatusResult.findings);
 const donationsStatus = supportStatusResult.status;

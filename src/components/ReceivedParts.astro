@@ -34,7 +34,7 @@ const rows = parts.map((part) => ({
         <li class="border-t border-pauta py-12 last:border-b">
           <Row data-person-id={marker}>
             <p class="text-body-sm text-papel">{name}</p>
-            {meta !== '' && <p class="mt-4 text-label text-papel-suave">{meta}</p>}
+            {meta !== '' && <p class="mt-4 text-label text-papel-suave [overflow-wrap:anywhere]">{meta}</p>}
           </Row>
         </li>
       ))}
