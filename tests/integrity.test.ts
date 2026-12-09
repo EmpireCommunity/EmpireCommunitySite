@@ -266,3 +266,10 @@ test('a strict page without the form refuses forms, named controls, a late chars
 test('critical: a released form page with the open form says donations are open, so a ledger page may carry its panel (Ensaio, SITE-IA-QA)', () => {
   assert.equal(donationsOpen(supportDocument(openBlock())), true);
 });
+
+test('critical: the form page carries neither the transparency panel nor its script (site-data 10.1; Ensaio, SITE-FORM-QA)', () => {
+  assert.deepEqual(noPayment(supportDocument(openBlock()), true, 'pt-br'), []);
+  for (const extra of ['<div data-donations-panel hidden></div>', '<script type="module" src="/_astro/DonationsFigures.x.js"></script>']) {
+    assert.ok(noPayment(supportDocument(openBlock() + extra), true, 'pt-br').length > 0, extra);
+  }
+});

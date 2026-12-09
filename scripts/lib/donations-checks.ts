@@ -239,6 +239,9 @@ function inspect(reading: Reading, file: string, locale: string | undefined): { 
   const findings: Finding[] = [...new Set(reading.parseErrors)].map((code) => err(file, `the form page is not clean HTML: parse error ${code}`));
   // A `select` posts a value the guard does not model, and the page has no use for one: refused anywhere on the page (Sentinela S8).
   if (items.some((item) => item.name === 'select')) findings.push(err(file, 'the form page has no select element'));
+  // The panel and its scripts belong to the pages that show the ledger, never to the page that takes input (site-data 10.1).
+  const ledger = items.some((item) => item.attrs.has('data-donations-panel') || (item.name === 'script' && /Donations(?!Open)[^/]*\.js$/i.test(item.attrs.get('src') ?? '')));
+  if (ledger) findings.push(err(file, 'the form page carries no transparency panel or panel script'));
   const marked = items.filter((item) => item.attrs.has('data-donations'));
   for (const item of marked) {
     if (!DONATIONS_STATES.includes(item.attrs.get('data-donations') ?? '')) findings.push(err(file, 'data-donations is "not-open", "open" or "soon"'));
