@@ -88,35 +88,35 @@ export function discordRedirect(response: PublicResponse): string[] {
   } catch { return ['Invalid Discord redirect location']; }
 }
 
-/** `support` is the page with the form (contribute since SITE-IA); `allowPanel` admits the read-only panel on a page without it. */
-export function noPayment(html: string, support: boolean, locale?: string, allowPanel = false): string[] {
+/** `form` marks the page with the form (`contribute/form`); `allowPanel` admits the read-only panel on a page without it. */
+export function noPayment(html: string, form: boolean, locale?: string, allowPanel = false): string[] {
   // Contract addresses, not release-dependent page copy from main.
   const allowed = new Set(['contact@empirecommunity.org', 'legal@empirecommunity.org']);
   const problems = paymentGuard(decoded(html), 'live page', allowed).length > 0 ? ['Payment guard failed'] : [];
-  if (support) {
+  if (form) {
     // The live page carries one donations block, `not-open` (plain text) or `open` (the one form that posts to the donations
     // service, donations contract section 2); which of the two is the release's business, not the monitor's. The no-referrer
     // meta is part of the delivered page (the return from a payment carries identifiers in its address).
     const found = donationsBlock(html, 'live page', locale);
     problems.push(...found.findings.map((finding) => finding.message));
-    if (found.state === 'not-open' && notOpenText(html) === '') problems.push('The contribute page needs one plain-text not-open block');
+    if (found.state === 'not-open' && notOpenText(html) === '') problems.push('The form page needs one plain-text not-open block');
     problems.push(...noReferrerMeta(html, 'live page').map((finding) => finding.message), ...charsetFirst(html, 'live page').map((finding) => finding.message));
   }
-  if (!support) problems.push(...donationsBlockElsewhere(html, 'live page', allowPanel).map((finding) => finding.message));
+  if (!form) problems.push(...donationsBlockElsewhere(html, 'live page', allowPanel).map((finding) => finding.message));
   return problems;
 }
 
 /**
- * A strict page without the form (support, transparency, planning): no form or named control, UTF-8 first (routing-locale section
+ * A strict page without the form (contribute, support, transparency, planning): no form or named control, UTF-8 first (routing-locale section
  * 6), and no Referer, since a payment return may land on it with identifiers in the address.
  */
 export function strictPage(html: string): string[] {
   return [...formless(html, 'live page'), ...charsetFirst(html, 'live page'), ...noReferrerMeta(html, 'live page')].map((finding) => finding.message);
 }
 
-/** Whether the released contribute page says donations are open: only then may a ledger page carry the read-only panel. */
-export function donationsOpen(contributeHtml: string): boolean {
-  return donationsBlock(contributeHtml, 'live page').state === 'open';
+/** Whether the released form page says donations are open: only then may a page without the form carry the read-only panel. */
+export function donationsOpen(formHtml: string): boolean {
+  return donationsBlock(formHtml, 'live page').state === 'open';
 }
 
 export function rewriting(html: string): string[] {

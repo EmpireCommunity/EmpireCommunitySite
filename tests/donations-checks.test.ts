@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  charsetFirst, contributePage, donationsBlock, donationsBlockElsewhere, ledgerPage, noReferrerMeta, reservedDonationsPath, supportOnlyPage, supportStatus,
+  charsetFirst, contributePage, donationsBlock, donationsBlockElsewhere, formPage, ledgerPage, noReferrerMeta, reservedDonationsPath, supportOnlyPage, supportStatus,
 } from '../scripts/lib/donations-checks.ts';
 
 const errors = (findings: { level?: string }[]) => findings.filter((f) => f.level === 'error').length;
@@ -24,7 +24,7 @@ const OPEN_FORM = [
   '<button type="submit">Doar</button>',
   '</form>',
 ].join('');
-const openBlock = (form = OPEN_FORM) => `<div data-donations="open"><p id="obrigado">Obrigado</p>${form}</div>`;
+const openBlock = (form = OPEN_FORM) => `<div data-donations="open">${form}</div>`;
 const openPage = (block = openBlock(), extra = '') => documentOf(`${block}${extra}`);
 const OPEN = { status: 'open', notOpenMessage: MESSAGE, locale: 'pt-br' } as const;
 const swap = (from: string, to: string) => {
@@ -33,12 +33,12 @@ const swap = (from: string, to: string) => {
 };
 
 test('the fixtures themselves are clean: a valid open page and a valid not-open page pass with no finding', () => {
-  assert.deepEqual(contributePage(openPage(), 'p', OPEN), []);
-  assert.deepEqual(contributePage(notOpenPage(), 'p', MESSAGE), []);
+  assert.deepEqual(formPage(openPage(), 'p', OPEN), []);
+  assert.deepEqual(formPage(notOpenPage(), 'p', MESSAGE), []);
 });
 
 test('support page, not open: one plain-text block, no form, no panel, no Donations script, the meta tags, no beacon (D-28, P2-09)', () => {
-  assert.equal(contributePage(notOpenPage(), 'p', { status: 'not-open', notOpenMessage: MESSAGE, locale: 'pt-br' }).length, 0);
+  assert.equal(formPage(notOpenPage(), 'p', { status: 'not-open', notOpenMessage: MESSAGE, locale: 'pt-br' }).length, 0);
   const bad: [string, string][] = [
     ['no block', notOpenPage('')],
     ['two blocks', notOpenPage(NOT_OPEN, NOT_OPEN)],
@@ -58,8 +58,8 @@ test('support page, not open: one plain-text block, no form, no panel, no Donati
     ['the charset meta not first in head', documentOf(NOT_OPEN, `${REFERRER}<meta charset="utf-8">`)],
     ['another charset', documentOf(NOT_OPEN, `<meta charset="windows-1252">${REFERRER}`)],
   ];
-  for (const [label, html] of bad) assert.ok(errors(contributePage(html, 'p', MESSAGE)) >= 1, label);
-  assert.equal(contributePage(notOpenPage(NOT_OPEN, '<p data-donations="soon">soon</p>'), 'p', MESSAGE).length, 0, 'the soon notice belongs to the not-open page');
+  for (const [label, html] of bad) assert.ok(errors(formPage(html, 'p', MESSAGE)) >= 1, label);
+  assert.equal(formPage(notOpenPage(NOT_OPEN, '<p data-donations="soon">soon</p>'), 'p', MESSAGE).length, 0, 'the soon notice belongs to the not-open page');
 });
 
 test('support page, open: one form that posts to the donations service and to nothing else (P2-09)', () => {
@@ -111,15 +111,15 @@ test('support page, open: one form that posts to the donations service and to no
     ['no block', openPage('')],
     ['no referrer meta', documentOf(openBlock(), '<meta charset="utf-8">')],
   ];
-  for (const [label, html] of bad) assert.ok(errors(contributePage(html, 'p', OPEN)) >= 1, label);
+  for (const [label, html] of bad) assert.ok(errors(formPage(html, 'p', OPEN)) >= 1, label);
   // The state must be the one the site data asks for, either way round.
-  assert.equal(errors(contributePage(openPage(), 'p', { status: 'not-open', notOpenMessage: MESSAGE, locale: 'pt-br' })), 1);
-  assert.equal(errors(contributePage(openPage('<p data-donations="not-open">x</p>'), 'p', OPEN)), 1);
+  assert.equal(errors(formPage(openPage(), 'p', { status: 'not-open', notOpenMessage: MESSAGE, locale: 'pt-br' })), 1);
+  assert.equal(errors(formPage(openPage('<p data-donations="not-open">x</p>'), 'p', OPEN)), 1);
 });
 
 test('svg in the block: an animation that can rewrite an address is refused, an svg address is judged like any other (Sentinela S6)', () => {
   const svg = (inner: string) => openPage(swap('</form>', `</form><svg viewBox="0 0 1 1">${inner}</svg>`));
-  assert.equal(errors(contributePage(svg('<path d="M0 0"/>'), 'p', OPEN)), 0, 'an honest svg passes');
+  assert.equal(errors(formPage(svg('<path d="M0 0"/>'), 'p', OPEN)), 0, 'an honest svg passes');
   const bad: [string, string][] = [
     ['animate', '<a href="/x"><animate attributeName="href" values="//evil.example/"/></a>'],
     ['set', '<a href="/x"><set attributeName="href" to="https://evil.example/"/></a>'],
@@ -129,12 +129,12 @@ test('svg in the block: an animation that can rewrite an address is refused, an 
     ['an external svg href', '<a href="//evil.example/"><text>x</text></a>'],
     ['use with an external href', '<use href="https://evil.example/x.svg#a"/>'],
   ];
-  for (const [label, inner] of bad) assert.ok(errors(contributePage(svg(inner), 'p', OPEN)) >= 1, label);
+  for (const [label, inner] of bad) assert.ok(errors(formPage(svg(inner), 'p', OPEN)) >= 1, label);
 });
 
 test('every address in the open block is local: one slash that is not followed by a slash or a backslash, or a fragment (Sentinela S1, M2)', () => {
   const inBlock = (href: string) => openPage(swap('</form>', `</form><a href="${href}">x</a>`));
-  for (const href of ['/pt-br/terms-of-service/', '/pt-br/privacy-policy/#donations', '#obrigado', '/x?y=1']) assert.equal(errors(contributePage(inBlock(href), 'p', OPEN)), 0, href);
+  for (const href of ['/pt-br/terms-of-service/', '/pt-br/privacy-policy/#donations', '#obrigado', '/x?y=1']) assert.equal(errors(formPage(inBlock(href), 'p', OPEN)), 0, href);
   const foreign = [
     'https://pay.example/', 'http://pay.example/', '//pay.example/', '/\\pay.example/', '\\\\pay.example/', ' /x', '\t/x', 'javascript:alert(1)',
     'data:text/html,x', 'mailto:a@b.c', 'x/y', '',
@@ -147,9 +147,9 @@ test('every address in the open block is local: one slash that is not followed b
   ];
   // (A browser's URL parser drops a tab or newline and reads "/\t/evil.example" as "//evil.example": that is why the rule refuses
   // the character instead of trusting the local test on the raw value. The WHATWG URL algorithm is not re-run here.)
-  for (const href of foreign) assert.ok(errors(contributePage(inBlock(href), 'p', OPEN)) >= 1, JSON.stringify(href));
+  for (const href of foreign) assert.ok(errors(formPage(inBlock(href), 'p', OPEN)) >= 1, JSON.stringify(href));
   for (const [attribute, tag] of [['src', 'img'], ['srcset', 'img'], ['poster', 'video'], ['data', 'span'], ['ping', 'a'], ['cite', 'blockquote'], ['background', 'table'], ['manifest', 'span']] as const) {
-    assert.ok(errors(contributePage(openPage(swap('</form>', `</form><${tag} ${attribute}="https://pay.example/x">x</${tag}>`)), 'p', OPEN)) >= 1, attribute);
+    assert.ok(errors(formPage(openPage(swap('</form>', `</form><${tag} ${attribute}="https://pay.example/x">x</${tag}>`)), 'p', OPEN)) >= 1, attribute);
   }
 });
 
@@ -177,7 +177,7 @@ test('spellings: markup spelling that reads as the contract value passes, any va
     ['a quoted greater-than hiding an override', OPEN_FORM.replace('<button type="submit">', '<input type="text" value="a>b" formaction="https://pay.example/"><button type="submit">'), false],
   ];
   for (const [label, form, accepted] of variants) {
-    const found = errors(contributePage(openPage(openBlock(form)), 'p', OPEN));
+    const found = errors(formPage(openPage(openBlock(form)), 'p', OPEN));
     assert.equal(found === 0, accepted, `${label}: ${found} error(s)`);
   }
 });
@@ -200,12 +200,12 @@ const POCS: [string, string][] = [
 
 test('Sentinela proofs of concept: every one is refused after the block, in the open page and in the not-open page', () => {
   for (const [label, extra] of POCS) {
-    assert.ok(errors(contributePage(openPage(openBlock(), extra), 'p', OPEN)) >= 1, `open: ${label}`);
-    assert.ok(errors(contributePage(notOpenPage(NOT_OPEN, extra), 'p', MESSAGE)) >= 1, `not open: ${label}`);
+    assert.ok(errors(formPage(openPage(openBlock(), extra), 'p', OPEN)) >= 1, `open: ${label}`);
+    assert.ok(errors(formPage(notOpenPage(NOT_OPEN, extra), 'p', MESSAGE)) >= 1, `not open: ${label}`);
     assert.ok(donationsBlock(openPage(openBlock(), extra), 'live', 'pt-br').findings.length > 0, `monitor: ${label}`);
   }
   // The same tags inside the block.
-  for (const [label, extra] of POCS) assert.ok(errors(contributePage(openPage(swap('</form>', `${extra}</form>`)), 'p', OPEN)) >= 1, `in the block: ${label}`);
+  for (const [label, extra] of POCS) assert.ok(errors(formPage(openPage(swap('</form>', `${extra}</form>`)), 'p', OPEN)) >= 1, `in the block: ${label}`);
 });
 
 test('markup the standard calls an error is refused, whatever it would mean after recovery', () => {
@@ -221,10 +221,10 @@ test('markup the standard calls an error is refused, whatever it would mean afte
     ['an end tag with attributes', '<p>x</p a="b">'],
   ];
   for (const [label, extra] of broken) {
-    assert.ok(errors(contributePage(openPage(openBlock(), extra), 'p', OPEN)) >= 1, `open: ${label}`);
-    assert.ok(errors(contributePage(notOpenPage(NOT_OPEN, extra), 'p', MESSAGE)) >= 1, `not open: ${label}`);
+    assert.ok(errors(formPage(openPage(openBlock(), extra), 'p', OPEN)) >= 1, `open: ${label}`);
+    assert.ok(errors(formPage(notOpenPage(NOT_OPEN, extra), 'p', MESSAGE)) >= 1, `not open: ${label}`);
   }
-  assert.ok(errors(contributePage(`<main>${NOT_OPEN}</main>`, 'p', MESSAGE)) >= 1, 'a fragment with no doctype');
+  assert.ok(errors(formPage(`<main>${NOT_OPEN}</main>`, 'p', MESSAGE)) >= 1, 'a fragment with no doctype');
 });
 
 test('what a browser reads as plain text is not a finding: honest markup passes, and inert text is not mistaken for a control', () => {
@@ -237,7 +237,7 @@ test('what a browser reads as plain text is not a finding: honest markup passes,
     '<!-- <form action="/x"> -->',
     '<p>5 &lt; 6 and a &amp; b</p>',
   ];
-  for (const extra of honest) assert.equal(errors(contributePage(openPage(openBlock(), extra), 'p', OPEN)), 0, extra);
+  for (const extra of honest) assert.equal(errors(formPage(openPage(openBlock(), extra), 'p', OPEN)), 0, extra);
 });
 
 test('the whole support page is scanned, not only the block: no form attribute, no override, no named control outside (Sentinela S2)', () => {
@@ -258,10 +258,10 @@ test('the whole support page is scanned, not only the block: no form attribute, 
     ['a quoted greater-than before formaction', '<a title=\'x>y\' formaction="https://pay.example/">x</a>'],
   ];
   for (const [label, extra] of stray) {
-    assert.ok(errors(contributePage(openPage(openBlock(), extra), 'p', OPEN)) >= 1, `open: ${label}`);
-    assert.ok(errors(contributePage(notOpenPage(NOT_OPEN, extra), 'p', MESSAGE)) >= 1, `not open: ${label}`);
+    assert.ok(errors(formPage(openPage(openBlock(), extra), 'p', OPEN)) >= 1, `open: ${label}`);
+    assert.ok(errors(formPage(notOpenPage(NOT_OPEN, extra), 'p', MESSAGE)) >= 1, `not open: ${label}`);
   }
-  assert.equal(errors(contributePage(openPage(openBlock(), '<a href="/pt-br/" title="a>b">ok</a>'), 'p', OPEN)), 0, 'a quoted greater-than in an honest attribute is fine');
+  assert.equal(errors(formPage(openPage(openBlock(), '<a href="/pt-br/" title="a>b">ok</a>'), 'p', OPEN)), 0, 'a quoted greater-than in an honest attribute is fine');
 });
 
 test('the live monitor reads the same page: the open form passes with the path locale, a stray override or the wrong locale fails (Alicerce S2)', () => {
@@ -278,14 +278,14 @@ test('the live monitor reads the same page: the open form passes with the path l
 // inside it exists for a visitor without scripts and not for one with them. Only the scripting-off reading sees it (Sentinela G).
 test('the meta checks run on both readings: a referrer or charset meta that exists only when scripting is off is found (Sentinela S9)', () => {
   const only = (inNoscript: string) => documentOf(NOT_OPEN, `<meta charset="utf-8">${REFERRER}<noscript>${inNoscript}</noscript>`);
-  assert.deepEqual(contributePage(only(''), 'p', MESSAGE), [], 'an empty noscript is harmless');
+  assert.deepEqual(formPage(only(''), 'p', MESSAGE), [], 'an empty noscript is harmless');
   const hostile: [string, string][] = [
     ['a second referrer meta with another policy', '<meta name="referrer" content="unsafe-url">'],
     ['a second referrer meta with the same policy', REFERRER],
   ];
   for (const [label, inside] of hostile) {
     assert.equal(noReferrerMeta(only(inside), 'p').length, 1, `referrer: ${label}`);
-    assert.ok(errors(contributePage(only(inside), 'p', MESSAGE)) >= 1, `page: ${label}`);
+    assert.ok(errors(formPage(only(inside), 'p', MESSAGE)) >= 1, `page: ${label}`);
   }
   // The charset meta must be first in both readings: a noscript that opens the head breaks it in both.
   assert.equal(charsetFirst(documentOf(NOT_OPEN, '<noscript><meta charset="utf-8"></noscript><meta charset="utf-8">'), 'p').length, 1);
@@ -399,7 +399,7 @@ const PATH_A_FORM = [
   '</form>',
 ].join('');
 const NOTES = '<p id="obrigado" class="thanks-note">Obrigado</p><p id="pendente" class="thanks-note">Pendente</p><p id="nao-concluido" class="thanks-note">Não concluído</p>';
-const pathABlock = (form = PATH_A_FORM, notes = NOTES) => `<div data-donations="open">${notes}${form}</div>`;
+const pathABlock = (form = PATH_A_FORM, extra = '') => `<div data-donations="open">${extra}${form}</div>`;
 const OPEN_A = { ...OPEN, shape: 'path-a' } as const;
 const swapA = (from: string, to: string) => {
   assert.ok(PATH_A_FORM.includes(from), `the path A fixture has "${from}"`);
@@ -407,13 +407,13 @@ const swapA = (from: string, to: string) => {
 };
 
 test('path A: the clean form passes, its shape is reported, and the build compares it with the site data (P3-SITE-A)', () => {
-  assert.deepEqual(contributePage(openPage(pathABlock()), 'p', OPEN_A), []);
-  assert.deepEqual(contributePage(openPage(pathABlock()), 'p', OPEN), [], 'no expected shape: either form passes (the live monitor)');
+  assert.deepEqual(formPage(openPage(pathABlock()), 'p', OPEN_A), []);
+  assert.deepEqual(formPage(openPage(pathABlock()), 'p', OPEN), [], 'no expected shape: either form passes (the live monitor)');
   assert.equal(donationsBlock(openPage(pathABlock()), 'p', 'pt-br').shape, 'path-a');
   assert.equal(donationsBlock(openPage(), 'p', 'pt-br').shape, 'phase2');
   assert.equal(donationsBlock(notOpenPage(), 'p').shape, undefined, 'a not-open page has no form shape');
-  assert.equal(errors(contributePage(openPage(pathABlock()), 'p', { ...OPEN, shape: 'phase2' })), 1, 'path A built while the data asks for phase 2');
-  assert.equal(errors(contributePage(openPage(), 'p', OPEN_A)), 1, 'phase 2 built while the data asks for path A');
+  assert.equal(errors(formPage(openPage(pathABlock()), 'p', { ...OPEN, shape: 'phase2' })), 1, 'path A built while the data asks for phase 2');
+  assert.equal(errors(formPage(openPage(), 'p', OPEN_A)), 1, 'phase 2 built while the data asks for path A');
 });
 
 test('path A: every field rule of the contract and Design P3 is enforced (P3-SITE-A)', () => {
@@ -450,16 +450,11 @@ test('path A: every field rule of the contract and Design P3 is enforced (P3-SIT
     ['a named method fieldset', swapA('<fieldset>', '<fieldset name="x">')],
     ['a consent link off the origin', swapA('href="/pt-br/terms-of-service/"', 'href="https://pay.example/terms"')],
   ];
-  for (const [label, block] of bad) assert.ok(errors(contributePage(openPage(block), 'p', OPEN_A)) >= 1, label);
-  for (const id of ['obrigado', 'pendente', 'nao-concluido']) {
-    const notes = NOTES.replace(new RegExp(`<p id="${id}" class="thanks-note">[^<]*</p>`), '');
-    assert.notEqual(notes, NOTES, id);
-    assert.ok(errors(contributePage(openPage(pathABlock(PATH_A_FORM, notes)), 'p', OPEN_A)) >= 1, `no #${id} note`);
-  }
+  for (const [label, block] of bad) assert.ok(errors(formPage(openPage(block), 'p', OPEN_A)) >= 1, label);
   // Any phase 3 key turns the form into a phase 3 form, as the service reads it: a phase 2 form never carries one.
-  assert.ok(errors(contributePage(openPage(swap('</form>', '<input type="hidden" name="email" value="">\n</form>')), 'p', OPEN)) >= 1, 'a stray phase 3 key');
-  assert.ok(errors(contributePage(openPage(swap('</form>', '<input type="radio" name="x" value="1"></form>')), 'p', OPEN)) >= 1, 'a radio in the phase 2 form');
-  assert.ok(errors(contributePage(openPage(swap('</form>', '<fieldset></fieldset></form>')), 'p', OPEN)) >= 1, 'a fieldset in the phase 2 form');
+  assert.ok(errors(formPage(openPage(swap('</form>', '<input type="hidden" name="email" value="">\n</form>')), 'p', OPEN)) >= 1, 'a stray phase 3 key');
+  assert.ok(errors(formPage(openPage(swap('</form>', '<input type="radio" name="x" value="1"></form>')), 'p', OPEN)) >= 1, 'a radio in the phase 2 form');
+  assert.ok(errors(formPage(openPage(swap('</form>', '<fieldset></fieldset></form>')), 'p', OPEN)) >= 1, 'a fieldset in the phase 2 form');
 });
 
 const PATH_C_FORM = PATH_A_FORM.replace('value="debit" required> Débito</label>', 'value="debit" required> Débito</label><label><input type="radio" name="method" value="card_intl" required> Internacional</label>');
@@ -467,17 +462,16 @@ const PATH_C_FORM = PATH_A_FORM.replace('value="debit" required> Débito</label>
 test('path C: path A plus the international card, and nothing wider (P3-C-8)', () => {
   assert.notEqual(PATH_C_FORM, PATH_A_FORM);
   const page = openPage(pathABlock(PATH_C_FORM));
-  assert.deepEqual(contributePage(page, 'p', { ...OPEN, shape: 'path-c' }), []);
+  assert.deepEqual(formPage(page, 'p', { ...OPEN, shape: 'path-c' }), []);
   assert.equal(donationsBlock(page, 'p', 'pt-br').shape, 'path-c');
-  assert.equal(errors(contributePage(page, 'p', OPEN_A)), 1, 'the international card built while the data asks for path A only');
+  assert.equal(errors(formPage(page, 'p', OPEN_A)), 1, 'the international card built while the data asks for path A only');
   const bad: [string, string][] = [
-    ['no #nao-concluido note, where the Stripe cancel returns', pathABlock(PATH_C_FORM, NOTES.replace('id="nao-concluido"', 'id="outro"'))],
-    ['a method missing', pathABlock(PATH_C_FORM.replace('value="debit"', 'value="paypal"'), NOTES)],
-    ['a box', pathABlock(PATH_C_FORM.replace('</fieldset>', '</fieldset><input type="hidden" name="box" value="project_fund">'), NOTES)],
-    ['another currency', pathABlock(PATH_C_FORM.replace('value="BRL"', 'value="USD"'), NOTES)],
-    ['a payment host in the block', pathABlock(PATH_C_FORM, `${NOTES}<a href="https://checkout.stripe.com/x">x</a>`)],
+    ['a method missing', pathABlock(PATH_C_FORM.replace('value="debit"', 'value="paypal"'))],
+    ['a box', pathABlock(PATH_C_FORM.replace('</fieldset>', '</fieldset><input type="hidden" name="box" value="project_fund">'))],
+    ['another currency', pathABlock(PATH_C_FORM.replace('value="BRL"', 'value="USD"'))],
+    ['a payment host in the block', pathABlock(PATH_C_FORM, '<a href="https://checkout.stripe.com/x">x</a>')],
   ];
-  for (const [label, block] of bad) assert.ok(errors(contributePage(openPage(block), 'p', { ...OPEN, shape: 'path-c' })) >= 1, label);
+  for (const [label, block] of bad) assert.ok(errors(formPage(openPage(block), 'p', { ...OPEN, shape: 'path-c' })) >= 1, label);
 });
 
 test('donations.openPhases [a, c] needs Terms and Privacy 3.1, and c never opens alone (P3-C-8)', () => {
@@ -527,7 +521,7 @@ test('path A: the consent label names the Terms and the Privacy Policy as same-o
     ['the Terms link points at another page', swapA(terms, '<a href="/pt-br/" target="_blank" rel="noopener">Termos</a>')],
     ['the links sit outside the consent label', swapA(`${terms} e a ${privacy}.</label>`, `</label>${terms} ${privacy}`)],
   ];
-  for (const [label, block] of bad) assert.ok(errors(contributePage(openPage(block), 'p', OPEN_A)) >= 1, label);
+  for (const [label, block] of bad) assert.ok(errors(formPage(openPage(block), 'p', OPEN_A)) >= 1, label);
 });
 
 test('path A: no named control is disabled, since a disabled control is silently left out of the post (Ensaio S1, R-4)', () => {
@@ -538,13 +532,51 @@ test('path A: no named control is disabled, since a disabled control is silently
     ['the e-mail', 'maxlength="254" required>', 'maxlength="254" required disabled>'],
     ['the consent', 'name="consent" value="1" required>', 'name="consent" value="1" required disabled>'],
   ];
-  for (const [label, from, to] of cases) assert.ok(errors(contributePage(openPage(swapA(from, to)), 'p', OPEN_A)) >= 1, label);
+  for (const [label, from, to] of cases) assert.ok(errors(formPage(openPage(swapA(from, to)), 'p', OPEN_A)) >= 1, label);
 });
 
-test('path A: each return note carries the thanks-note class, so it shows only as the fragment target (Ensaio S2)', () => {
+const CTA = '<a href="/pt-br/contribute/form/">Contribuir</a>';
+const contributeOpen = (notes = NOTES, cta = CTA, extra = '') => documentOf(`${notes}${cta}${PANEL}${extra}`);
+
+test('contribute page, open: a link to the form, the panel and the return notes, and nothing that takes input (SITE-IA-FORM)', () => {
+  assert.deepEqual(contributePage(contributeOpen(), 'p', OPEN_A), []);
+  assert.deepEqual(contributePage(contributeOpen('<p id="obrigado" class="thanks-note">Obrigado</p>'), 'p', { ...OPEN, shape: 'phase2' }), [], 'phase 2 returns to #obrigado only');
+  const retryOnly = NOTES.replace('Não concluído', CTA);
+  const bad: [string, string][] = [
+    ['the form back on the page', contributeOpen(NOTES, CTA, openBlock())],
+    ['a form outside any block', contributeOpen(NOTES, CTA, PATH_A_FORM)],
+    ['a named control', contributeOpen(NOTES, CTA, '<input name="amount">')],
+    ['the form script', contributeOpen(NOTES, CTA, '<script type="module" src="/_astro/DonationsOpen.astro_astro_type_script_index_0_lang.x.js"></script>')],
+    ['no link to the form', contributeOpen(NOTES, '')],
+    ['only the retry link of a note leads to the form', contributeOpen(retryOnly, '')],
+    ['a link to the form of the other locale', contributeOpen(NOTES, '<a href="/en-us/contribute/form/">x</a>')],
+    ['no panel', documentOf(`${NOTES}${CTA}`)],
+    ['the not-open sentence while open', contributeOpen(NOTES, CTA, `<p>${MESSAGE}</p>`)],
+    ['no referrer meta', documentOf(`${NOTES}${CTA}${PANEL}`, '<meta charset="utf-8">')],
+    ['the beacon', contributeOpen(NOTES, CTA, '<span data-cf-beacon="{}"></span>')],
+  ];
   for (const id of ['obrigado', 'pendente', 'nao-concluido']) {
-    const notes = NOTES.replace(`<p id="${id}" class="thanks-note">`, `<p id="${id}">`);
-    assert.notEqual(notes, NOTES, id);
-    assert.ok(errors(contributePage(openPage(pathABlock(PATH_A_FORM, notes)), 'p', OPEN_A)) >= 1, `#${id} without thanks-note`);
+    bad.push([`no #${id} note`, contributeOpen(NOTES.replace(`id="${id}"`, 'id="outro"'))]);
+    bad.push([`#${id} always shows`, contributeOpen(NOTES.replace(`<p id="${id}" class="thanks-note">`, `<p id="${id}">`))]);
+  }
+  for (const [label, html] of bad) assert.ok(errors(contributePage(html, 'p', OPEN_A)) >= 1, label);
+});
+
+test('contribute page, not open: the sentence, and no link to the form, panel, block or note (SITE-IA-FORM)', () => {
+  const closed = { status: 'not-open', notOpenMessage: MESSAGE, locale: 'pt-br' } as const;
+  assert.deepEqual(contributePage(documentOf(`<p>${MESSAGE}</p>`), 'p', closed), []);
+  const bad: [string, string][] = [
+    ['no sentence', documentOf('<p>em breve</p>')],
+    ['a link to the form', documentOf(`<p>${MESSAGE}</p>${CTA}`)],
+    ['the panel', documentOf(`<p>${MESSAGE}</p>${PANEL}`)],
+    ['a donations block', documentOf(NOT_OPEN)],
+    ['a return note', documentOf(`<p>${MESSAGE}</p><p id="obrigado" class="thanks-note">n</p>`)],
+  ];
+  for (const [label, html] of bad) assert.ok(errors(contributePage(html, 'p', closed)) >= 1, label);
+});
+
+test('the form page carries no return note: the service sends the payer back to contribute (SITE-IA-FORM)', () => {
+  for (const id of ['obrigado', 'pendente', 'nao-concluido']) {
+    assert.ok(errors(formPage(openPage(pathABlock(PATH_A_FORM, `<p id="${id}" class="thanks-note">n</p>`)), 'p', OPEN_A)) >= 1, id);
   }
 });

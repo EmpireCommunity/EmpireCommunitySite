@@ -63,7 +63,7 @@ async function checkPath(expected: Expectation, init: RequestInit = {}, probed?:
 const home = await checkPath({ path: '/pt-br/', status: [200], csp: DEFAULT_CSP, cache: NO_CACHE });
 // The page with the form and the three strict pages without it. Slashless addresses are redirected,
 // and the redirect already carries the policy of its page.
-for (const [page, csp] of [['contribute', supportPolicy], ['support', STRICT_CSP], ['transparency', STRICT_CSP], ['planning', STRICT_CSP]] as const) {
+for (const [page, csp] of [['contribute/form', supportPolicy], ['contribute', STRICT_CSP], ['support', STRICT_CSP], ['transparency', STRICT_CSP], ['planning', STRICT_CSP]] as const) {
   await checkPath({ path: `/en-us/${page}/`, status: [200], csp, cache: NO_CACHE });
   await (await checkPath({ path: `/en-us/${page}`, status: [301], csp, cache: NO_CACHE })).arrayBuffer();
 }

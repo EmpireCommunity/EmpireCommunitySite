@@ -1,5 +1,5 @@
 ---
-// The "open" block of the Contribute page (donations contract section 2, plan P2-09, Bússola's walkthrough of T-74): a plain
+// The "open" block of the form page (donations contract section 2, plan P2-09, Bússola's walkthrough of T-74): a plain
 // HTML form that posts to the donations service on the same origin, and nothing else. The donor chooses an amount (four
 // presets, or their own in reais), may type a public display name, and the service answers with a redirect to the payment
 // page, so no payment host, key or button for another service is written here (site-data section 10, the payment guard).
@@ -10,12 +10,12 @@
 // - phase 2 (default): exactly `amount`, `locale` and `display_name`, as the live service expects while `a` is closed;
 // - path A (phase 3 a, Design P3 1.4): the same fields plus `method` (pix, credit or debit, required, none pre-checked),
 //   the fixed `kind=one_off` and `currency=BRL`, `email` and `consent=1`. No `box` (the server sets it for a one-off, D-120),
-//   no `cycles`, no `discord`. The three return notes `#obrigado`, `#pendente` and `#nao-concluido` show by `:target` and say
-//   nothing about a payment (anyone can open the page with a fragment). The service refuses any other or repeated key;
+//   no `cycles`, no `discord`. The service refuses any other or repeated key. The return notes live on Contribuir
+//   (ReturnNotes.astro), where the service sends the payer back;
 // - path C (phase 3 c): the path A form with the `card_intl` method (Stripe, priced in BRL, R$ 20 minimum checked by the
 //   service), and words that no longer name Mercado Pago as the only place to pay (`donations.pathC.*`).
 //   No payment host is written here: the redirect hosts live only in the CSP header.
-// The page renders this component only when `donations.status` is `open` (contribute.astro). The words live in
+// The page renders this component only when `donations.status` is `open` (contribute/form.astro). The words live in
 // `donations.open.*` (phase 2) and `donations.pathA.*` (path A) and nowhere else.
 import Icon from './Icon.astro';
 import IndexSection from './IndexSection.astro';
@@ -59,21 +59,10 @@ const chip =
 const field = 'h-[48px] w-full rounded-botao border border-pauta-forte bg-transparent px-16 text-body text-papel placeholder:text-papel-apagado';
 const legend = 'font-display text-title text-papel';
 const help = 'mt-4 max-w-[72ch] text-body-sm text-papel-suave';
-const note = 'thanks-note mb-24 max-w-[40rem] border border-pauta-forte px-16 py-12 text-body font-medium text-papel';
 ---
 
-<IndexSection title={t(locale, 'contribute.form.title')} id="doar">
+<IndexSection title={t(locale, 'contributeForm.section')} id="doar">
   <div data-donations="open">
-    <p id="obrigado" role="status" class={note}>{text('thanks')}</p>
-    {
-      pathA && (
-        <>
-          <p id="pendente" role="status" class={note}>{textA('pending')}</p>
-          <p id="nao-concluido" role="status" class={note}>{textA('notDone')}</p>
-        </>
-      )
-    }
-
     <form id="donation-form" method="post" action={CHECKOUT_PATH} class="flex max-w-[40rem] flex-col gap-32">
       <input type="hidden" name="locale" value={locale} />
       {

@@ -13,6 +13,7 @@ import LinkedText from '../../components/LinkedText.astro';
 import PageHead from '../../components/PageHead.astro';
 import RegisterList from '../../components/RegisterList.astro';
 import RegisterRow from '../../components/RegisterRow.astro';
+import ReturnNotes from '../../components/ReturnNotes.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { t } from '../../i18n/index.ts';
 import type { MessageKey } from '../../i18n/index.ts';
@@ -31,6 +32,7 @@ const otherChannel = channels.find((channel) => channel.id !== 'discord');
 const requestPhrase = channelPhrase(locale, channels, 'disjunction');
 
 const links = {
+  retry: { href: routePath(locale, 'contribute-form'), label: t(locale, 'contribute.return.retry') },
   contribute: { href: routePath(locale, 'contribute'), label: t(locale, 'money.nav.contribute') },
   transparency: { href: routePath(locale, 'transparency'), label: t(locale, 'money.nav.transparency') },
 };
@@ -49,7 +51,6 @@ const data = [
   { id: 'people', item: 12, anchor: 'people-listed' },
 ];
 
-const note = 'thanks-note mb-24 max-w-[40rem] border border-pauta-forte px-16 py-12 text-body font-medium text-papel';
 const row = 'border-t border-pauta py-16';
 const heading = 'font-display text-title text-papel';
 const body = 'mt-8 max-w-[72ch] text-body text-papel-suave';
@@ -62,15 +63,7 @@ const source = 'mt-8 text-body-sm text-papel-suave';
     <p class="mt-4 max-w-[64ch]"><LinkedText text={t(locale, 'support.figures')} links={links} /></p>
   </PageHead>
   <div class="frame pt-24 lg:pt-32">
-    {
-      donationsOpen && (
-        <>
-          <p id="obrigado" role="status" class={note}>{t(locale, 'donations.open.thanks')}</p>
-          <p id="pendente" role="status" class={note}>{t(locale, 'donations.pathA.pending')}</p>
-          <p id="nao-concluido" role="status" class={note}><LinkedText text={t(locale, 'support.return.notDone')} links={links} /></p>
-        </>
-      )
-    }
+    {donationsOpen && <ReturnNotes locale={locale} pathA notDone="support.return.notDone" />}
 
     <Index closed>
       <IndexSection title={t(locale, 'support.channels.title')} rows>

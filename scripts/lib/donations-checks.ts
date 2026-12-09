@@ -1,5 +1,6 @@
-// Checks of the money pages (donations contract section 2 and 6.15, site-data sections 10 and 10.1, plan P2-09): Contribute
-// (the one page with the form), Support (no form, the return notes) and Transparency and Planning (the read-only panel).
+// Checks of the money pages (donations contract section 2 and 6.15, site-data sections 10 and 10.1, plan P2-09): the form
+// page (the one page with the form), Contribute and Support (no form, the return notes) and Transparency and Planning (the
+// read-only panel).
 // Shared by the build (`scripts/check-dist.ts`) and the live integrity monitor (`scripts/lib/integrity-rules.ts`). Pure:
 // HTML text in, findings out.
 //
@@ -12,7 +13,7 @@
 // Astro writes clean HTML, and markup that needs error recovery to mean anything is markup to refuse. Attribute values are the
 // decoded ones the browser sees: `&#47;` is a slash here as it is there.
 import { CHECKOUT_PATH, CONSENT_VALUE, EMAIL_MAXLENGTH, PATH_A_FIXED, PATH_A_METHODS, PATH_C_METHODS } from '../../src/lib/donation-amount.ts';
-import { isLocale, routePath } from '../../src/lib/routes.ts';
+import { isLocale, routePath, type Locale } from '../../src/lib/routes.ts';
 import { err } from './dist-checks.ts';
 import type { Finding } from './dist-checks.ts';
 import { attrsOf, elementsOf, isElement, parsedReadings, textOf } from './html-tree.ts';
@@ -76,10 +77,10 @@ const DONATIONS_STATES = ['not-open', 'open', 'soon'];
  * - phase 2: only `amount`, `locale` and `display_name`, no radio and no checkbox;
  * - path A (contract phase 3, sections 0 and a): those plus the `method` radios (pix, credit, debit, each once, required, none
  *   checked), the hidden `kind=one_off` and `currency=BRL`, one required `email` field and one required `consent` checkbox of value
- *   `1`, never pre-ticked, whose label links the locale Terms and Privacy pages in a new tab; no path A control is disabled; the
- *   block holds the three return notes with the `thanks-note` class. Any other phase 3 key (`box`, `cycles`, `discord`) is unknown;
- * - path C (contract phase 3 (c)): path A with the `card_intl` method radio as well, and the same three notes. A `card_intl`
- *   radio is what makes a form path C, so the build and the monitor read the same thing.
+ *   `1`, never pre-ticked, whose label links the locale Terms and Privacy pages in a new tab; no path A control is disabled. Any
+ *   other phase 3 key (`box`, `cycles`, `discord`) is unknown;
+ * - path C (contract phase 3 (c)): path A with the `card_intl` method radio as well. A `card_intl` radio is what makes a form
+ *   path C, so the build and the monitor read the same thing.
  */
 function openBlockFindings(inside: readonly Item[], file: string, locale: string | undefined): { shape: FormShape; findings: Finding[] } {
   const findings: Finding[] = [];
@@ -199,12 +200,6 @@ function pathAFindings(named: ReadonlyMap<string, Map<string, string>[]>, inside
   for (const [name, all] of named) {
     if (PATH_A_FIELDS.has(name) && all.some((attrs) => attrs.has('disabled'))) findings.push(err(file, `no path A control is disabled: ${name}`));
   }
-  // Each note shows only as the fragment target (`.thanks-note:target`); without the class it shows to every visitor (Ensaio S2).
-  for (const note of PATH_A_NOTES) {
-    const element = inside.find((item) => item.attrs.get('id') === note);
-    if (element === undefined) findings.push(err(file, `the path A block needs the #${note} return note`));
-    else if (!(element.attrs.get('class') ?? '').split(/\s+/).includes('thanks-note')) findings.push(err(file, `the #${note} return note carries the thanks-note class`));
-  }
   findings.push(...consentLinkFindings(inside, named.get('locale')?.[0]?.get('value'), file));
   return findings;
 }
@@ -241,16 +236,19 @@ type State = 'not-open' | 'open' | 'invalid';
 /** One reading of a page: its donations findings and the state of its one block. */
 function inspect(reading: Reading, file: string, locale: string | undefined): { state: State; shape?: FormShape; findings: Finding[] } {
   const { items } = reading;
-  const findings: Finding[] = [...new Set(reading.parseErrors)].map((code) => err(file, `the contribute page is not clean HTML: parse error ${code}`));
+  const findings: Finding[] = [...new Set(reading.parseErrors)].map((code) => err(file, `the form page is not clean HTML: parse error ${code}`));
   // A `select` posts a value the guard does not model, and the page has no use for one: refused anywhere on the page (Sentinela S8).
-  if (items.some((item) => item.name === 'select')) findings.push(err(file, 'the contribute page has no select element'));
+  if (items.some((item) => item.name === 'select')) findings.push(err(file, 'the form page has no select element'));
+  // The panel and its scripts belong to the pages that show the ledger, never to the page that takes input (site-data 10.1).
+  const ledger = items.some((item) => item.attrs.has('data-donations-panel') || (item.name === 'script' && /Donations(?!Open)[^/]*\.js$/i.test(item.attrs.get('src') ?? '')));
+  if (ledger) findings.push(err(file, 'the form page carries no transparency panel or panel script'));
   const marked = items.filter((item) => item.attrs.has('data-donations'));
   for (const item of marked) {
     if (!DONATIONS_STATES.includes(item.attrs.get('data-donations') ?? '')) findings.push(err(file, 'data-donations is "not-open", "open" or "soon"'));
   }
   const blocks = marked.filter((item) => ['not-open', 'open'].includes(item.attrs.get('data-donations') ?? ''));
   for (const item of items) {
-    if (item.attrs.has('form')) findings.push(err(file, `the contribute page has no form attribute: <${item.name} form="${item.attrs.get('form')}">`));
+    if (item.attrs.has('form')) findings.push(err(file, `the form page has no form attribute:<${item.name} form="${item.attrs.get('form')}">`));
     for (const override of FORM_OVERRIDES) if (item.attrs.has(override)) findings.push(err(file, `no element may override the form action, method, target or encoding: ${override}`));
   }
   const block = blocks[0];
@@ -263,7 +261,7 @@ function inspect(reading: Reading, file: string, locale: string | undefined): { 
   for (const item of items) {
     if (item === block || within.has(item.element)) continue;
     if (CONTROLS.has(item.name) && item.attrs.has('name')) findings.push(err(file, `a named control outside the donations block: <${item.name} name="${item.attrs.get('name')}">`));
-    if (item.name === 'form') findings.push(err(file, 'the contribute page carries no form outside the open block'));
+    if (item.name === 'form') findings.push(err(file, 'the form page carries no form outside the open block'));
   }
   if (block.attrs.get('data-donations') === 'not-open') {
     if (inside.length > 0) findings.push(err(file, 'the data-donations="not-open" block must be plain text: no link, form, button or other markup'));
@@ -280,7 +278,7 @@ function inspect(reading: Reading, file: string, locale: string | undefined): { 
 }
 
 /**
- * What the contribute page says about donations: exactly one block, either `not-open` (plain text, no markup) or `open` (the
+ * What the form page says about donations: exactly one block, either `not-open` (plain text, no markup) or `open` (the
  * form above). Whole-page rules, in both states and in both readings of the page: no `form` attribute, no form override
  * attribute (`formaction`, `formmethod`, `formtarget`, `formenctype`, `formnovalidate`) on any element, no named control
  * outside the block, no form outside it, and no parse error. Not open: no form, no panel marker and no Donations script at all.
@@ -345,12 +343,12 @@ export interface SupportExpectation {
 }
 
 /**
- * The contribute page carries exactly one donations block, in the state the site data asks for (site-data section 10, D-28,
+ * The form page carries exactly one donations block, in the state the site data asks for (site-data 10 and 10.1, D-28,
  * donations contract section 2). Not open: the required sentence as plain text and nothing else. Open: the form, the "soon"
- * notice absent. Either way: the encoding meta first, the no-referrer meta, and no analytics beacon (the strict baseline of the
- * money pages).
+ * notice absent. Either way: no return note (they live where the service sends the payer back), the encoding meta first,
+ * the no-referrer meta, and no analytics beacon (the strict baseline of the money pages).
  */
-export function contributePage(html: string, file: string, expectation: string | SupportExpectation): Finding[] {
+export function formPage(html: string, file: string, expectation: string | SupportExpectation): Finding[] {
   const wanted: SupportExpectation = typeof expectation === 'string' ? { status: 'not-open', notOpenMessage: expectation } : expectation;
   const found = donationsBlock(html, file, wanted.locale);
   const findings = [...found.findings];
@@ -362,8 +360,49 @@ export function contributePage(html: string, file: string, expectation: string |
     const text = notOpenText(html);
     if (text !== undefined && text !== wanted.notOpenMessage) findings.push(err(file, 'the data-donations="not-open" block does not carry support.donations.notOpen'));
   }
-  if (found.state === 'open' && (readings(html)[0]?.items ?? []).some((item) => item.attrs.get('data-donations') === 'soon')) findings.push(err(file, 'the "soon" notice must go when donations are open'));
+  const items = readings(html)[0]?.items ?? [];
+  if (found.state === 'open' && items.some((item) => item.attrs.get('data-donations') === 'soon')) findings.push(err(file, 'the "soon" notice must go when donations are open'));
+  if (hasReturnNote(items)) findings.push(err(file, 'the return notes belong to the contribute and support pages'));
   findings.push(...strictHead(html, file));
+  return findings;
+}
+
+const hasReturnNote = (items: readonly Item[]): boolean => items.some((item) => PATH_A_NOTES.some((note) => item.attrs.get('id') === note));
+
+/** Each note once, with the class that shows it only as the fragment target: without it every visitor reads it (Ensaio S2). */
+function returnNoteFindings(items: readonly Item[], file: string, notes: readonly string[], page: string): Finding[] {
+  return notes.flatMap((note) => {
+    const matching = items.filter((item) => item.attrs.get('id') === note);
+    const shown = matching.length === 1 && (matching[0]?.attrs.get('class') ?? '').split(/\s+/).includes('thanks-note');
+    return shown ? [] : [err(file, `the ${page} page needs one #${note} return note with the thanks-note class`)];
+  });
+}
+
+/**
+ * Contribute (site-data 10.1): it explains and links to the form page, and takes nothing from the visitor. No donations
+ * block in either state. Open: one read-only panel, the link to the form page, and the return notes of the shape the site
+ * data asks for, because the service sends the payer back here. Not open: the not-open sentence, and no link to the form,
+ * panel or note.
+ */
+export function contributePage(html: string, file: string, wanted: SupportExpectation & { locale: Locale }): Finding[] {
+  const open = wanted.status === 'open';
+  const findings = [...donationsBlockElsewhere(html, file, open), ...formless(html, file), ...strictHead(html, file)];
+  const items = readings(html)[0]?.items ?? [];
+  const formPath = routePath(wanted.locale, 'contribute-form');
+  const links = items.filter((item) => item.name === 'a' && item.attrs.get('href') === formPath);
+  const says = items.some((item) => item.name === 'p' && textOf(item.element).trim() === wanted.notOpenMessage);
+  if (says === open) findings.push(err(file, open ? 'an open contribute page does not say donations are not open' : 'the contribute page needs the support.donations.notOpen sentence'));
+  if (!open) {
+    if (links.length > 0) findings.push(err(file, 'a contribute page with donations not open does not link to the form page'));
+    if (hasReturnNote(items)) findings.push(err(file, 'a contribute page with donations not open carries no return note'));
+    return findings;
+  }
+  // The retry link inside a note shows only to a returning payer, so it does not count as the way to the form.
+  const inNotes = new Set(items.filter((item) => PATH_A_NOTES.some((note) => item.attrs.get('id') === note)).flatMap((item) => [...insideOf(item.element)]));
+  if (!links.some((link) => !inNotes.has(link.element))) findings.push(err(file, `an open contribute page links to ${formPath}`));
+  if (items.filter((item) => item.attrs.has('data-donations-panel')).length !== 1) findings.push(err(file, 'an open contribute page carries exactly one transparency panel'));
+  const notes = wanted.shape === 'phase2' ? PATH_A_NOTES.slice(0, 1) : PATH_A_NOTES;
+  findings.push(...returnNoteFindings(items, file, notes, 'contribute'));
   return findings;
 }
 
@@ -391,13 +430,7 @@ export function formless(html: string, file: string): Finding[] {
 export function supportOnlyPage(html: string, file: string, open: boolean): Finding[] {
   const findings = [...donationsBlockElsewhere(html, file), ...formless(html, file), ...strictHead(html, file)];
   if (!open) return findings;
-  const items = readings(html)[0]?.items ?? [];
-  for (const note of PATH_A_NOTES) {
-    const matching = items.filter((item) => item.attrs.get('id') === note);
-    if (matching.length !== 1 || !(matching[0]?.attrs.get('class') ?? '').split(/\s+/).includes('thanks-note')) {
-      findings.push(err(file, `the support page needs one #${note} return note with the thanks-note class`));
-    }
-  }
+  findings.push(...returnNoteFindings(readings(html)[0]?.items ?? [], file, PATH_A_NOTES, 'support'));
   return findings;
 }
 
@@ -408,9 +441,7 @@ export function ledgerPage(html: string, file: string, open: boolean): Finding[]
   if (open && items.filter((item) => item.attrs.has('data-donations-panel')).length !== 1) {
     findings.push(err(file, 'an open ledger page carries exactly one transparency panel'));
   }
-  if (items.some((item) => PATH_A_NOTES.some((note) => item.attrs.get('id') === note))) {
-    findings.push(err(file, 'the return notes belong to the contribute and support pages'));
-  }
+  if (hasReturnNote(items)) findings.push(err(file, 'the return notes belong to the contribute and support pages'));
   return findings;
 }
 
@@ -465,10 +496,9 @@ export function reservedDonationsPath(files: readonly string[]): Finding[] {
 }
 
 /**
- * The donations block belongs to the contribute page only: no other page carries a `data-donations` marker, the panel, or a
- * Donations script, so no other page states or suggests that a donation can be made. `allowPanel` is for the pages that
- * show the ledger (Transparency, Planning): they may carry the read-only panel and its script, and still no donations
- * block, no form and no form script.
+ * The donations block belongs to the form page only: no other page carries a `data-donations` marker, the panel, or a
+ * Donations script. `allowPanel` is for the pages that show the ledger (Contribute, Transparency, Planning): they may
+ * carry the read-only panel and its script, and still no donations block, no form and no form script.
  */
 export function donationsBlockElsewhere(html: string, file: string, allowPanel = false): Finding[] {
   // Raw text, not a tree: nothing to hide behind a quote or a comment. `data-donations` (and the panel marker) and a `Donations*.js`
@@ -476,7 +506,7 @@ export function donationsBlockElsewhere(html: string, file: string, allowPanel =
   const findings: Finding[] = [];
   const marker = allowPanel ? /data-donations(?!-panel(?![\w-]))/i : /data-donations/i;
   const script = allowPanel ? /DonationsOpen[^"'\s<>/\\]*\.js/i : /Donations[^"'\s<>/\\]*\.js/i;
-  if (marker.test(html)) findings.push(err(file, 'data-donations belongs to the contribute page only'));
+  if (marker.test(html)) findings.push(err(file, 'data-donations belongs to the form page only'));
   if (script.test(html)) findings.push(err(file, 'this Donations script does not belong to this page'));
   if (allowPanel && /<form[\s/>]/i.test(html)) findings.push(err(file, 'a page with the read-only panel carries no form'));
   return findings;
