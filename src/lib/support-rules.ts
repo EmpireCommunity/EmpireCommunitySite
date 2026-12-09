@@ -24,6 +24,30 @@ export function deriveTotals(parts: SupportData['parts'], targetCents: number): 
   };
 }
 
+/** The first Privacy Policy version that covers showing a supporter's name (Design Site IA 14.1, Legal 3.1). */
+export const SUPPORTER_PRIVACY_VERSION = '3.1';
+
+const atLeast = (version: string, floor: string): boolean => {
+  const [major = 0, minor = 0] = version.split('.').map(Number);
+  const [floorMajor = 0, floorMinor = 0] = floor.split('.').map(Number);
+  return major > floorMajor || (major === floorMajor && minor >= floorMinor);
+};
+
+/** No supporter name is built unless the Privacy Policy of every locale is at least that version; an unreadable one refuses too. */
+export function assertSupportersAllowed(receivedParts: SupportData['receivedParts'], privacyVersions: readonly (string | undefined)[]): void {
+  const named = (receivedParts ?? []).filter((part) => part.supporter !== undefined).map((part) => part.id);
+  if (named.length === 0) return;
+  const covered = privacyVersions.length > 0 && privacyVersions.every((version) => version !== undefined && atLeast(version, SUPPORTER_PRIVACY_VERSION));
+  if (!covered) throw new Error(`support receivedParts ${named.join(', ')}: a supporter name needs Privacy ${SUPPORTER_PRIVACY_VERSION} or later in both locales`);
+}
+
+/** `receivedOn` is never after the build day (site-data section 10), counted in the owner's time zone. */
+export function assertReceivedByToday(receivedParts: SupportData['receivedParts'], now: Date): void {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  const late = (receivedParts ?? []).filter((part) => part.receivedOn !== undefined && part.receivedOn > today).map((part) => part.id);
+  if (late.length > 0) throw new Error(`support receivedParts ${late.join(', ')}: receivedOn is after the build day (${today})`);
+}
+
 /** BRL as `Intl.NumberFormat` writes it per locale ("R$ 3.000" in pt-BR, "R$3,000" in en-US); cents appear only when the value has them. */
 export function formatBrl(cents: number, locale: Locale): string {
   const digits = cents % 100 === 0 ? 0 : 2;

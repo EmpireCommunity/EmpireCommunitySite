@@ -1,0 +1,38 @@
+---
+// Parts received from supporters, under "What we have done" on Planejamento (site-data section 10, Design Site IA 14.2).
+// Built at build time, so it shows without JavaScript, without a snapshot and while contributions are not open. No value
+// in reais: these parts count in no figure. An empty list renders nothing.
+import { t } from '../i18n/index.ts';
+import { formatDay } from '../lib/donations-snapshot.ts';
+import type { Locale } from '../lib/routes.ts';
+import type { ReceivedPart } from '../lib/support.ts';
+
+interface Props {
+  locale: Locale;
+  parts: ReceivedPart[];
+}
+
+const { locale, parts } = Astro.props;
+const rows = parts.map((part) => ({
+  name: part.quantity > 1 ? `${part.quantity} × ${part.name}` : part.name,
+  meta: [
+    part.receivedOn === null ? null : t(locale, 'planning.inKind.received', { date: formatDay(part.receivedOn, locale) }),
+    part.supporter === null ? null : t(locale, 'planning.inKind.from', { nickname: part.supporter }),
+  ].filter((text) => text !== null).join(' · '),
+}));
+---
+
+{rows.length > 0 && (
+  <div class="peer-[:not([hidden])]:mt-32">
+    <h3 class="pb-8 font-display text-title text-papel">{t(locale, 'planning.inKind.title')}</h3>
+    <ul>
+      {rows.map((row) => (
+        <li class="border-t border-pauta py-12 last:border-b">
+          <p class="text-body-sm text-papel">{row.name}</p>
+          {row.meta !== '' && <p class="mt-4 text-label text-papel-suave">{row.meta}</p>}
+        </li>
+      ))}
+    </ul>
+    <p class="mt-12 max-w-[72ch] text-body-sm text-papel-suave">{t(locale, 'planning.inKind.note')}</p>
+  </div>
+)}
