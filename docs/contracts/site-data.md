@@ -1,7 +1,9 @@
 # Contract: site data and content schemas
 
-- Version: 1.3 (PLAN-INKIND, 2026-12-09: section 10 gains `receivedParts`, the parts received in kind, listed apart from
-  `parts` with no price and never counted in any figure. 1.2, SITE-IA-FORM, 2026-12-09: section 10.1 gains the form page `contribute-form`; `contribute` keeps the
+- Version: 1.4 (LEGAL-3.1-NOW, 2026-12-09: path A builds against Terms and Privacy 3.1 from site 1.4.0, with the
+  service's consent versions in Donations 0.1.8 and checkout off between them; phase (c) needs 3.2. 1.3, PLAN-INKIND,
+  2026-12-09: section 10 gains `receivedParts`, the parts received in kind, listed apart from `parts` with no price and
+  never counted in any figure. 1.2, SITE-IA-FORM, 2026-12-09: section 10.1 gains the form page `contribute-form`; `contribute` keeps the
   figures and the return notes and carries no donations block. 1.1, SITE-IA, 2026-12-08: section 10.1, the money pages and the contribution month; 1 was the launch). Owner: Alicerce. Consumers: Vitral (pages and components), Forja (loaders, build checks, CI), Ensaio
   (C-1 to C-4), Sentinela (money and personal data surfaces), Regente (content intake from the owner).
 - Decisions: D-2, D-3, D-5, D-6, D-7, D-14, D-21, D-22, D-23, D-28, D-29, D-33, D-41, D-44, D-50, D-51, D-62, D-65, D-78 (D-16 is superseded by D-21; D-41 amends D-29; D-78 amends D-41: one gate page per language, `/discord` redirects by country; D-50 raises `support.yaml` to High; D-65 sets the legal `effectiveDate` in the launch PR). Stack: [ADR-0001](../adr/0001-stack.md). Routes and locales:
@@ -444,10 +446,15 @@ Rules:
   refuses any submission carrying a phase 3 key. So `[a]` is set **only by the site release that opens phase a**, together
   with the service release that adds `a` to `OPEN_PHASES` (the opening window of contract (a), behind `checkout off`), and
   the site goes back to `[]` in the same step if that window fails. The build (`check-dist`, `supportStatus`) refuses `[a]`
-  unless `status` is `open` **and** all four Terms and Privacy files carry exactly `version: "3.0"` (`PATH_A_LEGAL_VERSION`;
-  C10: phase a opens only after Privacy and Terms 3.0; C11: the consent names those texts and the service stores the fixed
-  `terms-3.0;privacy-3.0`). A later legal version fails the build while `[a]` is set, until the site constant and the
-  service's `consent_versions` change together.
+  unless `status` is `open` **and** all four Terms and Privacy files carry exactly the version of `PATH_A_LEGAL_VERSION`
+  (C10: phase a opens only after Privacy and Terms 3.0; C11: the consent names those texts, and the service stores the
+  fixed `consent_versions` of the same version). A later legal version fails the build while `[a]` is set, until the site
+  constant and the service's `consent_versions` change together.
+  - **1.4 (LEGAL-3.1-NOW):** `PATH_A_LEGAL_VERSION` is `"3.1"` from the site release that publishes Terms and Privacy 3.1
+    (site 1.4.0), and the service's `CONSENT_VERSIONS` becomes `terms-3.1;privacy-3.1` in Donations 0.1.8.
+  - **Order:** checkout is switched **off** before site 1.4.0 goes live. Donations 0.1.8 follows, and checkout goes
+    back on only after both are live. While the page names 3.1 and the service still records 3.0, no checkout can be
+    written.
   With `[a]` the open block holds the **path A form** instead of the phase 2 form: the same `amount`, `locale` and
   `display_name` fields and the same form rules, plus `method` (three native radios `pix`, `credit`, `debit` in one
   `fieldset` with a `legend`, each `required`, none pre-checked; the only radios allowed), hidden `kind=one_off` and
@@ -472,7 +479,8 @@ Rules:
   `card_intl` radio as path C. The support CSP `form-action` then also lists `https://checkout.stripe.com` and
   `https://pay.empirecommunity.org` (routing-locale section 6), and **only then**: the opening release changes
   `donations.openPhases`, `nginx/nginx.conf` and the legal texts together. The build refuses `[a, c]` unless all four Terms
-  and Privacy files are at exactly `version: "3.1"` (`PATH_C_LEGAL_VERSION`; the service's `consent_versions` moves in the
+  and Privacy files are at exactly `version: "3.2"` (`PATH_C_LEGAL_VERSION`; 1.4: 3.1 before the Legal split of rev 12, where
+  3.1 became the small text with no phase and (c) moved to 3.2; the service's `consent_versions` moves in the
   same window); the HTTP test compares the served header with `openPhases`; the live monitor accepts the two hosts only on a
   live page that carries the path C form. No payment host is written in the page. Both hosts are tied to `c`, whatever
   product each route uses at the moment, so a route switch needs no site release (donations contract 2.2, G6 and G4).
