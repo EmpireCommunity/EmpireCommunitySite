@@ -85,23 +85,24 @@ await check('Discord redirect', INTEGRITY_PENDING.root, async () => [
   ...discordRedirect(await once('/discord/?utm_source=ci')),
 ]);
 
-// SITE-IA: `contribute` carries the one donations block; `support`, `transparency` and `planning` are strict pages without it.
-const STRICT_PAGE = /\/(contribute|support|transparency|planning)\/$/;
-for (const path of ['/pt-br/', '/en-us/', ...['contribute', 'support', 'transparency', 'planning'].flatMap((page) => [`/pt-br/${page}/`, `/en-us/${page}/`])]) {
+// SITE-IA-FORM: `contribute/form` carries the one donations block; `contribute`, `support`, `transparency` and `planning` are
+// strict pages without it.
+const STRICT_PAGE = /\/(contribute|contribute\/form|support|transparency|planning)\/$/;
+for (const path of ['/pt-br/', '/en-us/', ...['contribute/form', 'contribute', 'support', 'transparency', 'planning'].flatMap((page) => [`/pt-br/${page}/`, `/en-us/${page}/`])]) {
   await check(`Payment guard ${path}`, INTEGRITY_PENDING.site, async () => {
     const response = await once(path);
-    const form = path.endsWith('/contribute/');
+    const form = path.endsWith('/contribute/form/');
     const strict = STRICT_PAGE.test(path);
-    // The released state, not main's: read from the live contribute page of the same locale. Unreadable means not open (it alerts).
-    const allowPanel = /\/(transparency|planning)\/$/.test(path) && donationsOpen((await once(`/${path.split('/')[1]}/contribute/`)).text);
+    // The released state, not main's: read from the live form page of the same locale. Unreadable means not open (it alerts).
+    const allowPanel = /\/(contribute|transparency|planning)\/$/.test(path) && donationsOpen((await once(`/${path.split('/')[1]}/contribute/form/`)).text);
     return [...successful(response), ...noPayment(response.text, form, path.split('/')[1], allowPanel),
       ...(strict ? rewriting(response.text) : []), ...(strict && !form ? strictPage(response.text) : [])];
   });
 }
-for (const path of ['/pt-br/', '/en-us/contribute/', '/en-us/support/', '/en-us/transparency/', '/en-us/planning/']) {
+for (const path of ['/pt-br/', '/en-us/contribute/form/', '/en-us/contribute/', '/en-us/support/', '/en-us/transparency/', '/en-us/planning/']) {
   await check(`Headers ${path}`, INTEGRITY_PENDING.site, async () => {
     const response = await once(path);
-    const form = path.endsWith('/contribute/');
+    const form = path.endsWith('/contribute/form/');
     return [...successful(response), ...publicHeaders(response, form, !form && STRICT_PAGE.test(path))];
   });
 }
@@ -142,7 +143,7 @@ await check('Site-wide Discord links', INTEGRITY_PENDING.site, async () => {
   if (deployedCode === undefined) return ['No deployed invite to verify'];
   const documents = [`${SITE_ORIGIN}/sitemap-index.xml`];
   const seen = new Set<string>();
-  const pages = new Set<string>(['/pt-br/', '/en-us/', '/pt-br/contribute/', '/en-us/contribute/', '/pt-br/support/', '/en-us/support/'].map((path) => new URL(path, SITE_ORIGIN).href));
+  const pages = new Set<string>(['/pt-br/', '/en-us/', '/pt-br/contribute/', '/en-us/contribute/', '/pt-br/contribute/form/', '/en-us/contribute/form/', '/pt-br/support/', '/en-us/support/'].map((path) => new URL(path, SITE_ORIGIN).href));
   while (documents.length > 0) {
     const url = documents.shift()!;
     if (seen.has(url)) continue;
