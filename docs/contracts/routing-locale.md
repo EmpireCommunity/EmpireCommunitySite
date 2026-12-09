@@ -30,8 +30,8 @@ Locale path segments are `pt-br` and `en-us`; the `lang` attribute and `hreflang
 | discord (gate, D-78) | `/pt-br/discord/` | `/en-us/discord/` |
 
 - **Slugs are identical in both locales and are English** (1.2: a slug may have two segments when its page belongs
-  under another, as `contribute/form`; the first segment after the locale is still the only one the selector swaps), so the selector and `hreflang` map a page by swapping the
-  first segment. The route keys and slugs live in one module (`src/lib/routes.ts`); nothing else hardcodes a URL.
+  under another, as `contribute/form`; the slug is kept whole), so the selector and `hreflang` map a page by swapping the
+  first segment, the locale. The route keys and slugs live in one module (`src/lib/routes.ts`); nothing else hardcodes a URL.
 - **The money pages (1.1, SITE-IA; owner decision 2026-12-08):** `support` (Suporte / Support: help channels, plus a
   pointer to Contribute), `contribute` (Contribuir / Contribute: the figures, the return notes and a link to the form; 1.2), `contribute-form`
   (the payment form, 1.2), `transparency` (Transparência /
