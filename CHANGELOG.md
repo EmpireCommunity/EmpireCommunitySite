@@ -9,6 +9,8 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-09
+
 - Transparency: the latest contributions are listed by day, newest first, and by number among rows of one day, at every width (PANEL-DATE-ORDER, Design Site IA 16; Low). The snapshot and its cut of 100 stay in number order and the number column is unchanged, so a number can now be out of sequence; the note under the list says so, in both languages.
 
 ## [1.4.0] - 2026-12-09
