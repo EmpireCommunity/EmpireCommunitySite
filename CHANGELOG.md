@@ -9,6 +9,8 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
 - The contribution form gets its own page (SITE-IA-FORM-BUILD; Vitral; High: moves the payment form). New route `contribute-form` at `/{locale}/contribute/form/`, with only the form, a link back and the help line. `contribute` keeps the explanation, the goal and the three figures, gains a "Contribute" button to the form, and holds the return notes for Donations 0.1.7, which returns payers there (until then the service returns them to `support`, which keeps its notes until that release plus 7 days); it takes no input. The "try again" links of the not-completed texts point to the form page. The build guards follow: the donations block and the form on `contribute-form` only. No analytics beacon and no referrer on the new page. Legal texts unchanged.
 - Headers and monitor for the form page (SITE-IA-FORM-INFRA; Guindaste; High: payment page): the form policy moves to `contribute/form`; `contribute` gets the strict policy without a form; the HTTP test and the integrity monitor follow.
 
