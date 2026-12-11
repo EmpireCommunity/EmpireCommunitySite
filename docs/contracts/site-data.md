@@ -1,6 +1,7 @@
 # Contract: site data and content schemas
 
-- Version: 1.4 (LEGAL-3.1-NOW, 2026-12-09: path A builds against Terms and Privacy 3.1 from site 1.4.0, with the
+- Version: 1.5 (FORM-AMOUNT-MASK, 2026-12-11: section 10 lets the page format the typed amount; the service's parse stays
+  the only authority. 1.4, LEGAL-3.1-NOW, 2026-12-09: path A builds against Terms and Privacy 3.1 from site 1.4.0, with the
   service's consent versions in Donations 0.1.8 and checkout off between them; phase (c) needs 3.2. 1.3, PLAN-INKIND,
   2026-12-09: section 10 gains `receivedParts`, the parts received in kind, listed apart from `parts` with no price and
   never counted in any figure. 1.2, SITE-IA-FORM, 2026-12-09: section 10.1 gains the form page `contribute-form`; `contribute` keeps the
@@ -405,6 +406,16 @@ Rules:
   optional nameless `type="button"` quick-fill buttons written by script; no radio, no other field, no external address,
   no payment host (the redirect to the payment page is the service's, and the host is in the CSP `form-action`, a header).
   That is the **phase 2 form**; `donations.openPhases` (below) swaps in the path A form.
+  **Amount mask (FORM-AMOUNT-MASK, Design Site IA 17):**
+  - The page's script may format what the person types in `amount`. In pt-BR the cents use a comma, in en-US a dot,
+    with no thousands separator, so the value reads like `1234,56` or `1234.56`.
+  - The mask only arranges the typed ASCII digits and one decimal separator with at most two digits after it. It never
+    adds a currency symbol, a sign, a thousands separator or any space, never goes over `maxlength`, and never blocks
+    the submit: there is still no `pattern` attribute and no client check.
+  - **What is posted is exactly what the field shows**: no hidden field, no conversion on submit.
+  - The service's `parseDonationAmount`, the minimum and its rules stay the only authority and do not change. Without
+    the script the field works as before.
+  - This holds for the phase 2 form and the path A form alike.
   The Support page also sends `<meta name="referrer" content="no-referrer">` in both states. The not-open message gives **no payment instruction, no
   account data and no link to a payment provider**. No other page, `llms.txt` or structured data states or suggests
   that a donation can be made now; that part is a human review of the copy in the PR. The owner-approved descriptive
