@@ -666,11 +666,12 @@ effectiveDate: <launch day>     # YYYY-MM-DD, identical in both locales; absent 
   Privacy text states the figure. The VPS provider's weekly image copies the host disk and may hold lines for the
   provider's own retention, outside this site's control. It is read only on the host and is never exported or used for analytics. On the Support page the query string of a
   donor's return carries Mercado Pago identifiers, so a line can tie an address to a payment (donations contract
-  section 7.5). **The Privacy text, version 2.0, MUST say this, with the figure ("up to 90 days") and the provider's
+  section 7.5). **The Privacy text, from version 2.0 on, MUST say this, with the figure ("up to 90 days") and the provider's
   image, and MUST NOT say that no access log is kept.** It also says that a removal request does not reach these
   lines, which expire by age. The earlier rule that no text or contract may state a retention period for access logs
   is withdrawn. Version 1.0 was written under D-20 alone; version 1.1 (D-93) already declared the host proxy access
-  log, and version 2.0 (D-108, approved by the owner) carries the launch wording covering the donation routes above.
+  log, and version 2.0 (D-108, approved by the owner) carries the launch wording covering the donation routes above;
+  versions 3.0 and 3.1 (3.1 in force since site 1.4.0) keep it in items 3, 7 and 10.
   D-20 was decided by the owner, and a legal review of the log-keeping obligations that may apply to the site (Marco Civil da Internet) is to be done before
   donations open (D-28; depends on the owner).
 - Cloudflare, as processor of the connection, keeps its own records outside this site's control; the Privacy text
