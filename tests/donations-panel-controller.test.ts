@@ -57,8 +57,8 @@ const LABELS = {
   labelCategorySoftware: 'Software', labelCategoryFees: 'Taxas', labelCategoryWithdrawal: 'Retirada', labelCategoryOther: 'Outros',
   labelSeq: 'nº {seq}', labelMonthPeriod: '{month} de {year}, de {from} a {to}',
 };
-const FIELDS = ['total', 'count', 'balance', 'sumReceived', 'sumFees', 'sumOut', 'sumAdjustments', 'voidedOut', 'voidedAdjustments', 'generatedAt', 'reconciledOn', 'month', 'monthPeriod'];
-const BLOCKS = ['donations', 'out', 'adjustments', 'adjustments-line', 'owner-note', 'reconciled', 'voided-out', 'voided-adjustments', 'month', 'donations-empty', 'out-empty'];
+const FIELDS = ['total', 'count', 'balance', 'sumReceived', 'sumFees', 'sumNet', 'feesThrough', 'sumOut', 'sumAdjustments', 'voidedOut', 'voidedAdjustments', 'generatedAt', 'reconciledOn', 'month', 'monthPeriod'];
+const BLOCKS = ['donations', 'out', 'adjustments', 'adjustments-line', 'owner-note', 'schema2', 'schema4', 'reconciled', 'reconciled-report', 'voided-out', 'voided-adjustments', 'month', 'donations-empty', 'out-empty'];
 
 function makePanel(dataset: Record<string, string | undefined> = LABELS) {
   const root = new FakeNode(dataset);
@@ -163,6 +163,31 @@ test('a valid snapshot is shown, in both locales, with the page-language rows an
     assert.equal(panel.fields.voidedOut?.textContent, '1');
     assert.equal(panel.blocks['voided-out']?.hidden, false, 'the fixture has one withdrawn expense');
     assert.equal(panel.blocks['voided-adjustments']?.hidden, true, 'and no withdrawn adjustment');
+  }
+});
+
+test('critical: the balance lines follow the schema, and the check line follows who checked (Design Site IA 18.2 to 18.4)', async () => {
+  const four = (reconciledBy: 'owner' | 'report' | null) => edited((s) => {
+    s.schema = 4;
+    s.received = { ...s.received, feesCents: 5000, feesThrough: '2026-12-03', netCents: 22500 };
+    s.balance = { calculatedCents: 18500, reconciledOn: reconciledBy === null ? null : '2026-12-01', reconciledBy };
+  });
+  // [snapshot, schema 4 lines, owner line, report line]
+  const cases: [string, unknown, boolean, boolean, boolean][] = [
+    ['schema 2', fixture, false, true, false],
+    ['schema 4, report', four('report'), true, false, true],
+    ['schema 4, owner', four('owner'), true, true, false],
+    ['schema 4, never checked', four(null), true, false, false],
+  ];
+  for (const [label, body, isFour, owner, report] of cases) {
+    const panel = makePanel();
+    await startPanel(panel.root, makeEnv(ok(body)).env);
+    assert.equal(shown(panel), JSON.stringify(SHOWN), label);
+    assert.deepEqual(
+      [panel.blocks.schema2?.hidden, panel.blocks.schema4?.hidden, panel.blocks.reconciled?.hidden, panel.blocks['reconciled-report']?.hidden],
+      [isFour, !isFour, !owner, !report],
+      label,
+    );
   }
 });
 

@@ -191,7 +191,11 @@ const sumCents = (rows: readonly { cents: number }[]): number => rows.reduce((to
 /** The text of every `data-field` of the panel: plain strings, written with `textContent` by the entry script. */
 export function fieldValues(snapshot: Snapshot, lang: string): Record<string, string> {
   const adjustments = sumCents(snapshot.adjustments);
+  // Only schema 4 publishes a net and the day the fees are posted through (site-data 1.6).
+  const posted = snapshot.schema === 4 ? snapshot.received : undefined;
   return {
+    sumNet: posted === undefined ? '' : formatCents(posted.netCents, lang),
+    feesThrough: posted === undefined ? '' : formatDay(posted.feesThrough, lang),
     total: formatCents(snapshot.received.totalCents, lang),
     count: new Intl.NumberFormat(lang).format(snapshot.received.count),
     balance: formatCents(snapshot.balance.calculatedCents, lang),
