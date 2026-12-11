@@ -1,0 +1,84 @@
+---
+// Contribuir (site-data 10.1, Design Site IA 13.3): the explanation, the goal, the head figures and a button to the form
+// page. It takes no input and carries no donations block in either state. Donations 0.1.7 returns payers here, so once open
+// it holds the return notes. No payment instruction, account data or provider link is written in the page (D-28).
+import type { GetStaticPaths } from 'astro';
+import ArrowLink from '../../components/ArrowLink.astro';
+import DonationsFigures from '../../components/DonationsFigures.astro';
+import GoalSection from '../../components/GoalSection.astro';
+import Index from '../../components/Index.astro';
+import IndexSection from '../../components/IndexSection.astro';
+import MoneyClosing from '../../components/MoneyClosing.astro';
+import MoneyNav from '../../components/MoneyNav.astro';
+import PageHead from '../../components/PageHead.astro';
+import ReturnNotes from '../../components/ReturnNotes.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { t } from '../../i18n/index.ts';
+import { LOCALES, isLocale, routePath } from '../../lib/routes.ts';
+import { getSite } from '../../lib/site-data.ts';
+import { getSupport } from '../../lib/support.ts';
+
+export const getStaticPaths = (() => LOCALES.map((locale) => ({ params: { locale } }))) satisfies GetStaticPaths;
+
+const { locale } = Astro.params;
+if (!isLocale(locale)) throw new Error(`unexpected locale: ${locale}`);
+
+const [site, support] = await Promise.all([getSite(), getSupport(locale)]);
+// Donations are `not-open` until the opening (P2-12). Open adds the button and the figures; the "soon" notice and the
+// not-open sentence go away, so the page never says both. While `not-open`, no link to the form, panel or script.
+const donationsOpen = support.donations.status === 'open';
+const pathA = support.donations.openPhases.includes('a');
+---
+
+<BaseLayout locale={locale} routeKey="contribute">
+  <PageHead title={t(locale, 'contribute.title')} lead={t(locale, 'contribute.lead')} wide />
+  <MoneyNav locale={locale} current="contribute" />
+  {/* Open, the first section hangs from the local nav rule; before that the "soon" notice keeps its own spacing. */}
+  <div class:list={['frame', !donationsOpen && 'pt-24 lg:pt-32']}>
+    {
+      donationsOpen ? (
+        <ReturnNotes locale={locale} pathA={pathA} notDone="contribute.return.notDone" />
+      ) : (
+        <p
+          role="note"
+          class="mb-24 flex min-h-[48px] items-center border border-pauta-forte px-16 py-12 text-body font-medium text-papel lg:mb-32"
+        >
+          {t(locale, 'support.notice')}
+        </p>
+      )
+    }
+
+    <Index closed flush={donationsOpen}>
+      <GoalSection locale={locale} />
+
+      <IndexSection title={t(locale, 'contribute.cta.title')}>
+        {
+          donationsOpen ? (
+            <>
+              <p class="max-w-[72ch] text-body text-papel-suave">{t(locale, 'contribute.cta.body')}</p>
+              <a
+                href={routePath(locale, 'contribute-form')}
+                class="mt-16 inline-flex min-h-[48px] items-center justify-center rounded-botao bg-papel px-24 py-12 text-button text-violeta-ata hover:bg-papel-hover active:bg-papel-active motion-safe:transition-colors max-sm:w-full"
+              >
+                {t(locale, 'contribute.cta.button')}
+              </a>
+            </>
+          ) : (
+            <p class="max-w-[72ch] text-body text-papel">{t(locale, 'support.donations.notOpen')}</p>
+          )
+        }
+      </IndexSection>
+
+      {donationsOpen && <DonationsFigures locale={locale} />}
+
+      <IndexSection title={t(locale, 'support.other.title')}>
+        <p class="max-w-[72ch] text-body text-papel-suave">{t(locale, 'support.other.body')}</p>
+        <div class="mt-16">
+          <ArrowLink href={site.links.github} label={t(locale, 'footer.github')} />
+        </div>
+      </IndexSection>
+    </Index>
+
+    <MoneyClosing locale={locale} seeAlso="contribute.seeAlso" />
+  </div>
+</BaseLayout>

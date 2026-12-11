@@ -86,11 +86,14 @@ jobs:
       IMAGE: empirecommunity-site:ci
       CONTAINER: empirecommunity-site-ci
       RELAY_IMAGE: empirecommunity-relay:ci
+      GRYPE_VERSION: 0.121.0
+      GRYPE_SHA256: 64e07133d3486115de647a66581461dccf5c732748a0a3119077395565f15519
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -156,6 +159,27 @@ jobs:
       - name: Relay answers with the production hardening and no network (503, 404, 405, fixed headers, no access log)
         if: hashFiles('deploy/members-source/Dockerfile') != ''
         run: scripts/check-relay-run.sh "$RELAY_IMAGE"
+
+      # As in Donations (D-98): the scan runs on a pull request only when an image input or the scan itself changes; the release
+      # workflow scans both images again before it pushes.
+      - name: Did the image inputs change?
+        id: changed
+        if: github.event_name == 'pull_request'
+        run: |
+          # The checkout of a pull request is the merge commit: its first parent is the base, so this diff is the pull request.
+          files="$(git diff --no-renames --name-only HEAD^1 HEAD)"
+          if printf '%s\n' "$files" | grep -qxE 'Dockerfile|\.dockerignore|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|deploy/members-source/(Dockerfile|relay\.mjs|\.dockerignore)|\.grype(\.ya?ml)?(/.*)?|\.github/image-scan-(ignore|triaged)\.json|\.github/workflows/ci\.yml|scripts/scan-image\.sh|scripts/image-scan\.ts|scripts/lib/image-scan-rules\.ts'; then
+            echo "value=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=false" >> "$GITHUB_OUTPUT"
+            echo "No image input changed; the scan is skipped (the release workflow scans before it pushes)."
+          fi
+
+      - name: Scan the site and relay images (High or Critical with a fix fail)
+        if: steps.changed.outputs.value == 'true'
+        run: |
+          sh scripts/scan-image.sh "$IMAGE"
+          sh scripts/scan-image.sh "$RELAY_IMAGE"
 
       - name: Clean up
         if: always()

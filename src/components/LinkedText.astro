@@ -1,0 +1,19 @@
+---
+// A message with links in it: `{name}` becomes the link of that name, so no markup lives in the message files. A
+// placeholder with no link fails the build.
+interface Props {
+  text: string;
+  links: Readonly<Record<string, { href: string; label: string }>>;
+}
+
+const { text, links } = Astro.props;
+// Split on the placeholders: the odd pieces are their names.
+const pieces = text.split(/\{(\w+)\}/).map((piece, index) => {
+  if (index % 2 === 0) return { text: piece, href: undefined };
+  const link = links[piece];
+  if (link === undefined) throw new Error(`LinkedText: no link for {${piece}}`);
+  return { text: link.label, href: link.href };
+});
+---
+
+{pieces.map((piece) => (piece.href === undefined ? piece.text : <a href={piece.href} class="link-text">{piece.text}</a>))}

@@ -9,6 +9,36 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+### Fixed
+
+- Site data contract (B-LEG3; Alicerce; docs only): align the Logs sentence in `docs/contracts/site-data.md` (section 11) with Privacy 1.1 (`D-93`), 2.0 (`D-108`) and 3.0/3.1, noting that only version 1.0 was written under `D-20` alone.
+
+## [1.4.1] - 2026-12-09
+
+- Transparency: the latest contributions are listed by day, newest first, and by number among rows of one day, at every width (PANEL-DATE-ORDER, Design Site IA 16; Low). The snapshot and its cut of 100 stay in number order and the number column is unchanged, so a number can now be out of sequence; the note under the list says so, in both languages.
+
+## [1.4.0] - 2026-12-09
+
+- Terms of Use and Privacy Policy 3.1, both languages (LEGAL-3.1-BUILD; Bússola's text, approved by the owner on 2026-12-09; High: legal text, personal data, consent). They name the current pages, cover the contributions the owner records and the sender of a received part, and say that received parts are not in the amount raised or the balance. The effective date is a placeholder for the release day, in all four files.
+- The build holds path A at Terms and Privacy 3.1 and phase (c) at 3.2 (site-data 1.4). Release order: checkout off before this release goes live, then Donations 0.1.8 with `terms-3.1;privacy-3.1`, then checkout on again.
+
+- Planejamento lists the parts received from supporters, under "What we have done" (PLAN-INKIND-BUILD; Vitral; Low). New optional list `receivedParts` in `support.yaml`, apart from the goal's parts: no price, so it counts in no figure. It is built into the page, so it shows without JavaScript, without a snapshot and while contributions are not open. First entries: two 2.5" 1 TB drives and one 2.5" 2 TB drive, with no date and no name. A supporter's nickname needs its consent record and Privacy 3.1 or later in both languages; the build refuses it otherwise. Contract site-data 1.3 (Alicerce). A named supporter also gets the yearly consent-review warning and the person-block rule that team members have.
+- The note above the latest contributions no longer says each one comes from a Mercado Pago approval, which is untrue for contributions the owner records: each shows the day it was received and appears once its payment is confirmed (PANEL-NOTE; Bússola's text, Design Site IA 15; Low).
+- The LGA 2011-3 fan bracket of the goal shows as received from a supporter instead of bought (owner, 2026-12-09). It keeps its R$ 20 in the goal table and the progress, and is not repeated in the received list.
+
+## [1.3.0] - 2026-12-09
+
+- The contribution form gets its own page (SITE-IA-FORM-BUILD; Vitral; High: moves the payment form). New route `contribute-form` at `/{locale}/contribute/form/`, with only the form, a link back and the help line. `contribute` keeps the explanation, the goal and the three figures, gains a "Contribute" button to the form, and holds the return notes for Donations 0.1.7, which returns payers there (until then the service returns them to `support`, which keeps its notes until that release plus 7 days); it takes no input. The "try again" links of the not-completed texts point to the form page. The build guards follow: the donations block and the form on `contribute-form` only. No analytics beacon and no referrer on the new page. Legal texts unchanged.
+- Headers and monitor for the form page (SITE-IA-FORM-INFRA; Guindaste; High: payment page): the form policy moves to `contribute/form`; `contribute` gets the strict policy without a form; the HTTP test and the integrity monitor follow.
+
+## [1.2.0] - 2026-12-08
+
+- Support page split into four pages (SITE-IA-BUILD; Vitral; High: moves the contribution form). New routes `contribute` (short goal, the form, three figures), `transparency` (the statement, with the contribution number on every row and "raised this month" computed from the published rows when the list is complete) and `planning` (full goal and parts, the recorded expenses, monthly costs and next steps marked as coming soon); `support` is now support only (channels, payment and data questions, FAQ) and keeps the three return notes while the service still returns there. Header: Projects, Infrastructure, Join, Contribute, Organization, Support; Transparency and Planning from the local nav and the footer. No analytics beacon and no referrer on the four pages. The build guards follow: one form on `contribute` only, none on the other three. Legal texts unchanged.
+- Contracts for the split of the Support page (SITE-IA; Alicerce; High: money pages): routing-locale 1.1 adds the `contribute`, `transparency` and `planning` routes and one serving rule for the four money pages (money-page CSP, no analytics beacon, no-referrer); site-data 1.1 section 10.1 says which page carries the form, the panel and the return notes, and fixes the contribution month (it starts on the last business day of the previous month, national bank holidays excluded) and how the site computes "raised this month" from the snapshot until the service publishes it.
+- Headers and monitor for the new money pages (SITE-IA-INFRA; Guindaste; High: payment page): the form policy moves to `contribute`; `support`, `transparency` and `planning` keep a strict policy with no payment host; the HTTP test and the live monitor follow.
+- Image vulnerability scan for the site and relay images (SUP-SITE-SCAN-GATE; Guindaste; High: supply chain): `scripts/scan-image.sh` with the rules of the Donations scan runs on pull requests that change an image input and before every release push; the findings accepted today are dated to 2026-12-15. `check-image.sh` fails if the nginx configuration switches on a feature that acceptance depends on being off. The relay image no longer carries npm. Rebuild on the first `nginx-unprivileged` digest with nginx 1.30.8 or later.
+- Image OpenSSL (SUP-OPENSSL; Guindaste; High: supply chain): the site runtime upgrades `libcrypto3` and `libssl3` to Alpine's 3.5.10-r0; the Node base of the site build and of the member-count relay moves to the `node:24-alpine` digest that carries it (Node 24.23.0; the OpenSSL built into Node stays 3.5.9). The relay image check now fails if that Node or OpenSSL version changes, or after 2026-12-15, until B-IMG2-T is reviewed again.
+- Phase 3 (c) on the site, closed (P3-C-8; Vitral; High: support CSP and contribution form). `donations.openPhases` accepts `[a, c]`: the path A form gains the international card (`card_intl`, Stripe, in reais, from R$ 20) and neutral payment words (`donations.pathC.*`, copy approved by design; the strings design marked for the owner still wait for that approval), no external-link icon on its submit button, and the support CSP `form-action` adds `https://checkout.stripe.com` and `https://pay.empirecommunity.org`. Nothing served changes while the value stays `[a]`. The payment guard refuses the two hosts written in page or content, except `pay.empirecommunity.org` as plain text in the legal sources and pages (Privacy 3.1 names it). The build refuses `[a, c]` without Terms and Privacy 3.1; the HTTP test and the live monitor accept the two hosts only with phase (c) open.
 - Secret ignores (B-SEC-IGN): `.gitignore` also ignores `*.env` and `secrets/`; `.env.example` stays allowed.
 
 ## [1.1.0] - 2026-12-03

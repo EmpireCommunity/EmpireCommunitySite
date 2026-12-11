@@ -15,12 +15,27 @@ export const ROUTE_KEYS = [
   'game-servers',
   'join',
   'discord',
+  'contribute',
+  'contribute-form',
+  'transparency',
+  'planning',
   'support',
   'organization',
   'terms',
   'privacy',
 ] as const;
 export type RouteKey = (typeof ROUTE_KEYS)[number];
+
+/** The money group: the pages of the local nav. */
+export const MONEY_GROUP = ['contribute', 'transparency', 'planning'] as const satisfies readonly RouteKey[];
+/** The header marks `contribute` on the money group and on its form page, which is a step of Contribute and not a tab. */
+export const CONTRIBUTE_SECTION: readonly RouteKey[] = [...MONEY_GROUP, 'contribute-form'];
+/**
+ * The money pages (routing-locale 1.1): no analytics beacon and no Referer. Privacy promises no statistics on the old
+ * Support page, whose content now spans these, and `contribute` and `support` receive the gateway returns, with
+ * identifiers in the address. Only `contribute-form` takes input (site-data 10.1).
+ */
+export const MONEY_PAGES: readonly RouteKey[] = [...CONTRIBUTE_SECTION, 'support'];
 
 /** Slugs are English and identical in both locales; the home slug is empty. */
 const SLUGS: Readonly<Record<RouteKey, string>> = {
@@ -29,6 +44,11 @@ const SLUGS: Readonly<Record<RouteKey, string>> = {
   'game-servers': 'game-servers',
   join: 'join',
   discord: 'discord',
+  contribute: 'contribute',
+  // A step of Contribute, so its slug sits under it (routing-locale 1.2: two segments are allowed).
+  'contribute-form': 'contribute/form',
+  transparency: 'transparency',
+  planning: 'planning',
   support: 'support',
   organization: 'organization',
   terms: 'terms-of-service',

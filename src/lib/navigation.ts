@@ -8,13 +8,21 @@ interface LinkItem {
   label: MessageKey;
 }
 
-/** The five pages in the header, the collapsed menu and the footer "Site" group, in this order. */
+/** The six pages in the header, the collapsed menu and the footer "Site" group, in this order. */
 export const NAV_ITEMS = [
   { key: 'projects', label: 'nav.projects' },
   { key: 'game-servers', label: 'nav.game-servers' },
   { key: 'join', label: 'nav.join' },
-  { key: 'support', label: 'nav.support' },
+  { key: 'contribute', label: 'nav.contribute' },
   { key: 'organization', label: 'nav.organization' },
+  { key: 'support', label: 'nav.support' },
+] as const satisfies readonly LinkItem[];
+
+/** The local nav of the money pages and the footer "Contributions" group. */
+export const MONEY_ITEMS = [
+  { key: 'contribute', label: 'money.nav.contribute' },
+  { key: 'transparency', label: 'money.nav.transparency' },
+  { key: 'planning', label: 'money.nav.planning' },
 ] as const satisfies readonly LinkItem[];
 
 /** The footer "Legal" group. */

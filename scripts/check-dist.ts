@@ -6,15 +6,17 @@ import { parse } from 'yaml';
 import { parseEntryList } from '../src/lib/yaml-entries.ts';
 import { formatRulesDate, inviteUrl } from '../src/lib/community-rules.ts';
 import { CommunityRulesSchema } from '../src/schemas/community-rules.ts';
+import { ReceivedPartSchema } from '../src/schemas/support.ts';
 import { TeamMemberSchema } from '../src/schemas/team.ts';
+import { assertSupportersAllowed, supporterMarker } from '../src/lib/support-rules.ts';
 import {
   analyticsBeacon, discordChooser, internalDiscordLinks, discordLinks, discordPage, gateCss, hasEffectiveDate, legalMarkdownHtml, legalVersion, headerLogoLink, hreflangReciprocity, htmlLang, inlineExecutable, languageSelector, mainContent, membersFallback, paymentGuard, paymentWords, personData,
   staleDates, whatsappAbsent, whatsappInviteLink,
   type Finding,
 } from './lib/dist-checks.ts';
-import { donationsBlockElsewhere, reservedDonationsPath, supportPage, supportStatus } from './lib/donations-checks.ts';
+import { contributePage, donationsBlockElsewhere, formPage, ledgerPage, reservedDonationsPath, supportOnlyPage, supportStatus } from './lib/donations-checks.ts';
 import { PENDING } from './lib/pending.ts';
-import { LOCALES, routePath, slugOf, type Locale } from '../src/lib/routes.ts';
+import { LOCALES, MONEY_PAGES, routePath, slugOf, type Locale } from '../src/lib/routes.ts';
 
 const distDir = process.argv[2] ?? 'dist';
 const ORIGIN = 'https://empirecommunity.org';
@@ -120,10 +122,22 @@ const team = parseEntryList(read('src/data', 'team.yaml'), TEAM_FILE).map((entry
   if (!result.success) throw new Error(`${TEAM_FILE}: entry "${entry.id}" is invalid: ${result.error.message}`);
   return result.data;
 });
-const people = team.map((person) => ({
-  id: person.id,
-  names: [person.name, person.nickname].filter((name): name is string => typeof name === 'string' && name !== ''),
-}));
+// Supporters named on received parts are held to the same marker rule and yearly consent review (site-data section 10).
+// `CHECK_DIST_SUPPORT_DATA` points the run at another support data file. It is a TEST HOOK for the spawn tests in
+// tests/dist-checks.test.ts (donations gate, supporters), and it is never set in a workflow or a script: a release run reads
+// the repository file. Unset, the run reads `src/data/support.yaml`.
+const supportDataFile = process.env.CHECK_DIST_SUPPORT_DATA ?? 'src/data/support.yaml';
+const { receivedParts } = (parse(readFileSync(supportDataFile, 'utf8')) ?? {}) as { receivedParts?: unknown };
+const received = ReceivedPartSchema.array().parse(receivedParts ?? []);
+const supporters = received.flatMap(({ id, supporter }) =>
+  supporter === undefined ? [] : [{ id: supporterMarker(id), nickname: supporter.nickname, reviewOn: supporter.consent.reviewOn }]);
+const people = [
+  ...team.map((person) => ({
+    id: person.id,
+    names: [person.name, person.nickname].filter((name): name is string => typeof name === 'string' && name !== ''),
+  })),
+  ...supporters.map((supporter) => ({ id: supporter.id, names: [supporter.nickname] })),
+];
 for (const file of files.filter((f) => TEXT_EXTENSIONS.test(f))) add(...personData(read(distDir, file), file, people));
 
 // Stale dates only warn (site-data section 12).
@@ -135,7 +149,10 @@ const dateOf = (text: string, ...path: string[]): string | undefined => {
 add(...staleDates({
   whatsappAsOf: dateOf(read('src/data', 'community.yaml'), 'whatsapp', 'asOf'),
   supportVerifiedOn: dateOf(read('src/data', 'support.yaml'), 'verified', 'on'),
-  reviewOns: team.map((person) => ({ id: person.id, on: person.consent.reviewOn })),
+  reviewOns: [
+    ...team.map((person) => ({ id: person.id, on: person.consent.reviewOn })),
+    ...supporters.map((supporter) => ({ id: supporter.id, on: supporter.reviewOn, file: 'src/data/support.yaml' })),
+  ],
 }, new Date()));
 
 // D-78: localized rules gates, plus a neutral chooser at the public address.
@@ -181,46 +198,61 @@ for (const dir of ['src', 'scripts']) {
   }
 }
 
-// D-52: the Web Analytics beacon on every locale page except Apoiar, and on no other page (root chooser, 404, /discord).
+// D-52: the Web Analytics beacon on every locale page except the money pages and the gate, and on no other page (root
+// chooser, 404, /discord).
+const noBeacon = new RegExp(`^(pt-br|en-us)/(?:${[...MONEY_PAGES, 'discord' as const].map(slugOf).join('|')})/`);
 for (const file of htmlFiles) {
-  const expected = localePages.includes(file) && !/^(pt-br|en-us)\/(?:support|discord)\//.test(file);
+  const expected = localePages.includes(file) && !noBeacon.test(file);
   add(...analyticsBeacon(read(distDir, file), file, expected, beaconToken));
 }
 
-// D-28, P2-09: support pages carry one donations block in the state the site data asks for (`not-open` until the opening,
+// D-28, P2-09: the form pages carry one donations block in the state the site data asks for (`not-open` until the opening,
 // P2-12; `open` is the form that posts to the donations service, in the shape `donations.openPhases` asks for: the phase 2 form,
-// or path A of phase 3); the payment guard runs on dist/ and on the content sources.
+// path A of phase 3, or path A with phase c's international card); contribute, support, transparency and planning have their
+// own rules (site-data 10.1); the payment guard runs on dist/ and on the content sources.
 // A pending flag counts unless it is exactly false (the same reading as the release guard); the parameter type is widened so the
 // flag is not narrowed to its current literal.
 const stillPending = (flag: boolean): boolean => flag !== false;
-// `CHECK_DIST_SUPPORT_DATA` points the run at another support data file. It is a TEST HOOK for the spawn test that proves an `open`
-// status with the legal texts pending fails the build (tests/dist-checks.test.ts), and it is never set in a workflow or a script: a
-// release run reads the repository file. Unset, the run reads `src/data/support.yaml`.
-const supportDataFile = process.env.CHECK_DIST_SUPPORT_DATA ?? 'src/data/support.yaml';
-// Path A (`donations.openPhases: [a]`) needs Terms and Privacy 3.0 in both locales: the four front matter versions, read here.
+// Path A (`donations.openPhases: [a]`) needs Terms and Privacy at `PATH_A_LEGAL_VERSION` in both locales, and `[a, c]` at
+// `PATH_C_LEGAL_VERSION` (scripts/lib/donations-checks.ts): the four front matter versions, read here.
 const legalVersions = (['pt-br', 'en-us'] as const).flatMap((locale) => (['terms', 'privacy'] as const).map((key) => {
   const source = `src/content/legal/${locale}/${slugOf(key)}.md`;
   return existsSync(source) ? legalVersion(readFileSync(source, 'utf8')) : undefined;
 }));
+// The supporter name gate of the page loader, held here too: Privacy 3.1 in both locales (site-data section 10). The list
+// above is terms then privacy per locale, so the two Privacy versions are at 1 and 3.
+try {
+  assertSupportersAllowed(received, [legalVersions[1], legalVersions[3]]);
+} catch (error) {
+  add({ level: 'error', file: 'src/data/support.yaml', message: (error as Error).message });
+}
 const supportStatusResult = supportStatus(parse(readFileSync(supportDataFile, 'utf8')), stillPending(PENDING.legalPages), legalVersions);
 add(...supportStatusResult.findings);
 const donationsStatus = supportStatusResult.status;
-const supportFiles = new Set<string>();
-for (const locale of ['pt-br', 'en-us']) {
-  const file = `${locale}/support/index.html`;
-  supportFiles.add(file);
-  if (!files.includes(file)) {
-    add({ level: 'error', file, message: 'the support page is not built' });
-    continue;
-  }
+const moneyFiles = new Set<string>();
+const open = donationsStatus === 'open';
+for (const locale of LOCALES) {
   const messages = JSON.parse(read('src/i18n/messages', `${locale}.json`)) as Record<string, string>;
   const notOpenMessage = messages['support.donations.notOpen'] ?? '';
   const shape = supportStatusResult.shape;
-  add(...supportPage(read(distDir, file), file, { status: donationsStatus === 'open' ? 'open' : 'not-open', notOpenMessage, locale, ...(shape === undefined ? {} : { shape }) }));
+  for (const key of MONEY_PAGES) {
+    const file = `${routePath(locale, key).slice(1)}index.html`;
+    moneyFiles.add(file);
+    if (!files.includes(file)) {
+      add({ level: 'error', file, message: `the ${key} page is not built` });
+      continue;
+    }
+    const html = read(distDir, file);
+    const expected = { status: open ? ('open' as const) : ('not-open' as const), notOpenMessage, locale, ...(shape === undefined ? {} : { shape }) };
+    if (key === 'contribute-form') add(...formPage(html, file, expected));
+    else if (key === 'contribute') add(...contributePage(html, file, expected));
+    else if (key === 'support') add(...supportOnlyPage(html, file, open));
+    else add(...ledgerPage(html, file, open));
+  }
 }
 // `/donations/` belongs to the donations service (routing-locale, reserved paths): the site builds nothing under it.
 add(...reservedDonationsPath(files));
-for (const file of htmlFiles.filter((f) => !supportFiles.has(f))) add(...donationsBlockElsewhere(read(distDir, file), file));
+for (const file of htmlFiles.filter((f) => !moneyFiles.has(f))) add(...donationsBlockElsewhere(read(distDir, file), file));
 for (const file of files.filter((f) => TEXT_EXTENSIONS.test(f))) {
   const text = read(distDir, file);
   add(...paymentGuard(text, file, allowedEmails));

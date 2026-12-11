@@ -2,18 +2,20 @@
 // opening (P2-12), `open` shows the form that posts to the donations service (P2-09); the payment page is never ours. The schema is strict, so a payment field (`pix`, a gateway, a recipient) fails the build instead of riding
 // along. Money is integer cents only; totals are derived at load (`src/lib/support-rules.ts`), never stored.
 import { z } from 'astro/zod';
-import { Image, IsoDate, Localized } from './common.ts';
+import { Image, IsoDate, Localized, Text } from './common.ts';
+import { ConsentSchema } from './team.ts';
 
 export const DONATIONS_STATUSES = ['not-open', 'open'] as const;
 export type DonationsStatus = (typeof DONATIONS_STATUSES)[number];
 export const STATUS_MESSAGE = 'donations.status must be "not-open" or "open" (site-data section 10; "open" waits for P2-12)';
 /**
  * Phase 3 paths the site renders (donations contract phase 3, section 0 "Per-phase open flag"). Presentation only: the service's
- * `OPEN_PHASES` is the authority. Only path A (one-off Pix, credit and debit) is built on the site; b, c and d fail the build.
+ * `OPEN_PHASES` is the authority. The site builds `a` (one-off Pix, credit and debit) and `c` (adds the international card, on top
+ * of `a`); b and d fail the build.
  */
-export const SITE_PHASES = ['a'] as const;
+export const SITE_PHASES = ['a', 'c'] as const;
 export type SitePhase = (typeof SITE_PHASES)[number];
-export const PHASES_MESSAGE = 'donations.openPhases holds only "a" (site-data section 10; phases b, c and d are not built on the site yet)';
+export const PHASES_MESSAGE = 'donations.openPhases holds only "a" and "c" (site-data section 10; phases b and d are not built on the site yet)';
 
 const Cents = z.number().int().min(0).max(100_000_000);
 
@@ -43,6 +45,23 @@ export const PartSchema = z
   });
 export type Part = z.infer<typeof PartSchema>;
 
+/**
+ * A part received from a supporter (site-data section 10, Design Site IA 14). Separate from the goal's `parts`: it has no
+ * price, so it never touches any figure, and the strict object refuses one. `supporter` is personal data: only with the
+ * consent block of site-data section 9, scoped to the nickname, the one field ever rendered. The Privacy version gate and
+ * the day check are in `src/lib/support-rules.ts`.
+ */
+export const ReceivedPartSchema = z.strictObject({
+  id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  name: Localized(80),
+  quantity: z.number().int().min(1).max(99),
+  receivedOn: IsoDate.optional(),
+  supporter: z
+    .strictObject({ nickname: Text(40), consent: ConsentSchema })
+    .refine(({ consent }) => consent.scope.length === 1 && consent.scope[0] === 'nickname', { path: ['consent', 'scope'], message: 'scope must be exactly [nickname]' })
+    .optional(),
+});
+
 export const SupportSchema = z
   .strictObject({
     schemaVersion: z.literal(1),
@@ -51,12 +70,14 @@ export const SupportSchema = z
     donations: z
       .strictObject({
         status: z.enum(DONATIONS_STATUSES, { error: STATUS_MESSAGE }),
-        // Absent or empty: the phase 2 form. `[a]`: the path A form, which the service accepts only once `a` is in its OPEN_PHASES.
+        // Absent or empty: the phase 2 form. `[a]`: the path A form; `[a, c]`: the same form with the international card. The service
+        // accepts each only once its phase is in its OPEN_PHASES.
         openPhases: z.array(z.enum(SITE_PHASES, { error: PHASES_MESSAGE })).max(SITE_PHASES.length).optional(),
       })
       .superRefine((donations, ctx) => {
         const phases = donations.openPhases ?? [];
         if (new Set(phases).size !== phases.length) ctx.addIssue({ code: 'custom', path: ['openPhases'], message: 'donations.openPhases lists a phase twice' });
+        if (phases.includes('c') && !phases.includes('a')) ctx.addIssue({ code: 'custom', path: ['openPhases'], message: 'donations.openPhases "c" needs "a"' });
         if (phases.length > 0 && donations.status !== 'open') ctx.addIssue({ code: 'custom', path: ['openPhases'], message: 'donations.openPhases needs donations.status "open"' });
       }),
     goal: z.strictObject({
@@ -67,14 +88,17 @@ export const SupportSchema = z
     }),
     specs: z.array(z.strictObject({ label: Localized(40), value: z.string().trim().min(1).max(40) })).max(8).optional(),
     parts: z.array(PartSchema).max(40),
+    receivedParts: z.array(ReceivedPartSchema).max(40).optional(),
     // A physical part, not money: the route to offer one (Discord or e-mail).
     partDonations: z.strictObject({ accepted: z.boolean(), how: Localized(200) }).optional(),
   })
   .superRefine((support, ctx) => {
-    const seen = new Set<string>();
-    support.parts.forEach((part, index) => {
-      if (seen.has(part.id)) ctx.addIssue({ code: 'custom', path: ['parts', index, 'id'], message: `duplicate part id "${part.id}"` });
-      seen.add(part.id);
-    });
+    for (const list of ['parts', 'receivedParts'] as const) {
+      const seen = new Set<string>();
+      (support[list] ?? []).forEach((part, index) => {
+        if (seen.has(part.id)) ctx.addIssue({ code: 'custom', path: [list, index, 'id'], message: `duplicate part id "${part.id}"` });
+        seen.add(part.id);
+      });
+    }
   });
 export type SupportData = z.infer<typeof SupportSchema>;

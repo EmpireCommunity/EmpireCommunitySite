@@ -2,25 +2,25 @@
 title: Privacy Policy
 slug: privacy-policy
 locale: en-us
-version: "3.0"
-effectiveDate: 2026-12-03
+version: "3.1"
+effectiveDate: 2026-12-09
 ---
 
 ## 1. Who is responsible {#controller}
 
-The data controller under the LGPD is Leone Santos Martins, a natural person. Contact: legal@empirecommunity.org. This policy applies to the empirecommunity.org website, including contributions made through the Support page. The community's other services have their own policies.
+The data controller under the LGPD is Leone Santos Martins, a natural person. Contact: legal@empirecommunity.org. This policy applies to the empirecommunity.org website, including contributions made through the website and those received outside it that the owner records (item 7). The community's other services have their own policies.
 
 ## 2. What this website does not do {#what-the-site-does-not-do}
 
-The website has no accounts or registration, sets no cookies of its own, and does not sell user data. Its only form is the contribution form on the Support page (item 7). Item 3 describes the technical records, including the access log of the proxy on our hosting server, and item 8 says who data is shared with.
+The website has no accounts or registration, sets no cookies of its own, and does not sell user data. Its only form is the contribution form on the Make a contribution page (item 7). Item 3 describes the technical records, including the access log of the proxy on our hosting server, and item 8 says who data is shared with.
 
 ## 3. Technical records {#technical-records}
 
-The website's service, which delivers the pages, keeps no access logs. It keeps only minimal error records, for diagnosis. These records may contain the connection address of whoever was accessing the website when the error occurred, are replaced on a short rotation, and are lost when the website's server is recreated. The contributions service does not log the requests it receives either. The proxy on our hosting server, which receives visits before the website's service and the contributions service do, does keep an access log: for each visit it records the visitor's IP address, the time and the address requested, including the part after the question mark, when there is one. It does not record what you type in the contribution form. When you come back from Mercado Pago to the Support page, Mercado Pago adds payment identifiers to the address, so a line of this log can tie an IP address and a time to a payment. We use this log for security and to prevent abuse. It is read only on the server, by those who operate it, is not used for statistics or profiling and is not passed on. The automated service that updates the member count stores only that community number and technical data about its own update, with no visitor data.
+The website's service, which delivers the pages, keeps no access logs. It keeps only minimal error records, for diagnosis. These records may contain the connection address of whoever was accessing the website when the error occurred, are replaced on a short rotation, and are lost when the website's server is recreated. The contributions service does not log the requests it receives either. The proxy on our hosting server, which receives visits before the website's service and the contributions service do, does keep an access log: for each visit it records the visitor's IP address, the time and the address requested, including the part after the question mark, when there is one. It does not record what you type in the contribution form. When you come back from Mercado Pago to the website, Mercado Pago adds payment identifiers to the address, so a line of this log can tie an IP address and a time to a payment. We use this log for security and to prevent abuse. It is read only on the server, by those who operate it, is not used for statistics or profiling and is not passed on. The automated service that updates the member count stores only that community number and technical data about its own update, with no visitor data.
 
 ## 4. Usage statistics {#statistics}
 
-We use Cloudflare Web Analytics to learn how many visits the website's pages receive. The Support page and the community rules page (/discord) do not use this tool, and visits to them are not counted. This tool does not use cookies or local storage in your browser and does not identify people.
+We use Cloudflare Web Analytics to learn how many visits the website's pages receive. The Contribute, Make a contribution, Transparency, Planning and Support pages and the community rules page (/discord) do not use this tool, and visits to them are not counted. This tool does not use cookies or local storage in your browser and does not identify people.
 
 ## 5. Language selection {#language}
 
@@ -40,20 +40,23 @@ We use the email only to contact you about your contribution, such as a refund r
 
 To confirm a payment, our contributions service queries Mercado Pago. The answer may carry the payer's data, such as name, email, ID number and Pix details. That data only passes through the service's memory and is dropped at once: it is not stored and does not appear in any record. The email we keep is the one you typed in our form, never the one in those answers.
 
-For each approved contribution, we publish on the Support page the day (no time of day), the amount and the public name, or "anonymous". The amount and the day are public even for anonymous contributions. The list updates a few minutes after each approved payment, so anyone following the page can see roughly when each contribution was made. We never publish the time of day, the payment method, the number of installments, Mercado Pago identifiers, the email or the payer's data.
+For each approved contribution, we publish on the Transparency page the day (no time of day), the amount and the public name, or "anonymous". The amount and the day are public even for anonymous contributions. The list updates a few minutes after each approved payment, so anyone following the page can see roughly when each contribution was made. We never publish the time of day, the payment method, the number of installments, Mercado Pago identifiers, the email or the payer's data.
 
 You choose the public name; it can be a nickname and is never required. An automatic filter refuses some names. An accepted name is published without prior review, and the owner can take it off the list at any time.
 
-A contribution that is fully refunded or charged back leaves the list and the totals. Each contribution gets a number in the published data, and that number is never reused. So anyone following the data can notice that one specific contribution, named or anonymous, was refunded or charged back.
+When you contribute outside the website, for example with a Pix sent directly to the Mercado Pago account that receives contributions, the owner may record the contribution with the day it was received, the amount and the nickname you agreed to show, or as anonymous. It appears on the list and enters the totals like the others from the moment it is recorded, and it gets the next number on the list at that moment. We keep the nickname and how and on what day you agreed to it. We do not record your name as the bank shows it, your CPF, your Pix key, your email or your bank. To remove the nickname, the way is the same as for other contributions (below).
 
-When you come back from Mercado Pago, the page address may carry payment identifiers added by Mercado Pago. The Support page does not read those identifiers or pass them on, but the proxy's access log (item 3) records the address requested, with them.
+A contribution that is fully refunded or charged back, or a record the owner withdraws, leaves the list and the totals. Each contribution gets a number in the published data, and that number is never reused. So anyone following the data can notice that one specific contribution, named or anonymous, was refunded, charged back or withdrawn.
 
-The contributions service uses the connection address only in memory, to limit repeated attempts, and never stores it. The Support page and the contributions service use no cookies and no usage statistics.
+When you come back from Mercado Pago, the page address may carry payment identifiers added by Mercado Pago. The website's pages do not read those identifiers or pass them on, but the proxy's access log (item 3) records the address requested, with them.
+
+The contributions service uses the connection address only in memory, to limit repeated attempts, and never stores it. The Contribute, Make a contribution, Transparency, Planning and Support pages and the contributions service use no cookies and no usage statistics.
 
 What the contributions service keeps and for how long:
 
 - An unpaid contribution request (amount, public name, email, agreement to the terms and the Mercado Pago order id): deleted 14 days after it expires. A request expires 30 minutes after it is created.
 - An approved contribution (amount, status, payment method, number of installments, approval date and time, Mercado Pago identifiers and public name): 5 years, as a tax record; after that, the record is anonymized and the Mercado Pago identifiers are deleted. The public name goes earlier if you ask.
+- A contribution recorded by the owner (day, amount, number on the list, nickname, and how and on what day you agreed to it): 5 years from the day the money arrived, as the record of contributions received; after that, the record is anonymized and the nickname is erased. The nickname goes earlier if you ask, if the record is withdrawn or if the automatic filter refuses it. How and on what day you agreed stays with the record, as proof of your agreement, and remains in the anonymized record, when it no longer points to anyone.
 - The email of an approved contribution: erased 180 days after approval, the period in which Mercado Pago allows refunds.
 - The agreement to the terms of an approved contribution (day and time and versions agreed to, no IP): stays with the contribution record for the same 5 years, even after the email is erased, and remains in the anonymized record, when it no longer points to anyone.
 - Internal verification records (the ledger and the audit trail): for the same period as the contribution record, with no email or payer data.
@@ -82,7 +85,7 @@ Some of these providers, such as Cloudflare, Discord, Resend and Microsoft, proc
 
 ## 9. Legal basis {#legal-basis}
 
-We process error records, the access log of the proxy on our hosting server and statistics on the basis of legitimate interest, to keep the website running and secure and to prevent abuse, and messages and tickets to answer your request. We publish the public name on the basis of your consent, which you can withdraw at any time (item 7). We keep the record of each approved contribution to comply with a legal obligation.
+We process error records, the access log of the proxy on our hosting server and statistics on the basis of legitimate interest, to keep the website running and secure and to prevent abuse, and messages and tickets to answer your request. We publish the public name, the nickname of a contribution recorded by the owner and the nickname of whoever sent a part on the basis of each person's consent, which can be withdrawn at any time (items 7 and 12). We keep the record of each approved contribution to comply with a legal obligation.
 
 We keep unpaid contribution requests, the technical notices from Mercado Pago, internal verification records and backups on the basis of legitimate interest: to check each payment against what was requested, to detect errors, fraud and abuse, and to recover the data after a failure, for the periods in item 7. A public name entered in an unpaid request rests on your consent.
 
@@ -98,7 +101,7 @@ Under the LGPD, you may request confirmation of processing, access, correction, 
 
 ## 12. People listed on the website {#people-listed}
 
-Only adults who have given recorded consent appear on the Organization page, and only with the data each person has authorized. To withdraw consent or request removal, write to legal@empirecommunity.org; we remove that data from the website and from the files we publish. This website's code and data are in a public repository on GitHub, which keeps the history of every change. Because of this, even after removal, what was already published remains in that history and in copies of the repository made by other people. Each person is told this before being listed.
+Only adults who have given recorded consent appear on the Organization page, or as the sender of a part in the list of parts received from supporters on the Planning page, and only with the data each person has authorized. In the parts list, only the nickname the person chose is shown, with the part and the day we received it. To withdraw consent or request removal, write to legal@empirecommunity.org; we remove that data from the website and from the files we publish. This website's code and data are in a public repository on GitHub, which keeps the history of every change. Because of this, even after removal, what was already published remains in that history and in copies of the repository made by other people. Each person is told this before being listed.
 
 ## 13. Changes {#changes}
 
