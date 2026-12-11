@@ -607,9 +607,11 @@ page of the table below; every other rule of section 10 (the strict schema, the 
   - **Fees:** `feesCents`, said to be rounded down to the step (R$ 50) and updated daily up to `feesThrough`, with the words
     "taxas a lançar" for the rest. The rest is never a number.
   - **Net:** "entrou líquido" = `netCents`.
-  - **Balance:** `calculatedCents`, said to include fees not yet posted: it can be above the real balance by up to
-    R$ 50 (the rounding) plus the fees of the payments after `feesThrough`, which enter at the next daily job (D-143;
-    Legal P3 3.2 section 3). The date the page gives there is `feesThrough`, never `reconciledOn`.
+  - **Balance:** `calculatedCents`, said to include fees not yet posted: "pode ficar acima do saldo real em até R$ 50,
+    mais as taxas ainda não lançadas, como as dos pagamentos aprovados depois de DD/MM" (D-143; Legal P3 draft rev 19,
+    section 3). The fees not yet posted are the rounding remainder plus every fee outside the last daily figure: those
+    of payments approved after `feesThrough`, and a fee read that landed after the daily job for a payment approved on
+    or before it. The date the page gives there is `feesThrough`, never `reconciledOn`.
   - **Who checked it:**
     - `report`: "saldo disponível conferido com o relatório de liberações do Mercado Pago até DD/MM" (D-142), with the
       date from `reconciledOn`;
