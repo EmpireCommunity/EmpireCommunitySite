@@ -9,6 +9,8 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Image guards (DEP-TRIAGE; Guindaste; High: supply chain): the build stage and the relay move to the `node:24-alpine` digest with Node 24.24.0 (security release, OpenSSL 3.5.10). The reviewed state of the relay's own OpenSSL is `24.24.0 3.5.10`, next review 2027-02-13. The B-IMG4-T image-scan entries are renewed to 2026-12-29: `nginx-unprivileged` has no image with the nginx fix yet (checked 2026-12-11).
+
 ## [1.4.2] - 2026-12-11
 
 - Contribution form: the amount field places the decimal sign by itself (FORM-AMOUNT-MASK, Design Site IA 17, site-data 1.5; Medium, money input). Typed digits are cents; a pasted, dropped or restored text is read as one number in reais: `R$`, words and signs around it are dropped, and the field stays empty when a letter, a sign or a space sits between two digits (a space as the thousands sign is accepted) or when the separators could mean two amounts; the quick-fill buttons write the formatted value. What is posted is what the field shows, the service stays the only reader and refusal, and without JavaScript the field is as before.

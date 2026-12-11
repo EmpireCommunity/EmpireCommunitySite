@@ -1,6 +1,6 @@
 # Site image: static files in nginx-unprivileged (docs/adr/0001-stack.md section 3, docs/contracts/deploy.md section 4).
 # Both base images are pinned by digest; Dependabot (docker ecosystem) keeps them current.
-ARG NODE_IMAGE=node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+ARG NODE_IMAGE=node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
 ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.30-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6
 
 # ---- build: dist/ is built and checked here, so the files that ship are the files that were checked ----
