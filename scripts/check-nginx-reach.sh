@@ -8,7 +8,7 @@ export LC_ALL=C
 # configuration keeps one directive per line. nginx reads flag values without case (gzip ON), so the match ignores case.
 statements="$(sed 's/#.*//' | tr '\n\t\r' '   ' | tr ';{}' '\n\n\n' | tr -d "\"'" | sed 's/^ *//; s/  */ /g; s/ $//')"
 [ -n "$statements" ] || { echo "::error::empty nginx configuration dump"; exit 1; }
-banned='^(listen .* (ssl|quic|http2)( |$)|(http2|http3|ssi|gzip|ssl_early_data) on$|(mail|stream)$|(resolver|proxy_pass|fastcgi_pass|grpc_pass|uwsgi_pass|scgi_pass|memcached_pass|mirror|load_module)( |$))'
+banned='^(listen .* (ssl|quic|http2)( |$)|(http2|http3|ssi|gzip|ssl_early_data|ssl_stapling|underscores_in_headers) on$|ssl_ocsp (on|leaf)$|(mail|stream|mp4)$|(resolver|proxy_pass|fastcgi_pass|grpc_pass|uwsgi_pass|scgi_pass|memcached_pass|mirror|load_module|auth_request|add_before_body|add_after_body)( |$)|(root|alias) .*\$)'
 if hits="$(grep -iE "$banned" <<< "$statements")"; then
   echo "::error::nginx configuration switches on a feature the image scan triage depends on being off: $(tr '\n' ';' <<< "$hits")"
   exit 1

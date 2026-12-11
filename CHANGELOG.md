@@ -9,6 +9,8 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Image guards (DEP-TRIAGE; Guindaste; High: supply chain): the build stage and the relay move to the `node:24-alpine` digest with Node 24.24.0 (security release, OpenSSL 3.5.10). The reviewed state of the relay's own OpenSSL is `24.24.0 3.5.10`, next review 2027-02-13. The B-IMG4-T image-scan entries are renewed to 2026-12-29, the three triage entries for the relay base included (no fix in Alpine yet): `nginx-unprivileged` has no image with the nginx fix yet (checked 2026-12-11). `scripts/check-nginx-reach.sh` also refuses the directives those later nginx fixes depend on.
+
 ## [1.5.0] - 2026-12-11
 
 - Release 1.5.0 (REL-WINDOW-0.1.9; Guindaste; High: legal text, money display, deploy): both compose templates name 1.5.0. `effectiveDate` of Terms and Privacy 3.2 is 2026-12-11 (the window day, Sao Paulo date) in the four legal files, placeholder comment removed. Goes live first in the combined window, with checkout off, before Donations 0.1.9; reads snapshot schema 2 and 4, so it is safe before and after the migration.

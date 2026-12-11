@@ -62,11 +62,11 @@ elif ! [[ "$added" =~ \.(mjs|js)$ ]] || [[ "$added" =~ (package\.json|node_modul
 elif grep -q '^L ' <<< "$changes"; then fail "the relay script must be a regular file, not a symlink: $added"
 elif ! grep -qE "^S (644|444) 0:0 ${added//./\\.}$" <<< "$changes"; then fail "the relay script must be owned by root with mode 644 or 444: $(grep "^S .* ${added}$" <<< "$changes")"; fi
 
-# B-IMG2-T (SUP-OPENSSL): the relay is an outbound HTTPS client on the OpenSSL built into the node binary (3.5.9), which no package
-# scan sees. CVE-2026-107493, -107494, -107496, -121482, -124709, -84786, -88823, -95691 and -95692 were judged not reachable (per id
-# reasoning in the private backlog entry B-IMG2-T). A Node or OpenSSL change, or a date past the review, fails until judged again.
-node_reviewed='24.23.0 3.5.9'
-node_review_by=20261215
+# B-IMG2-T (SUP-OPENSSL): the relay is an outbound HTTPS client on the OpenSSL built into the node binary, which no package scan sees.
+# Node 24.24.0 links OpenSSL 3.5.10, which has the fixes of the nine ids judged for 3.5.9 (private backlog entry B-IMG2-T). A Node or
+# OpenSSL change, or a date past the review, fails until judged again.
+node_reviewed='24.24.0 3.5.10'
+node_review_by=20270213
 node_found="$(docker run --rm --pull never --network none --read-only --cap-drop ALL --entrypoint node "$image" \
   -p 'process.versions.node + " " + process.versions.openssl')" || node_found=unreadable
 [ "$node_found" = "$node_reviewed" ] \
