@@ -9,6 +9,10 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-11
+
+- Release 1.5.0 (REL-WINDOW-0.1.9; Guindaste; High: legal text, money display, deploy): both compose templates name 1.5.0. `effectiveDate` of Terms and Privacy 3.2 is 2026-12-11 (the window day, Sao Paulo date) in the four legal files, placeholder comment removed. Goes live first in the combined window, with checkout off, before Donations 0.1.9; reads snapshot schema 2 and 4, so it is safe before and after the migration.
+
 - Terms of Use and Privacy Policy 3.2, both languages (AUTO-RECON-LEGAL-BUILD; Bússola's text, Legal P3 draft rev 19; High: legal text, money). They describe the check of the balance against Mercado Pago, by the owner or automatically through the release report, the fees published as an all-time total rounded down in steps of R$ 50, the report kept with no payer data, and the one internal alert that carries an amount. The effective date is a placeholder for the release day, in all four files.
 - The build holds path A at Terms and Privacy 3.2 and phase (c) at 3.3 (site-data 1.7). Release order: checkout off before this release goes live, then Donations with `terms-3.2;privacy-3.2`, then checkout on again; the daily check is turned on only after that.
 - Transparency panel reads snapshot schema 4 as well as schema 2, each strictly by its own shape (AUTO-RECON-PANEL-BRIEF, Design Site IA 18, site-data 1.6; High: money display). Under schema 4 it shows the fees posted through a day, the net received, a note about the fees not yet posted, and who checked the balance; schema 2 looks as before. The FAQ answer about the balance now says it is checked by the owner or automatically.
