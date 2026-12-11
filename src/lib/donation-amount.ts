@@ -1,11 +1,12 @@
-// What the Support form shares with its checks (donations contract section 2, 6.15). The page never converts or validates an
-// amount: the donor types reais in the one field `amount` and the service turns it into integer cents with its one money
-// function (minimum, digits, the R$ 5,000 confirmation step). The presets below only fill that field when the page script runs.
+// What the Support form shares with its checks (donations contract section 2, 6.15). The page never validates an amount: the one
+// field `amount` is in reais and the service turns it into integer cents with its one money function (minimum, digits, the
+// R$ 5,000 confirmation step). The page may only format what the person types there (amount-mask.ts); what is posted is what the
+// field shows. The presets below only fill that field when the page script runs.
 
 /** The only address the donation form posts to: the donations service, on the same origin. */
 export const CHECKOUT_PATH = '/donations/api/v1/checkout';
 
-/** The preset buttons (D-70), in whole reais, written as plain digits into the amount field. */
+/** The preset buttons (D-70), in whole reais; the page script writes one into the amount field, where it is formatted. */
 export const PRESET_REAIS = [10, 25, 50, 100] as const;
 
 /**

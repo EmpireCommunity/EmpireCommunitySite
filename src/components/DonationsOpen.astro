@@ -4,7 +4,7 @@
 // presets, or their own in reais), may type a public display name, and the service answers with a redirect to the payment
 // page, so no payment host, key or button for another service is written here (site-data section 10, the payment guard).
 // It works without JavaScript: one text field `amount` in reais, which the service parses (6.15). The preset buttons are
-// `hidden` until `src/scripts/donations-form.ts` runs and only fill that field.
+// `hidden` until `src/scripts/donations-form.ts` runs and only fill that field; the same script formats what is typed there.
 //
 // Three shapes, chosen by `pathA` and `pathC` (`donations.openPhases` in support.yaml, contract phase 3 section 0 "Transition"):
 // - phase 2 (default): exactly `amount`, `locale` and `display_name`, as the live service expects while `a` is closed;
@@ -76,7 +76,9 @@ const help = 'mt-4 max-w-[72ch] text-body-sm text-papel-suave';
 
       <div>
         <label for="amount" class={legend}>{text('amount.legend')}</label>
-        <p id="amount-help" class={help}>{pathA ? textPhase3('amount.help') : text('amount.help')} {text('amount.format')}</p>
+        <p id="amount-help" class={help}>
+          {pathA ? textPhase3('amount.help') : text('amount.help')} <span data-amount-format data-mask={text('amount.format.mask')}>{text('amount.format')}</span>
+        </p>
         <div class="mt-12 flex items-center gap-8">
           <span aria-hidden="true" class="text-body text-papel-suave">R$</span>
           <input
@@ -86,6 +88,7 @@ const help = 'mt-4 max-w-[72ch] text-body-sm text-papel-suave';
             inputmode="decimal"
             required
             maxlength="14"
+            data-mask-decimal={locale === 'pt-br' ? ',' : '.'}
             autocomplete="off"
             placeholder={locale === 'pt-br' ? '25,00' : '25.00'}
             aria-describedby="amount-help"
