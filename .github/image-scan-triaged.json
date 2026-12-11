@@ -4,19 +4,19 @@
       "id": "CVE-2026-38753",
       "package": "busybox",
       "ref": "B-IMG4-T",
-      "review": "2026-12-15"
+      "review": "2026-12-29"
     },
     {
       "id": "CVE-2026-38754",
       "package": "busybox",
       "ref": "B-IMG4-T",
-      "review": "2026-12-15"
+      "review": "2026-12-29"
     },
     {
       "id": "CVE-2026-38755",
       "package": "busybox",
       "ref": "B-IMG4-T",
-      "review": "2026-12-15"
+      "review": "2026-12-29"
     }
   ]
 }
