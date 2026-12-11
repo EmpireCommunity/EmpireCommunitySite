@@ -609,8 +609,8 @@ page of the table below; every other rule of section 10 (the strict schema, the 
     parser refuses `recordedCount` and `recordedCents`.
 - **Tests:**
   - a valid schema 4;
-  - each check above failing (a fee that is not a multiple of 1000, a wrong net, a broken identity, a recorded share
-    the `recordedCount` key, `reconciledBy` without a date);
+  - each check above failing (a fee that is not a multiple of the step, a wrong net, a broken identity, a
+    `recordedCount` key, `reconciledBy` without a date);
   - schema 2 still accepted;
   - schema 3 and 5 refused until their amendment.
 
