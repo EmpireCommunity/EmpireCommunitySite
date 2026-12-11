@@ -116,6 +116,7 @@
   "donations.open.amount.legend": "Valor",
   "donations.open.amount.help": "Mínimo de R$ 5. Pague com Pix ou cartão no Mercado Pago.",
   "donations.open.amount.format": "Digite o valor em reais, como 25 ou 25,50. A vírgula ou o ponto servem só para os centavos.",
+  "donations.open.amount.format.mask": "Digite só os números: os dois últimos são os centavos. Por exemplo, 2550 vira 25,50.",
   "donations.open.name.label": "Nome público",
   "donations.open.name.optional": "(opcional)",
   "donations.open.name.help": "Até 20 caracteres. Um apelido basta.",

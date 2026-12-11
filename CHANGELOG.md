@@ -12,6 +12,11 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 - Terms of Use and Privacy Policy 3.2, both languages (AUTO-RECON-LEGAL-BUILD; Bússola's text, Legal P3 draft rev 16; High: legal text, money). They describe the automatic daily check of the balance against Mercado Pago's release report, the fees published as an all-time total rounded down in steps of R$ 50, the report kept with no payer data, and the one internal alert that carries an amount. The effective date is a placeholder for the release day, in all four files.
 - The build holds path A at Terms and Privacy 3.2 and phase (c) at 3.3 (site-data 1.7). Release order: checkout off before this release goes live, then Donations with `terms-3.2;privacy-3.2`, then checkout on again; the daily check is turned on only after that.
 
+## [1.4.2] - 2026-12-11
+
+- Contribution form: the amount field places the decimal sign by itself (FORM-AMOUNT-MASK, Design Site IA 17, site-data 1.5; Medium, money input). Typed digits are cents; a pasted, dropped or restored text is read as one number in reais: `R$`, words and signs around it are dropped, and the field stays empty when a letter, a sign or a space sits between two digits (a space as the thousands sign is accepted) or when the separators could mean two amounts; the quick-fill buttons write the formatted value. What is posted is what the field shows, the service stays the only reader and refusal, and without JavaScript the field is as before.
+- Build and development dependencies updated (Dependabot, PR 61; supply chain): among them Astro 7.4.13, Tailwind CSS 4.3.5, parse5 8.1.1 and TypeScript 6.0.3.
+
 ### Fixed
 
 - Site data contract (B-LEG3; Alicerce; docs only): align the Logs sentence in `docs/contracts/site-data.md` (section 11) with Privacy 1.1 (`D-93`), 2.0 (`D-108`) and 3.0/3.1, noting that only version 1.0 was written under `D-20` alone.
