@@ -9,6 +9,10 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Terms of Use and Privacy Policy 3.2, both languages (AUTO-RECON-LEGAL-BUILD; Bússola's text, Legal P3 draft rev 19; High: legal text, money). They describe the check of the balance against Mercado Pago, by the owner or automatically through the release report, the fees published as an all-time total rounded down in steps of R$ 50, the report kept with no payer data, and the one internal alert that carries an amount. The effective date is a placeholder for the release day, in all four files.
+- The build holds path A at Terms and Privacy 3.2 and phase (c) at 3.3 (site-data 1.7). Release order: checkout off before this release goes live, then Donations with `terms-3.2;privacy-3.2`, then checkout on again; the daily check is turned on only after that.
+- Transparency panel reads snapshot schema 4 as well as schema 2, each strictly by its own shape (AUTO-RECON-PANEL-BRIEF, Design Site IA 18, site-data 1.6; High: money display). Under schema 4 it shows the fees posted through a day, the net received, a note about the fees not yet posted, and who checked the balance; schema 2 looks as before. The FAQ answer about the balance now says it is checked by the owner or automatically.
+
 ## [1.4.2] - 2026-12-11
 
 - Contribution form: the amount field places the decimal sign by itself (FORM-AMOUNT-MASK, Design Site IA 17, site-data 1.5; Medium, money input). Typed digits are cents; a pasted, dropped or restored text is read as one number in reais: `R$`, words and signs around it are dropped, and the field stays empty when a letter, a sign or a space sits between two digits (a space as the thousands sign is accepted) or when the separators could mean two amounts; the quick-fill buttons write the formatted value. What is posted is what the field shows, the service stays the only reader and refusal, and without JavaScript the field is as before.

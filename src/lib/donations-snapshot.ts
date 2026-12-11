@@ -1,13 +1,16 @@
 // The transparency snapshot of the donations service (EmpireCommunitySite-Donations, docs/contracts/donations.md section 6,
-// version 6.15, snapshot schema 2). The panel reads ONE same-origin JSON and trusts nothing in it: `parseSnapshot` checks
+// version 6.41, snapshot schemas 2 and 4). The panel reads ONE same-origin JSON and trusts nothing in it: `parseSnapshot` checks
 // the whole shape and refuses (returns `undefined`) on the first thing that is wrong, so a wrong or hostile file renders
 // nothing instead of something invented. No DOM here: the same function runs in the browser script and in the tests.
 // Display names are the one free-text field of the service, so they get the contract's own allowed set (section 2,
 // "Display name": letters, combining marks, decimal digits (Nd only, at most 4 in all), space, `_`, `-`, `'`, at most 20 grapheme clusters) as a second
 // line of defence behind the service's filter. Rendering uses `textContent` only (donations-render.ts).
 
+import { saoPauloDay } from './contribution-month.ts';
+
 export const TRANSPARENCY_PATH = '/donations/api/v1/transparency';
-export const SNAPSHOT_SCHEMA = 2;
+/** R$ 50: the step schema 4 rounds the published fee total down to (donations contract 6.40, D-143). */
+export const FEE_STEP_CENTS = 5000;
 export const MAX_LISTED_DONATIONS = 100;
 export const MAX_NAME_GRAPHEMES = 20;
 
@@ -43,18 +46,28 @@ export interface Adjustment {
   /** Contract 6.13: present (and `true`) only on a row that replaces an earlier one. */
   corrected?: true;
 }
-export interface Snapshot {
-  schema: 2;
+interface SnapshotRows {
   generatedAt: string;
-  received: { totalCents: number; count: number; feesCents: number };
   donations: Donation[];
   out: Expense[];
   adjustments: Adjustment[];
-  balance: { calculatedCents: number; reconciledOn: string | null };
   /** Contract 6.13: rows the owner withdrew with `void`. Not listed, outside the balance identity, not drawn yet (P2-09 copy). */
   voided: { out: number; adjustments: number };
   audit: { head: string; entries: number };
 }
+interface SnapshotV2 extends SnapshotRows {
+  schema: 2;
+  received: { totalCents: number; count: number; feesCents: number };
+  balance: { calculatedCents: number; reconciledOn: string | null };
+}
+/** Contract 6.40: `feesCents` is the all-time total rounded down to `FEE_STEP_CENTS`, posted once a day. */
+interface SnapshotV4 extends SnapshotRows {
+  schema: 4;
+  received: SnapshotV2['received'] & { feesThrough: string; netCents: number };
+  /** `reconciledBy` names who made the check of `reconciledOn`; both are `null` or neither is. */
+  balance: SnapshotV2['balance'] & { reconciledBy: 'owner' | 'report' | null };
+}
+export type Snapshot = SnapshotV2 | SnapshotV4;
 
 type Obj = Record<string, unknown>;
 
@@ -262,19 +275,43 @@ function consistent(snapshot: Snapshot): boolean {
   return balanceHolds(snapshot);
 }
 
+type Money = Pick<SnapshotV2, 'schema' | 'received' | 'balance'> | Pick<SnapshotV4, 'schema' | 'received' | 'balance'>;
+
+const RECEIVED_KEYS = ['totalCents', 'count', 'feesCents'] as const;
+const BALANCE_KEYS = ['calculatedCents', 'reconciledOn'] as const;
+
+/** The two money sections, each strictly by the shape of its schema (site-data 1.6); `undefined` refuses the snapshot. */
+function parseMoney(schema: 2 | 4, generatedAt: string, received: unknown, balance: unknown): Money | undefined {
+  const four = schema === 4;
+  if (!isObject(received) || !hasExactKeys(received, four ? [...RECEIVED_KEYS, 'feesThrough', 'netCents'] : RECEIVED_KEYS)) return undefined;
+  if (!isObject(balance) || !hasExactKeys(balance, four ? [...BALANCE_KEYS, 'reconciledBy'] : BALANCE_KEYS)) return undefined;
+  const { totalCents, count, feesCents, feesThrough, netCents } = received;
+  const { calculatedCents, reconciledOn, reconciledBy } = balance;
+  if (!isCents(totalCents, 0) || !isCents(count, 0) || !isCents(feesCents, 0) || !isSignedCents(calculatedCents)) return undefined;
+  if (reconciledOn !== null && !isDay(reconciledOn)) return undefined;
+  const totals = { totalCents, count, feesCents };
+  const checked = { calculatedCents, reconciledOn };
+  if (schema === 2) return { schema, received: totals, balance: checked };
+  if (feesCents % FEE_STEP_CENTS !== 0) return undefined;
+  // Never a day after the one the snapshot was built on, in the time zone of the daily job.
+  if (!isDay(feesThrough) || feesThrough > saoPauloDay(generatedAt)) return undefined;
+  if (!isSignedCents(netCents) || netCents !== totalCents - feesCents) return undefined;
+  if (reconciledBy !== null && reconciledBy !== 'owner' && reconciledBy !== 'report') return undefined;
+  if ((reconciledBy === null) !== (reconciledOn === null)) return undefined;
+  return { schema, received: { ...totals, feesThrough, netCents }, balance: { ...checked, reconciledBy } };
+}
+
 /** Validates an untrusted JSON value; `undefined` when anything is wrong (fail closed, never a partial snapshot). */
 export function parseSnapshot(input: unknown): Snapshot | undefined {
   if (!isObject(input)) return undefined;
   if (!hasExactKeys(input, ['schema', 'generatedAt', 'received', 'donations', 'out', 'adjustments', 'balance', 'voided', 'sources', 'audit'])) return undefined;
   const { schema, generatedAt, received, donations, out, adjustments, balance, voided, sources, audit } = input;
-  if (schema !== SNAPSHOT_SCHEMA || !isInstant(generatedAt)) return undefined;
-  if (!isObject(received) || !hasExactKeys(received, ['totalCents', 'count', 'feesCents'])) return undefined;
-  if (!isCents(received.totalCents, 0) || !isCents(received.count, 0) || !isCents(received.feesCents, 0)) return undefined;
+  // 3 is never published and 5 waits for its own amendment (site-data 1.6).
+  if ((schema !== 2 && schema !== 4) || !isInstant(generatedAt)) return undefined;
+  const money = parseMoney(schema, generatedAt, received, balance);
+  if (money === undefined) return undefined;
   if (!arrayOf(donations, isDonation, MAX_LISTED_DONATIONS)) return undefined;
   if (!arrayOf(out, isExpense, MAX_ROWS) || !arrayOf(adjustments, isAdjustment, MAX_ROWS)) return undefined;
-  if (!isObject(balance) || !hasExactKeys(balance, ['calculatedCents', 'reconciledOn'])) return undefined;
-  if (typeof balance.calculatedCents !== 'number' || !Number.isSafeInteger(balance.calculatedCents) || Math.abs(balance.calculatedCents) > MAX_CENTS) return undefined;
-  if (balance.reconciledOn !== null && !isDay(balance.reconciledOn)) return undefined;
   if (!isObject(sources) || !hasExactKeys(sources, ['received', 'out', 'adjustments', 'balance'])) return undefined;
   // `sources.received` names the payment provider. The site's payment guard forbids the provider's name anywhere in its
   // output (donations contract section 2, site side), so the script checks the label's shape, not its spelling; the
@@ -286,13 +323,11 @@ export function parseSnapshot(input: unknown): Snapshot | undefined {
   if (typeof audit.head !== 'string' || !HEX.test(audit.head) || !isCents(audit.entries, 0)) return undefined;
 
   const snapshot: Snapshot = {
-    schema: SNAPSHOT_SCHEMA,
+    ...money,
     generatedAt,
-    received: { totalCents: received.totalCents, count: received.count, feesCents: received.feesCents },
     donations: donations.map((row) => ({ seq: row.seq, date: row.date, cents: row.cents, name: row.name })),
     out: out.map((row) => ({ date: row.date, category: row.category, cents: row.cents, payee: row.payee, justification: { ...row.justification }, ...(row.corrected === true ? { corrected: true as const } : {}) })),
     adjustments: adjustments.map((row) => ({ date: row.date, cents: row.cents, reason: { ...row.reason }, ...(row.corrected === true ? { corrected: true as const } : {}) })),
-    balance: { calculatedCents: balance.calculatedCents, reconciledOn: balance.reconciledOn },
     voided: { out: voided.out, adjustments: voided.adjustments },
     audit: { head: audit.head, entries: audit.entries },
   };

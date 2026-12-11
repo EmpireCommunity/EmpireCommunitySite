@@ -2,8 +2,8 @@
 title: Política de Privacidade
 slug: privacy-policy
 locale: pt-br
-version: "3.1"
-effectiveDate: 2026-12-09
+version: "3.2"
+effectiveDate: 2026-12-11 # PLACEHOLDER: the release day, set in all four files before the release (AUTO-RECON-LEGAL)
 ---
 
 ## 1. Quem é responsável {#controller}
@@ -39,6 +39,8 @@ Neste site, pedimos o seu e-mail, que é obrigatório, e o nome público, que é
 Usamos o e-mail só para falar com você sobre a sua contribuição, como num pedido de estorno. Não enviamos e-mails automáticos nem recibos; recibos, se houver, vêm do Mercado Pago. O e-mail não é compartilhado com o Mercado Pago nem publicado, e não aparece nos dados públicos, nos alertas internos nem nos registros técnicos. Ele só passa pelos nossos provedores de e-mail quando você nos escreve ou quando respondemos (item 8).
 
 Para confirmar um pagamento, nosso serviço de contribuições consulta o Mercado Pago. A resposta pode trazer dados de quem pagou, como nome, e-mail, documento e dados do Pix. Esses dados passam só pela memória do serviço e são descartados na hora: não são gravados nem aparecem em registros. O e-mail que guardamos é o que você digitou no nosso formulário, nunca o que vem dessas respostas.
+
+Para conferir o saldo, o serviço de contribuições também pode gerar no Mercado Pago o relatório de liberações da conta que recebe as contribuições. Esse relatório é configurado sem dados de quem pagou nem dados bancários; um arquivo que traga esses dados é recusado sem que nenhuma linha seja interpretada. Do relatório, guardamos só o saldo disponível, os totais do dia por tipo de movimento e a identificação do arquivo; nada mais do arquivo é gravado.
 
 Para cada contribuição aprovada, publicamos na página Transparência o dia (sem horário), o valor e o nome público, ou "anônimo". O valor e o dia são públicos mesmo nas contribuições anônimas. A lista é atualizada poucos minutos depois de cada pagamento aprovado, então quem acompanha a página pode ver mais ou menos quando cada contribuição foi feita. Nunca publicamos o horário, a forma de pagamento, o número de parcelas, identificadores do Mercado Pago, o e-mail nem dados de quem pagou.
 
@@ -79,7 +81,7 @@ Apenas com os fornecedores necessários para o site funcionar: a hospedagem, a C
 
 As mensagens enviadas para os nossos endereços, como legal@empirecommunity.org e contact@empirecommunity.org, chegam pela Cloudflare, que as encaminha ao Resend, onde ficam as nossas caixas de contato, e a uma cópia que o responsável recebe no Microsoft Outlook. As nossas respostas saem pelo Resend. Por isso, quando você nos escreve ou quando respondemos, o seu e-mail e o que estiver na mensagem passam por esses provedores.
 
-Os alertas internos do serviço de contribuições chegam a um canal privado no Discord, lido só pelo responsável. Eles trazem apenas o tipo do alerta e números internos, como o número de uma contribuição na lista ou o código interno de um pedido, que o responsável consegue ligar a um pagamento no painel do Mercado Pago. Nunca trazem nome, valor nem dados de quem pagou. Essas mensagens ficam no Discord até o responsável apagá-las.
+Os alertas internos do serviço de contribuições chegam a um canal privado no Discord, lido só pelo responsável. Eles trazem apenas o tipo do alerta e números internos, como o número de uma contribuição na lista ou o código interno de um pedido, que o responsável consegue ligar a um pagamento no painel do Mercado Pago. Nunca trazem nome nem dados de quem pagou, nem o valor de uma contribuição. O único alerta com um valor é o de diferença na conferência automática do saldo, que traz o dia conferido e a diferença entre o saldo do relatório e o do nosso registro. Essas mensagens ficam no Discord até o responsável apagá-las.
 
 Alguns desses fornecedores, como a Cloudflare, o Discord, o Resend e a Microsoft, tratam dados fora do Brasil, conforme os termos e as políticas de cada um.
 

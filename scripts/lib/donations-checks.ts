@@ -449,13 +449,13 @@ export function ledgerPage(html: string, file: string, open: boolean): Finding[]
  * The Terms and Privacy version path A is built for: exactly the one the service records. Contract phase 3 v1.9 section 0
  * (C10, C11): phase (a) opened after Privacy and Terms 3.0, and the service stores the fixed server constant
  * `consent_versions`. Any other legal version fails the build until this constant and the service's change together, so the
- * consent never names a text the record does not (Sentinela M1, P3-SITE-A-SEC). Legal 3.1: the consent and the service's
- * `CONSENT_VERSIONS` move to `terms-3.1;privacy-3.1` together, in Donations 0.1.8, with checkout off between the releases
- * (site-data 1.4).
+ * consent never names a text the record does not (Sentinela M1, P3-SITE-A-SEC). Legal 3.2 (the daily balance check): the
+ * consent and the service's `CONSENT_VERSIONS` move to `terms-3.2;privacy-3.2`, with checkout off between the releases and the
+ * daily check turned on only after both (site-data 1.7).
  */
-export const PATH_A_LEGAL_VERSION = '3.1';
-/** Phase (c) opens only with Terms and Privacy 3.2 (contract phase 3 2.10, section 8 item 1); the service's constant moves with it. */
-export const PATH_C_LEGAL_VERSION = '3.2';
+export const PATH_A_LEGAL_VERSION = '3.2';
+/** Phase (c) opens only with Terms and Privacy 3.3 (site-data 1.7; 3.2 before Legal rev 14); the service's constant moves with it. */
+export const PATH_C_LEGAL_VERSION = '3.3';
 
 /**
  * `donations.status` and `donations.openPhases` of the site data, and the gates in front of them. `open` waits for the legal

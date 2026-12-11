@@ -25,6 +25,13 @@ const head = 'py-12 pr-16 text-left text-label font-normal text-papel-suave';
 const headNum = 'py-12 text-right text-label font-normal text-papel-suave max-md:text-left';
 const caption = 'pb-8 text-left font-display text-title text-papel';
 const note = 'mt-12 max-w-[72ch] text-body-sm text-papel-suave';
+// A message with `{date}`: the words before and after it, so the script writes the day into its own span (Design Site IA 18).
+const around = (key: string): [string, string] => {
+  const [before = '', after = ''] = text(key).split('{date}');
+  return [before, after];
+};
+const [feesBefore, feesAfter] = around('balance.fees.posted');
+const [dailyBefore, dailyAfter] = around('balance.note.daily');
 ---
 
 <div data-donations-panel data-show-empty hidden {...panelAttributes(locale)}>
@@ -125,8 +132,16 @@ const note = 'mt-12 max-w-[72ch] text-body-sm text-papel-suave';
             <dd class="tabular-nums text-livro-entrada" data-field="sumReceived"></dd>
           </div>
           <div class="flex justify-between gap-16 border-b border-pauta py-12">
-            <dt class="text-papel-suave">{text('balance.fees')}</dt>
-            <dd class="tabular-nums text-livro-saida" data-field="sumFees"></dd>
+            <dt class="text-papel-suave">
+              <span data-block="schema2">{text('balance.fees')}</span>
+              <span data-block="schema4" hidden>{feesBefore}<span data-field="feesThrough"></span>{feesAfter}</span>
+            </dt>
+            <dd class="whitespace-nowrap tabular-nums text-livro-saida" data-field="sumFees"></dd>
+          </div>
+          {/* Schema 4 only: a subtotal, not money out (Design Site IA 18.2). */}
+          <div data-block="schema4" hidden class="flex justify-between gap-16 border-b border-pauta py-12">
+            <dt class="text-papel">{text('balance.net')}</dt>
+            <dd class="whitespace-nowrap tabular-nums text-papel" data-field="sumNet"></dd>
           </div>
           <div class="flex justify-between gap-16 border-b border-pauta py-12">
             <dt class="text-papel-suave">{text('balance.out')}</dt>
@@ -141,7 +156,8 @@ const note = 'mt-12 max-w-[72ch] text-body-sm text-papel-suave';
             <dd class="tabular-nums text-papel" data-field="balance"></dd>
           </div>
         </dl>
-        <p class={note}>{text('balance.note')}</p>
+        <p data-block="schema2" class={note}>{text('balance.note')}</p>
+        <p data-block="schema4" hidden class={note}>{dailyBefore}<span data-field="feesThrough"></span>{dailyAfter}</p>
         <p data-block="voided-out" hidden class="mt-4 max-w-[72ch] text-body-sm text-papel-suave">
           {text('voided.out')}: <span data-field="voidedOut" class="tabular-nums"></span>.
         </p>
@@ -151,6 +167,7 @@ const note = 'mt-12 max-w-[72ch] text-body-sm text-papel-suave';
         <p class="mt-4 max-w-[72ch] text-body-sm text-papel-suave">
           {text('generated')} <span data-field="generatedAt"></span>.{' '}
           <span data-block="reconciled" hidden>{text('reconciled')} <span data-field="reconciledOn"></span>.</span>
+          <span data-block="reconciled-report" hidden>{text('reconciled.report')} <span data-field="reconciledOn"></span>.</span>
         </p>
       </div>
     </div>

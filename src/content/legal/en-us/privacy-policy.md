@@ -2,8 +2,8 @@
 title: Privacy Policy
 slug: privacy-policy
 locale: en-us
-version: "3.1"
-effectiveDate: 2026-12-09
+version: "3.2"
+effectiveDate: 2026-12-11 # PLACEHOLDER: the release day, set in all four files before the release (AUTO-RECON-LEGAL)
 ---
 
 ## 1. Who is responsible {#controller}
@@ -39,6 +39,8 @@ On this website, we ask for your email, which is required, and the public name, 
 We use the email only to contact you about your contribution, such as a refund request. We send no automatic emails and no receipts; any receipt comes from Mercado Pago. The email is not shared with Mercado Pago or published, and it does not appear in the public data, internal alerts or technical records. It passes only through our email providers when you write to us or when we reply (item 8).
 
 To confirm a payment, our contributions service queries Mercado Pago. The answer may carry the payer's data, such as name, email, ID number and Pix details. That data only passes through the service's memory and is dropped at once: it is not stored and does not appear in any record. The email we keep is the one you typed in our form, never the one in those answers.
+
+To check the balance, the contributions service may also generate on Mercado Pago the release report of the account that receives contributions. That report is set up with no payer data and no bank data; a file that carries such data is refused without any row being parsed. From the report we keep only the available balance, the day's totals by type of movement and the file's identification; nothing else from the file is stored.
 
 For each approved contribution, we publish on the Transparency page the day (no time of day), the amount and the public name, or "anonymous". The amount and the day are public even for anonymous contributions. The list updates a few minutes after each approved payment, so anyone following the page can see roughly when each contribution was made. We never publish the time of day, the payment method, the number of installments, Mercado Pago identifiers, the email or the payer's data.
 
@@ -79,7 +81,7 @@ Only the providers needed to run the website: the hosting provider, Cloudflare, 
 
 Messages sent to our addresses, such as legal@empirecommunity.org and contact@empirecommunity.org, arrive through Cloudflare, which forwards them to Resend, where our contact inboxes are kept, and to a copy the controller receives in Microsoft Outlook. Our replies go out through Resend. So when you write to us or when we reply, your email address and whatever the message contains pass through these providers.
 
-Internal alerts of the contributions service go to a private Discord channel that only the controller reads. They carry only the kind of alert and internal numbers, such as the number of a contribution on the list or the internal code of a request, which the controller can link to a payment in the Mercado Pago panel. They never carry a name, an amount or payer data. These messages stay on Discord until the controller deletes them.
+Internal alerts of the contributions service go to a private Discord channel that only the controller reads. They carry only the kind of alert and internal numbers, such as the number of a contribution on the list or the internal code of a request, which the controller can link to a payment in the Mercado Pago panel. They never carry a name, payer data or the amount of a contribution. The only alert with an amount is the one for a difference in the automatic balance check, which carries the day checked and the difference between the report's balance and our ledger's. These messages stay on Discord until the controller deletes them.
 
 Some of these providers, such as Cloudflare, Discord, Resend and Microsoft, process data outside Brazil under their own terms and policies.
 
