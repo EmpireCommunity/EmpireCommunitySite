@@ -116,6 +116,7 @@
   "donations.open.amount.legend": "Amount",
   "donations.open.amount.help": "Minimum R$ 5. Pay with Pix or card on Mercado Pago.",
   "donations.open.amount.format": "Type the amount in reais, such as 25 or 25.50. The comma or dot is only for the cents.",
+  "donations.open.amount.format.mask": "Type digits only: the last two are the cents. For example, 2550 becomes 25.50.",
   "donations.open.name.label": "Public name",
   "donations.open.name.optional": "(optional)",
   "donations.open.name.help": "Up to 20 characters. A nickname is enough.",

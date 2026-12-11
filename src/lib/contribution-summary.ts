@@ -1,6 +1,6 @@
 // The summary line of the path A form (Design P3 1.4, phase 3 a), as a pure rule so it runs under `node --test`. It is built
-// from a fixed template and the amount exactly as the donor typed it: the page never converts or checks an amount (the service
-// is the only parser, donations contract 6.15), so the line repeats the typed text after "R$" and never a figure of its own.
+// from a fixed template and the amount exactly as the field shows it: the page never checks an amount (the service is the only
+// parser, donations contract 6.15), so the line repeats the field's text after "R$" and never a figure of its own.
 // It never holds the e-mail.
 
 export interface SummaryInput {
