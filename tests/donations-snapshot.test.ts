@@ -282,6 +282,7 @@ test('critical: schema 4 refuses the whole snapshot on any broken check or shape
     ['schema 2 keys under schema 4', withEdit((s) => { s.schema = 4; })],
     ['schema 3, never published', schema4((s) => { s.schema = 3; })],
     ['schema 5, not built yet', schema4((s) => { s.schema = 5; })],
+    ['an extra key in balance', schema4((s) => { s.balance.checkedBy = 'owner'; })],
     ['schema 4 as a string', schema4((s) => { s.schema = '4'; })],
   ];
   for (const [label, input] of bad) assert.equal(parseSnapshot(input), undefined, label);
