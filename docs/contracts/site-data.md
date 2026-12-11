@@ -1,7 +1,7 @@
 # Contract: site data and content schemas
 
 - Version: 1.6 (AUTO-RECON, 2026-12-11: section 10.1 parses snapshot schema 4 (donations 6.40): fees rounded down to
-  R$ 10, the net and who checked the balance, with no owner-recorded share; the monthly fee row and the running balance are
+  R$ 50 (D-143), the net and who checked the balance, with no owner-recorded share; the monthly fee row and the running balance are
   dropped. 1.5, FORM-AMOUNT-MASK, 2026-12-11: section 10 lets the page format the typed amount; the service's parse stays
   the only authority. 1.4, LEGAL-3.1-NOW, 2026-12-09: path A builds against Terms and Privacy 3.1 from site 1.4.0, with the
   service's consent versions in Donations 0.1.8 and checkout off between them; phase (c) needs 3.2. 1.3, PLAN-INKIND,
@@ -589,17 +589,18 @@ page of the table below; every other rule of section 10 (the strict schema, the 
   `schema` value is refused as today.
 - **Schema 4 fields and the checks the parser runs on them** (any failure refuses the snapshot, and the panel shows
   nothing invented):
-  - `received.feesCents`: an integer of at least 0 and a multiple of `FEE_STEP_CENTS` (1000, R$ 10, D-142; one constant
-    shared with the service, R$ 50 if the owner takes Sentinela's Q1 fix).
+  - `received.feesCents`: an integer of at least 0 and a multiple of `FEE_STEP_CENTS` (5000, R$ 50, D-143, which replaced
+    the R$ 10 of D-142; one constant shared with the service).
   - `received.feesThrough`: a `YYYY-MM-DD` date, no later than the São Paulo day of `generatedAt`.
   - `received.netCents` equals `totalCents − feesCents`.
   - `balance.calculatedCents` equals `totalCents − feesCents − sum(out) + sum(adjustments)`.
   - `balance.reconciledBy`: `"owner"`, `"report"` or `null`, and `null` exactly when `reconciledOn` is `null`.
 - **What the page shows under schema 4** (the copy is Bússola's, in both locales, with the owner's approval):
-  - **Fees:** `feesCents`, said to be rounded down to the step (R$ 10) and updated daily up to `feesThrough`, with the words
+  - **Fees:** `feesCents`, said to be rounded down to the step (R$ 50) and updated daily up to `feesThrough`, with the words
     "taxas a lançar" for the rest. The rest is never a number.
   - **Net:** "entrou líquido" = `netCents`.
-  - **Balance:** `calculatedCents`, said to include fees not yet posted.
+  - **Balance:** `calculatedCents`, said to include fees not yet posted, with a note that the rounding can keep it up
+    to R$ 50 above the real balance (D-143).
   - **Who checked it:**
     - `report`: "saldo disponível conferido com o relatório de liberações do Mercado Pago até DD/MM" (D-142), with the
       date from `reconciledOn`;
@@ -609,7 +610,7 @@ page of the table below; every other rule of section 10 (the strict schema, the 
     parser refuses `recordedCount` and `recordedCents`.
 - **Tests:**
   - a valid schema 4;
-  - each check above failing (a fee that is not a multiple of the step, a wrong net, a broken identity, a
+  - each check above failing (a fee that is not a multiple of the step, such as 3000, a wrong net, a broken identity, a
     `recordedCount` key, `reconciledBy` without a date);
   - schema 2 still accepted;
   - schema 3 and 5 refused until their amendment.
