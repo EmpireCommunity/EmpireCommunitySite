@@ -11,6 +11,10 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 - Contribution form: the amount field places the decimal sign by itself (FORM-AMOUNT-MASK, Design Site IA 17, site-data 1.5; Medium, money input). Typed digits are cents; a pasted, dropped or restored text is read as one number in reais: `R$`, words and signs around it are dropped, and the field stays empty when a letter, a sign or a space sits between two digits (a space as the thousands sign is accepted) or when the separators could mean two amounts; the quick-fill buttons write the formatted value. What is posted is what the field shows, the service stays the only reader and refusal, and without JavaScript the field is as before.
 
+### Fixed
+
+- Site data contract (B-LEG3; Alicerce; docs only): align the Logs sentence in `docs/contracts/site-data.md` (section 11) with Privacy 1.1 (`D-93`), 2.0 (`D-108`) and 3.0/3.1, noting that only version 1.0 was written under `D-20` alone.
+
 ## [1.4.1] - 2026-12-09
 
 - Transparency: the latest contributions are listed by day, newest first, and by number among rows of one day, at every width (PANEL-DATE-ORDER, Design Site IA 16; Low). The snapshot and its cut of 100 stay in number order and the number column is unchanged, so a number can now be out of sequence; the note under the list says so, in both languages.
