@@ -9,6 +9,9 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Terms of Use and Privacy Policy 3.2, both languages (AUTO-RECON-LEGAL-BUILD; Bússola's text, Legal P3 draft rev 16; High: legal text, money). They describe the automatic daily check of the balance against Mercado Pago's release report, the fees published as an all-time total rounded down in steps of R$ 50, the report kept with no payer data, and the one internal alert that carries an amount. The effective date is a placeholder for the release day, in all four files.
+- The build holds path A at Terms and Privacy 3.2 and phase (c) at 3.3 (site-data 1.7). Release order: checkout off before this release goes live, then Donations with `terms-3.2;privacy-3.2`, then checkout on again; the daily check is turned on only after that.
+
 ### Fixed
 
 - Site data contract (B-LEG3; Alicerce; docs only): align the Logs sentence in `docs/contracts/site-data.md` (section 11) with Privacy 1.1 (`D-93`), 2.0 (`D-108`) and 3.0/3.1, noting that only version 1.0 was written under `D-20` alone.

@@ -8,8 +8,8 @@ verified: { on: 2026-11-12, by: owner }
 donations:
   status: open
   # Phase 3 paths the site renders (contract phase 3, section 0). [] keeps the phase 2 form; [a] is the path A form, set
-  # with the service's OPEN_PHASES and, now, Terms and Privacy 3.1 (the build refuses any other version).
-  # [a, c] adds the international card: only in the opening release of phase c, with Terms and Privacy 3.2 and the support CSP
+  # with the service's OPEN_PHASES and, now, Terms and Privacy 3.2 (the build refuses any other version).
+  # [a, c] adds the international card: only in the opening release of phase c, with Terms and Privacy 3.3 and the support CSP
   # line of nginx/nginx.conf in the same change.
   openPhases: [a]
 goal:
