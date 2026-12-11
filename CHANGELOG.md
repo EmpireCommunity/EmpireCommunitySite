@@ -9,7 +9,7 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
-- Image guards (DEP-TRIAGE; Guindaste; High: supply chain): the build stage and the relay move to the `node:24-alpine` digest with Node 24.24.0 (security release, OpenSSL 3.5.10). The reviewed state of the relay's own OpenSSL is `24.24.0 3.5.10`, next review 2027-02-13. The B-IMG4-T image-scan entries are renewed to 2026-12-29: `nginx-unprivileged` has no image with the nginx fix yet (checked 2026-12-11).
+- Image guards (DEP-TRIAGE; Guindaste; High: supply chain): the build stage and the relay move to the `node:24-alpine` digest with Node 24.24.0 (security release, OpenSSL 3.5.10). The reviewed state of the relay's own OpenSSL is `24.24.0 3.5.10`, next review 2027-02-13. The B-IMG4-T image-scan entries are renewed to 2026-12-29: `nginx-unprivileged` has no image with the nginx fix yet (checked 2026-12-11). `scripts/check-nginx-reach.sh` also refuses the directives those later nginx fixes depend on.
 
 ## [1.4.2] - 2026-12-11
 
