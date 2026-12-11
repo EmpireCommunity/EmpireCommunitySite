@@ -1,6 +1,8 @@
 # Contract: site data and content schemas
 
-- Version: 1.5 (FORM-AMOUNT-MASK, 2026-12-11: section 10 lets the page format the typed amount; the service's parse stays
+- Version: 1.6 (AUTO-RECON, 2026-12-11: section 10.1 parses snapshot schema 4 (donations 6.40): fees rounded down to
+  R$ 10, the net, the owner-recorded share and who checked the balance; the monthly fee row and the running balance are
+  dropped. 1.5, FORM-AMOUNT-MASK, 2026-12-11: section 10 lets the page format the typed amount; the service's parse stays
   the only authority. 1.4, LEGAL-3.1-NOW, 2026-12-09: path A builds against Terms and Privacy 3.1 from site 1.4.0, with the
   service's consent versions in Donations 0.1.8 and checkout off between them; phase (c) needs 3.2. 1.3, PLAN-INKIND,
   2026-12-09: section 10 gains `receivedParts`, the parts received in kind, listed apart from `parts` with no price and
@@ -574,13 +576,44 @@ page of the table below; every other rule of section 10 (the strict schema, the 
   "Anonymous contribution no. 12". Nothing else about a donation is shown (section 6 of the donations contract: no
   method, time of day, gateway or fee).
 - **Fees.** The snapshot publishes the fees only as one all-time figure (`received.feesCents`). The page shows that
-  figure in the head, never a fee per row. The monthly fee row the owner chose needs per-month fees from the service
-  (snapshot 4, a later contract round) and is not built before it.
-- **No running balance yet.** A "balance after" column needs every row since opening and the fees per month; the
-  snapshot holds the latest 100 donations and an all-time fee figure, so the column would not end at
-  `balance.calculatedCents`. It comes with snapshot 4.
-- **Balance wording.** The balance is `balance.calculatedCents`, labelled as calculated and checked monthly by the
-  owner, with `reconciledOn` when it is not null. It is never called the account balance alone.
+  figure in the head, never a fee per row or per month. The monthly fee row is dropped (owner, D-141 and D-142).
+- **No running balance.** A "balance after" column would need a fee per row, which is never published, so it is not
+  built.
+- **Balance wording.** The balance is `balance.calculatedCents`, labelled as calculated. It is never called the account
+  balance alone. Under schema 2 it is "checked monthly by the owner", with `reconciledOn` when it is not null. Under
+  schema 4 the wording follows `reconciledBy` (below).
+
+**Snapshot schema 4 (1.6, AUTO-RECON; donations contract 6.40, section 6; D-142).**
+- **The site releases first.** The panel's parser accepts schema 2 and schema 4, each strictly by its own shape, before
+  the service publishes 4. Schema 5 (phase 3 b2, the former "schema 3") is added by a later amendment. An unknown
+  `schema` value is refused as today.
+- **Schema 4 fields and the checks the parser runs on them** (any failure refuses the snapshot, and the panel shows
+  nothing invented):
+  - `received.feesCents`: an integer of at least 0 and a multiple of 1000.
+  - `received.feesThrough`: a `YYYY-MM-DD` date, no later than the São Paulo day of `generatedAt`.
+  - `received.netCents` equals `totalCents − feesCents`.
+  - `received.recordedCount` and `received.recordedCents`: integers of at least 0, at most `count` and `totalCents`;
+    one is 0 exactly when the other is 0.
+  - `balance.calculatedCents` equals `totalCents − feesCents − sum(out) + sum(adjustments)`.
+  - `balance.reconciledBy`: `"owner"`, `"report"` or `null`, and `null` exactly when `reconciledOn` is `null`.
+- **What the page shows under schema 4** (the copy is Bússola's, in both locales, with the owner's approval):
+  - **Fees:** `feesCents`, said to be rounded down to R$ 10 and updated daily up to `feesThrough`, with the words
+    "taxas a lançar" for the rest. The rest is never a number.
+  - **Net:** "entrou líquido" = `netCents`.
+  - **Balance:** `calculatedCents`, said to include fees not yet posted.
+  - **Who checked it:**
+    - `report`: "saldo disponível conferido com o relatório de liberações do Mercado Pago até DD/MM" (D-142), with the
+      date from `reconciledOn`;
+    - `owner`: the monthly wording above;
+    - `null`: no date.
+  - **Recorded share (optional render):** `recordedCount` and `recordedCents` as "registrados pelo dono" (contributions
+    the owner recorded). Never per row.
+- **Tests:**
+  - a valid schema 4;
+  - each check above failing (a fee that is not a multiple of 1000, a wrong net, a broken identity, a recorded share
+    above the total, `reconciledBy` without a date);
+  - schema 2 still accepted;
+  - schema 3 and 5 refused until their amendment.
 
 **The contribution month (owner decision).** A month starts on the last business day of the previous calendar month
 and ends the day before the last business day of its own month. Business days are Monday to Friday except the
@@ -599,9 +632,9 @@ national bank holidays below. Days are calendar days in `America/Sao_Paulo`.
   (Carnival), 2029-03 → 2029-03-29 (Good Friday), 2029-05 → 2029-05-30 (Corpus Christi), 2033-02 → 2033-02-25;
   `contributionMonth` 2026-11-29 → 2026-11, 2026-11-30 → 2026-12, 2028-02-24 → 2028-02, 2028-02-25 → 2028-03,
   2026-12-31 → 2027-01; Easter 2027-03-28 and 2029-04-01. The Donations service will implement the same rule when it
-  publishes the figure itself (snapshot 4), from the same list and the same test values.
+  publishes the figure itself (a later snapshot schema; schema 4 does not carry it), from the same list and the same test values.
 
-**"Raised this month", computed by the site until snapshot 4 publishes it:**
+**"Raised this month", computed by the site until a later snapshot schema publishes it:**
 
 - The open month is `contributionMonth` of the São Paulo day of the snapshot's `generatedAt` (never the visitor's
   clock: the figure then always matches the data it was computed from).
@@ -613,7 +646,7 @@ national bank holidays below. Days are calendar days in `America/Sao_Paulo`.
   late approval (a Stripe payment credited by the backstop up to 73 hours later) has a higher `seq` than rows with a
   later date, so the date of the oldest listed row does not bound the month.
 - What the figure means, said with it: the contributions approved in the period, before fees; a partial refund
-  lowers its row and a full refund or chargeback removes it, so the figure can go down after the fact. Snapshot 4 may
+  lowers its row and a full refund or chargeback removes it, so the figure can go down after the fact. A later snapshot schema may
   change this when the service publishes the figure (refunds counted in the month they happen); the page then reads
   the service's value and drops this computation.
 - The period is always written out ("dezembro de 2026, de 30/11 a 30/12"; "December 2026, from Nov 30 to Dec 30").
