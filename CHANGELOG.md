@@ -9,7 +9,7 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
-- Contribution form: the amount field places the decimal sign by itself (FORM-AMOUNT-MASK, Design Site IA 17, site-data 1.5; Medium, money input). Typed digits are cents; a pasted, dropped or restored text is read as reais and an ambiguous one leaves the field empty; the quick-fill buttons write the formatted value. What is posted is what the field shows, the service stays the only reader and refusal, and without JavaScript the field is as before.
+- Contribution form: the amount field places the decimal sign by itself (FORM-AMOUNT-MASK, Design Site IA 17, site-data 1.5; Medium, money input). Typed digits are cents; a pasted, dropped or restored text is read as reais, with everything but digits, commas and dots dropped, and separators that could mean two amounts leave the field empty; the quick-fill buttons write the formatted value. What is posted is what the field shows, the service stays the only reader and refusal, and without JavaScript the field is as before.
 
 ## [1.4.1] - 2026-12-09
 

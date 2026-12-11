@@ -33,7 +33,8 @@ function ungroup(text: string, sign: string): string | null {
  * one written; anything ambiguous leaves the field empty.
  */
 export function readReais(text: string, decimal: DecimalSign): string {
-  const kept = text.replace(/[^0-9.,]/g, '').replace(/[.,]+$/, '');
+  // The lookbehind starts the match only at the head of a run of signs, so a huge pasted run is read once.
+  const kept = text.replace(/[^0-9.,]/g, '').replace(/(?<![.,])[.,]+$/, '');
   const at = Math.max(kept.lastIndexOf(','), kept.lastIndexOf('.'));
   if (at === -1) return kept === '' ? '' : show(`${kept}00`, decimal);
   const sign = kept.charAt(at);
