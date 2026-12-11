@@ -228,6 +228,66 @@ test('without Intl.Segmenter (older browsers) names are still counted by base ch
   assert.equal(typeof Intl.Segmenter, 'function');
 });
 
+// Schema 4 (donations contract 6.40 section 6, site-data 1.6): the same history with the fee total rounded down to R$ 50, the
+// day the fees are posted through, the net, and who checked the balance. `generatedAt` is 2026-12-04 in São Paulo.
+const schema4 = (edit: (snapshot: Record<string, any>) => void = () => {}): unknown => withEdit((s) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  s.schema = 4;
+  s.received = { totalCents: 27500, count: 8, feesCents: 5000, feesThrough: '2026-12-03', netCents: 22500 };
+  s.balance = { calculatedCents: 18500, reconciledOn: '2026-12-01', reconciledBy: 'report' };
+  edit(s);
+});
+/** A fee figure with the net and the balance that follow from it, so only the figure itself can be wrong. */
+const withFees = (s: Record<string, any>, feesCents: number): void => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  Object.assign(s.received, { feesCents, netCents: 27500 - feesCents });
+  s.balance.calculatedCents = 27500 - feesCents - 4000;
+};
+
+test('critical: schema 4 is accepted with every field, and schema 2 still is', () => {
+  const parsed = parseSnapshot(schema4());
+  assert.ok(parsed?.schema === 4);
+  assert.deepEqual(parsed.received, { totalCents: 27500, count: 8, feesCents: 5000, feesThrough: '2026-12-03', netCents: 22500 });
+  assert.deepEqual(parsed.balance, { calculatedCents: 18500, reconciledOn: '2026-12-01', reconciledBy: 'report' });
+  assert.ok(balanceHolds(parsed));
+  assert.equal(parseSnapshot(fixture)?.schema, 2);
+  const accepted: [string, unknown][] = [
+    ['checked by the owner', schema4((s) => { s.balance.reconciledBy = 'owner'; })],
+    ['never checked', schema4((s) => { Object.assign(s.balance, { reconciledOn: null, reconciledBy: null }); })],
+    ['no fee posted yet', schema4((s) => { withFees(s, 0); })],
+    ['two steps of fees', schema4((s) => { withFees(s, 10000); })],
+    ['fees posted through the São Paulo day of generatedAt', schema4((s) => { s.generatedAt = '2026-12-04T02:00:00Z'; })],
+    ['a net below zero after refunds', schema4((s) => { withFees(s, 30000); })],
+  ];
+  for (const [label, input] of accepted) assert.ok(parseSnapshot(input), label);
+});
+
+test('critical: schema 4 refuses the whole snapshot on any broken check or shape (site-data 1.6)', () => {
+  const bad: [string, unknown][] = [
+    ['fees that are no multiple of R$ 50', schema4((s) => { withFees(s, 3000); })],
+    ['negative fees', schema4((s) => { withFees(s, -5000); })],
+    ['a net that is not total minus fees', schema4((s) => { s.received.netCents += 1; })],
+    ['a net as a string', schema4((s) => { s.received.netCents = '22500'; })],
+    ['a balance off by a cent', schema4((s) => { s.balance.calculatedCents += 1; })],
+    // 02:00 UTC on 04 is still 03 in São Paulo.
+    ['fees posted through a day after generatedAt in São Paulo', schema4((s) => { s.generatedAt = '2026-12-04T02:00:00Z'; s.received.feesThrough = '2026-12-04'; })],
+    ['an impossible feesThrough', schema4((s) => { s.received.feesThrough = '2026-11-31'; })],
+    ['no feesThrough', schema4((s) => { delete s.received.feesThrough; })],
+    ['no net', schema4((s) => { delete s.received.netCents; })],
+    ['an owner-recorded count', schema4((s) => { s.received.recordedCount = 1; })],
+    ['an owner-recorded sum', schema4((s) => { s.received.recordedCents = 500; })],
+    ['no reconciledBy', schema4((s) => { delete s.balance.reconciledBy; })],
+    ['an unknown checker', schema4((s) => { s.balance.reconciledBy = 'bank'; })],
+    ['a checker with no date', schema4((s) => { s.balance.reconciledOn = null; })],
+    ['a date with no checker', schema4((s) => { s.balance.reconciledBy = null; })],
+    ['schema 4 keys under schema 2', schema4((s) => { s.schema = 2; })],
+    ['schema 2 keys under schema 4', withEdit((s) => { s.schema = 4; })],
+    ['schema 3, never published', schema4((s) => { s.schema = 3; })],
+    ['schema 5, not built yet', schema4((s) => { s.schema = 5; })],
+    ['an extra key in balance', schema4((s) => { s.balance.checkedBy = 'owner'; })],
+    ['schema 4 as a string', schema4((s) => { s.schema = '4'; })],
+  ];
+  for (const [label, input] of bad) assert.equal(parseSnapshot(input), undefined, label);
+});
+
 test('money, day and time formatting follow the page language and never read the clock', () => {
   assert.equal(formatCents(538499, 'pt-BR').replace(/\s/g, ' '), 'R$ 5.384,99');
   assert.equal(formatCents(538499, 'en-US'), 'R$5,384.99');

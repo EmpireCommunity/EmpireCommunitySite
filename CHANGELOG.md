@@ -11,6 +11,14 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 - Image guards (DEP-TRIAGE; Guindaste; High: supply chain): the build stage and the relay move to the `node:24-alpine` digest with Node 24.24.0 (security release, OpenSSL 3.5.10). The reviewed state of the relay's own OpenSSL is `24.24.0 3.5.10`, next review 2027-02-13. The B-IMG4-T image-scan entries are renewed to 2026-12-29: `nginx-unprivileged` has no image with the nginx fix yet (checked 2026-12-11). `scripts/check-nginx-reach.sh` also refuses the directives those later nginx fixes depend on.
 
+## [1.5.0] - 2026-12-11
+
+- Release 1.5.0 (REL-WINDOW-0.1.9; Guindaste; High: legal text, money display, deploy): both compose templates name 1.5.0. `effectiveDate` of Terms and Privacy 3.2 is 2026-12-11 (the window day, Sao Paulo date) in the four legal files, placeholder comment removed. Goes live first in the combined window, with checkout off, before Donations 0.1.9; reads snapshot schema 2 and 4, so it is safe before and after the migration.
+
+- Terms of Use and Privacy Policy 3.2, both languages (AUTO-RECON-LEGAL-BUILD; Bússola's text, Legal P3 draft rev 19; High: legal text, money). They describe the check of the balance against Mercado Pago, by the owner or automatically through the release report, the fees published as an all-time total rounded down in steps of R$ 50, the report kept with no payer data, and the one internal alert that carries an amount. Effective date 2026-12-11 in all four files.
+- The build holds path A at Terms and Privacy 3.2 and phase (c) at 3.3 (site-data 1.7). Release order: checkout off before this release goes live, then Donations with `terms-3.2;privacy-3.2`, then checkout on again; the daily check is turned on only after that.
+- Transparency panel reads snapshot schema 4 as well as schema 2, each strictly by its own shape (AUTO-RECON-PANEL-BRIEF, Design Site IA 18, site-data 1.6; High: money display). Under schema 4 it shows the fees posted through a day, the net received, a note about the fees not yet posted, and who checked the balance; schema 2 looks as before. The FAQ answer about the balance now says it is checked by the owner or automatically.
+
 ## [1.4.2] - 2026-12-11
 
 - Contribution form: the amount field places the decimal sign by itself (FORM-AMOUNT-MASK, Design Site IA 17, site-data 1.5; Medium, money input). Typed digits are cents; a pasted, dropped or restored text is read as one number in reais: `R$`, words and signs around it are dropped, and the field stays empty when a letter, a sign or a space sits between two digits (a space as the thousands sign is accepted) or when the separators could mean two amounts; the quick-fill buttons write the formatted value. What is posted is what the field shows, the service stays the only reader and refusal, and without JavaScript the field is as before.

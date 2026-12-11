@@ -40,7 +40,22 @@ const labels: PanelLabels = {
   categories: { hosting: 'Hospedagem', domain: 'Domínio', power: 'Energia', hardware: 'Hardware', software: 'Software', fees: 'Taxas', withdrawal: 'Retirada', other: 'Outros' },
 };
 const snapshot = parseSnapshot(JSON.parse(readFileSync(new URL('./fixtures/transparency-snapshot.json', import.meta.url), 'utf-8')));
-assert.ok(snapshot);
+assert.ok(snapshot?.schema === 2);
+
+test('critical: the posted-fee day and the net exist only under schema 4 (Design Site IA 18.2)', () => {
+  const four = fieldValues({
+    ...snapshot, schema: 4,
+    received: { ...snapshot.received, feesCents: 5000, feesThrough: '2026-12-03', netCents: 22500 },
+    balance: { calculatedCents: 18500, reconciledOn: '2026-12-01', reconciledBy: 'report' },
+  }, 'pt-BR');
+  const plain = (text: string | undefined): string | undefined => text?.replace(/\s/g, ' ');
+  assert.equal(four.feesThrough, '03/12/2026');
+  assert.equal(plain(four.sumNet), 'R$ 225,00');
+  assert.equal(plain(four.sumFees), '− R$ 50,00');
+  assert.equal(four.reconciledOn, '01/12/2026', 'the check day, never the fee day');
+  const two = fieldValues(snapshot, 'pt-BR');
+  assert.deepEqual([two.feesThrough, two.sumNet], ['', '']);
+});
 
 function walk(element: FakeElement, visit: (element: FakeElement) => void): void {
   visit(element);

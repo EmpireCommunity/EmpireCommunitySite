@@ -128,7 +128,12 @@ function show(root: PanelNode, snapshot: Snapshot, labels: PanelLabels, env: Pan
   setHidden(root, '[data-block="adjustments"]', snapshot.adjustments.length === 0);
   setHidden(root, '[data-block="adjustments-line"]', snapshot.adjustments.length === 0);
   setHidden(root, '[data-block="owner-note"]', snapshot.out.length === 0 && snapshot.adjustments.length === 0);
-  setHidden(root, '[data-block="reconciled"]', snapshot.balance.reconciledOn === null);
+  // The balance lines and their note follow the schema; the check line follows who checked (Design Site IA 18).
+  setHidden(root, '[data-block="schema2"]', snapshot.schema !== 2);
+  setHidden(root, '[data-block="schema4"]', snapshot.schema !== 4);
+  const byReport = snapshot.schema === 4 && snapshot.balance.reconciledBy === 'report';
+  setHidden(root, '[data-block="reconciled"]', byReport || snapshot.balance.reconciledOn === null);
+  setHidden(root, '[data-block="reconciled-report"]', !byReport);
   setHidden(root, '[data-block="voided-out"]', snapshot.voided.out === 0);
   setHidden(root, '[data-block="voided-adjustments"]', snapshot.voided.adjustments === 0);
   setHidden(root, '[data-panel-unavailable]', true);
