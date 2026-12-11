@@ -9,7 +9,7 @@
 //   by script;
 // - the summary line above the submit button (`aria-live="polite"`), built from fixed texts and the typed amount as typed. It
 //   never shows the e-mail, and it shows only once every required field has a value.
-import { maskTyped, readReais } from '../lib/amount-mask.ts';
+import { isReaisInput, maskTyped, readReais } from '../lib/amount-mask.ts';
 import type { DecimalSign } from '../lib/amount-mask.ts';
 import { summaryText } from '../lib/contribution-summary.ts';
 
@@ -34,8 +34,9 @@ function maskAmount(input: HTMLInputElement, decimal: DecimalSign): void {
   };
   input.addEventListener('input', (event) => {
     if (event instanceof InputEvent && event.isComposing) return;
-    // The browser's own typing and deleting arrive as InputEvent; autofill and a value set by a script do not, and are reais.
-    const typed = event instanceof InputEvent && event.inputType !== 'insertReplacementText';
+    // The browser's own typing and deleting arrive as InputEvent. Autofill and a value set by a script do not, and are reais,
+    // as is a text inserted from elsewhere with no `paste` event of ours (a phone keyboard's clipboard).
+    const typed = event instanceof InputEvent && !isReaisInput(event.inputType);
     place(typed ? maskTyped(input.value, decimal) : readReais(input.value, decimal));
   });
   input.addEventListener('compositionend', () => replace(maskTyped(input.value, decimal)));

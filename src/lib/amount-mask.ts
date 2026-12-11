@@ -28,11 +28,24 @@ function ungroup(text: string, sign: string): string | null {
   return /^[1-9][0-9]{0,2}$/.test(first) && groups.every((group) => /^[0-9]{3}$/.test(group)) ? first + groups.join('') : null;
 }
 
+/** From the first digit to the last one: what has to be one number. */
+const WRITTEN = /[0-9](?:[\s\S]*[0-9])?/;
+
+/** The one thing that may stand between digits besides `,` and `.`: a single space as the thousands sign, plain or non-breaking. */
+const SPACE_GROUPED = /^[1-9][0-9]{0,2}(?:[ \xa0\u{202f}][0-9]{3})+(?:[.,][0-9]{1,2})?$/u;
+
+/** An `inputType` whose text came from somewhere else, so it is reais. `insertFromComposition` ends a composed typing. */
+export function isReaisInput(inputType: string): boolean {
+  return inputType === 'insertReplacementText' || (inputType.startsWith('insertFrom') && inputType !== 'insertFromComposition');
+}
+
 /**
  * Paste, drop, autofill and a value restored on Back: the text is reais, never cents. It never gives an amount larger than the
- * one written; anything ambiguous leaves the field empty.
+ * one written; anything ambiguous, such as two numbers in a sentence, leaves the field empty.
  */
 export function readReais(text: string, decimal: DecimalSign): string {
+  const written = WRITTEN.exec(text)?.[0] ?? '';
+  if (/[^0-9.,]/.test(written) && !SPACE_GROUPED.test(written)) return '';
   // The lookbehind starts the match only at the head of a run of signs, so a huge pasted run is read once.
   const kept = text.replace(/[^0-9.,]/g, '').replace(/(?<![.,])[.,]+$/, '');
   const at = Math.max(kept.lastIndexOf(','), kept.lastIndexOf('.'));

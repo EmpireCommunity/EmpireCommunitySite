@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { maskTyped, readReais } from '../src/lib/amount-mask.ts';
+import { isReaisInput, maskTyped, readReais } from '../src/lib/amount-mask.ts';
 
 // The donations service's one reader of the field (src/domain/money.ts, centsFromDecimal; site-data 1.5 section 10), pinned
 // here: 1 to 10 digits, then optionally a comma or a dot and 1 or 2 digits, with U+0020 trimmed. null is a refusal.
@@ -25,7 +25,7 @@ test('critical: typed digits are cents, shown with the locale decimal sign and n
 test('critical: a pasted or restored text is read as reais, and an ambiguous one leaves the field empty', () => {
   // [pasted, pt-BR, en-US]
   const rows: [string, string, string][] = [
-    ['R$ 25,50', '25,50', '25.50'], ['R$ 1.234,56', '1234,56', '1234.56'], ['1,234.56', '1234,56', '1234.56'],
+    ['R$ 25,50', '25,50', '25.50'], ['R$\xa01.234,56', '1234,56', '1234.56'], ['1,234.56', '1234,56', '1234.56'],
     ['25', '25,00', '25.00'], ['25,5', '25,50', '25.50'], ['25.50', '25,50', '25.50'], ['10,00', '10,00', '10.00'],
     ['5,375', '', '5375.00'], ['5.375', '5375,00', ''], ['1.234', '1234,00', ''], ['1.234.567', '1234567,00', ''],
     ['1,234,567', '', '1234567.00'], ['1.23,45', '', ''], ['1.2345', '', ''], ['1,2345', '', ''],
@@ -34,11 +34,28 @@ test('critical: a pasted or restored text is read as reais, and an ambiguous one
     ['25,', '25,00', '25.00'], ['R$ 25,50.', '25,50', '25.50'], [',50', '0,50', '0.50'], ['-25', '25,00', '25.00'],
     ['', '', ''], ['R$', '', ''], ['0', '', ''], ['0,00', '', ''],
     ['12345678901', '12345678901,00', '12345678901.00'], ['123456789012', '', ''],
+    // Numbers kept apart are never joined (PR 86, m1): a letter, a sign or a space between two digits leaves the field empty.
+    ['R$ 25 ou 50', '', ''], ['25 reais em 3x', '', ''], ['1e3', '', ''], ['25-50', '', ''], ['2x25', '', ''], ['25 50', '', ''],
+    ['25 ou 50', '', ''], ['1 23', '', ''], ['25 ,50', '', ''], ['25\n500', '', ''],
+    // The one exception is a single space as the thousands sign, with the same groups as any thousands sign.
+    ['1 234,56', '1234,56', '1234.56'], ['R$\xa01\xa0234,56', '1234,56', '1234.56'], ['1\u{202f}234', '1234,00', '1234.00'],
+    ['12 345 678', '12345678,00', '12345678.00'], ['1 234.5', '1234,50', '1234.50'], ['1234 567', '', ''], ['0 125', '', ''],
+    ['1  234', '', ''], ['1 234.567', '', ''], ['1.234 567', '', ''], ['1 2345', '', ''], ['1 234,567', '', ''],
   ];
   for (const [pasted, ptBr, enUs] of rows) {
     assert.equal(readReais(pasted, ','), ptBr, `pt-BR ${JSON.stringify(pasted)}`);
     assert.equal(readReais(pasted, '.'), enUs, `en-US ${JSON.stringify(pasted)}`);
   }
+});
+
+test('regression: a text the browser inserts from elsewhere is reais, and what the person types is cents (PR 86, s1)', () => {
+  const rows: [string, boolean][] = [
+    ['insertFromPaste', true], ['insertFromPasteAsQuotation', true], ['insertFromDrop', true], ['insertFromYank', true],
+    ['insertReplacementText', true],
+    // The end of a composed input is typing, in spite of its name.
+    ['insertFromComposition', false], ['insertText', false], ['insertCompositionText', false], ['deleteContentBackward', false],
+  ];
+  for (const [inputType, reais] of rows) assert.equal(isReaisInput(inputType), reais, inputType);
 });
 
 test('critical: what the mask writes is read by the service as the same cents, up to its 10 digits of reais', () => {
