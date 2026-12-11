@@ -1,7 +1,7 @@
 # Contract: site data and content schemas
 
 - Version: 1.7 (AUTO-RECON-LEGAL-BUILD, 2026-12-11: section 10 moves path A to Terms and Privacy 3.2 and phase (c) to
-  3.3 (Legal P3 draft rev 16, section 3), with the service's consent versions and checkout off between them as in 1.4.
+  3.3 (Legal P3 draft rev 19, section 3), with the service's consent versions and checkout off between them as in 1.4.
   1.6, AUTO-RECON, 2026-12-11: section 10.1 parses snapshot schema 4 (donations 6.40): fees rounded down to
   R$ 50 (D-143), the net and who checked the balance, with no owner-recorded share; the monthly fee row and the running balance are
   dropped. 1.5, FORM-AMOUNT-MASK, 2026-12-11: section 10 lets the page format the typed amount; the service's parse stays
