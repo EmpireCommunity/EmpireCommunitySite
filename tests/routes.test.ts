@@ -7,7 +7,8 @@ test('paths follow the routing contract and always end with a slash', () => {
   assert.equal(routePath('en-us', 'terms'), '/en-us/terms-of-service/');
   assert.equal(routePath('pt-br', 'discord'), '/pt-br/discord/');
   assert.equal(routePath('en-us', 'discord'), '/en-us/discord/');
-  for (const key of ROUTE_KEYS) assert.match(routePath('pt-br', key), /^\/pt-br\/([a-z-]+\/)?$/);
+  assert.equal(routePath('en-us', 'contribute-form'), '/en-us/contribute/form/');
+  for (const key of ROUTE_KEYS) assert.match(routePath('pt-br', key), /^\/pt-br\/(?:[a-z-]+\/){0,2}$/);
 });
 
 test('slugs are identical in both locales, so the locale is the only difference', () => {

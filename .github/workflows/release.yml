@@ -145,6 +145,13 @@ jobs:
         with:
           persist-credentials: false
 
+      # Node judges the scanner report (scripts/image-scan.ts has no dependency, so nothing is installed).
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
       # The builder image is pinned by version and digest (moby/buildkit v0.34.1): a floating tag would let a moved image
       # build what ships. Bump both together, 2 weeks after the upstream release.
       - name: Set up Docker Buildx
@@ -203,6 +210,14 @@ jobs:
           scripts/check-image.sh release-check-site:local
           scripts/check-relay-image.sh release-check-relay:local
           scripts/check-relay-run.sh release-check-relay:local
+
+      - name: Scan both images for known vulnerabilities (High or Critical with a fix fail) before any push
+        env:
+          GRYPE_VERSION: 0.121.0
+          GRYPE_SHA256: 64e07133d3486115de647a66581461dccf5c732748a0a3119077395565f15519
+        run: |
+          sh scripts/scan-image.sh release-check-site:local
+          sh scripts/scan-image.sh release-check-relay:local
 
       # The credential exists only from here on: the tag check, the builds and every check above run without it.
       - name: Log in to Docker Hub

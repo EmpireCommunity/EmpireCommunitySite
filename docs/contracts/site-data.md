@@ -1,6 +1,11 @@
 # Contract: site data and content schemas
 
-- Version: 1. Owner: Alicerce. Consumers: Vitral (pages and components), Forja (loaders, build checks, CI), Ensaio
+- Version: 1.5 (FORM-AMOUNT-MASK, 2026-12-11: section 10 lets the page format the typed amount; the service's parse stays
+  the only authority. 1.4, LEGAL-3.1-NOW, 2026-12-09: path A builds against Terms and Privacy 3.1 from site 1.4.0, with the
+  service's consent versions in Donations 0.1.8 and checkout off between them; phase (c) needs 3.2. 1.3, PLAN-INKIND,
+  2026-12-09: section 10 gains `receivedParts`, the parts received in kind, listed apart from `parts` with no price and
+  never counted in any figure. 1.2, SITE-IA-FORM, 2026-12-09: section 10.1 gains the form page `contribute-form`; `contribute` keeps the
+  figures and the return notes and carries no donations block. 1.1, SITE-IA, 2026-12-08: section 10.1, the money pages and the contribution month; 1 was the launch). Owner: Alicerce. Consumers: Vitral (pages and components), Forja (loaders, build checks, CI), Ensaio
   (C-1 to C-4), Sentinela (money and personal data surfaces), Regente (content intake from the owner).
 - Decisions: D-2, D-3, D-5, D-6, D-7, D-14, D-21, D-22, D-23, D-28, D-29, D-33, D-41, D-44, D-50, D-51, D-62, D-65, D-78 (D-16 is superseded by D-21; D-41 amends D-29; D-78 amends D-41: one gate page per language, `/discord` redirects by country; D-50 raises `support.yaml` to High; D-65 sets the legal `effectiveDate` in the launch PR). Stack: [ADR-0001](../adr/0001-stack.md). Routes and locales:
   [routing-locale](routing-locale.md). Member count endpoint: [members-json](members-json.md).
@@ -329,12 +334,14 @@ The Support page reads **only** `getSupport()` from `src/lib/support.ts`, never 
 
 ```ts
 type SupportSnapshot = {
-  donations: { status: 'not-open' | 'open' };
+  donations: { status: 'not-open' | 'open'; openPhases: readonly ('a' | 'c')[] /* [] when absent */ };
   goal: { id: string; title: string; description: string; targetCents: number;
           securedCents: number; remainingCents: number; progress: number /* 0..1 */ };
   parts: { id: string; name: string; quantity: number; totalCents: number /* quantity x unit price */;
            status: 'needed' | 'purchased' | 'donated' }[];
   partDonations: { accepted: boolean; how: string } | null;
+  receivedParts: { id: string; name: string; quantity: number; receivedOn: string | null;
+                   supporter: string | null /* the consented nickname */ }[];   /* 1.3; [] when absent */
 };
 ```
 
@@ -350,6 +357,7 @@ schemaVersion: 1
 verified: { on: 2026-11-11, by: owner }       # REQUIRED; review trail, not displayed
 donations:
   status: not-open                             # `not-open` until the opening (P2-12); `open` shows the donation form (P2-09)
+  openPhases: []                               # optional; [a] is the path A form of phase 3, [a, c] adds the international card (below); [] or absent: phase 2 form
 goal:
   id: xeon-server
   title: { pt-br: ..., en-us: ... }
@@ -369,6 +377,15 @@ parts:
 partDonations:                                 # optional; a physical part, not money
   accepted: true
   how: { pt-br: ..., en-us: ... }              # route to offer a part (Discord or e-mail), max 200
+receivedParts:                                 # optional (1.3); parts received in kind; no price, never in a figure
+  - id: hd-1tb-a
+    name: { pt-br: HD 1 TB, en-us: 1 TB HDD }
+    quantity: 2                                # integer 1 to 99
+    # receivedOn: 2026-12-01                   # optional; a real day, not after the build day
+    # supporter:                               # optional; the nickname and its consent, or nothing
+    #   nickname: ...
+    #   consent: { given: true, isAdult: true, recordedOn: ..., evidenceRef: CONS-..., scope: [nickname],
+    #              historyNoticeGiven: true, reviewOn: ... }
 ```
 
 Rules:
@@ -388,6 +405,17 @@ Rules:
   `maxlength="14"`), `locale` (hidden, the page locale) and `display_name` (`maxlength="20"`), one submit button and
   optional nameless `type="button"` quick-fill buttons written by script; no radio, no other field, no external address,
   no payment host (the redirect to the payment page is the service's, and the host is in the CSP `form-action`, a header).
+  That is the **phase 2 form**; `donations.openPhases` (below) swaps in the path A form.
+  **Amount mask (FORM-AMOUNT-MASK, Design Site IA 17):**
+  - The page's script may format what the person types in `amount`. In pt-BR the cents use a comma, in en-US a dot,
+    with no thousands separator, so the value reads like `1234,56` or `1234.56`.
+  - The mask only arranges the typed ASCII digits and one decimal separator with at most two digits after it. It never
+    adds a currency symbol, a sign, a thousands separator or any space, never goes over `maxlength`, and never blocks
+    the submit: there is still no `pattern` attribute and no client check.
+  - **What is posted is exactly what the field shows**: no hidden field, no conversion on submit.
+  - The service's `parseDonationAmount`, the minimum and its rules stay the only authority and do not change. Without
+    the script the field works as before.
+  - This holds for the phase 2 form and the path A form alike.
   The Support page also sends `<meta name="referrer" content="no-referrer">` in both states. The not-open message gives **no payment instruction, no
   account data and no link to a payment provider**. No other page, `llms.txt` or structured data states or suggests
   that a donation can be made now; that part is a human review of the copy in the PR. The owner-approved descriptive
@@ -423,6 +451,50 @@ Rules:
     to the service's `303` allowlist: `nginx/nginx.conf` (the support map line), `scripts/lib/security-headers.ts`
     (`SUPPORT_CSP`), the support row of the routing-locale CSP table, and `tests/integrity.test.ts`. The HTTP test and the
     live monitor compare the first two with the header; the tests compare the rest by hand, so P2-11 checks all four.
+- **Phase 3 paths (`donations.openPhases`; donations contract phase 3 v1.9, sections 0 and a; Design P3 1.4 and 2; P3-SITE-A).**
+  Optional list, absent or `[]` by default; the values built on the site are `a` and `c` (`c` only together with `a`; b and
+  d fail the build until each is built). It is presentation only: the service's `OPEN_PHASES` is the authority, and while `a` is closed there the service
+  refuses any submission carrying a phase 3 key. So `[a]` is set **only by the site release that opens phase a**, together
+  with the service release that adds `a` to `OPEN_PHASES` (the opening window of contract (a), behind `checkout off`), and
+  the site goes back to `[]` in the same step if that window fails. The build (`check-dist`, `supportStatus`) refuses `[a]`
+  unless `status` is `open` **and** all four Terms and Privacy files carry exactly the version of `PATH_A_LEGAL_VERSION`
+  (C10: phase a opens only after Privacy and Terms 3.0; C11: the consent names those texts, and the service stores the
+  fixed `consent_versions` of the same version). A later legal version fails the build while `[a]` is set, until the site
+  constant and the service's `consent_versions` change together.
+  - **1.4 (LEGAL-3.1-NOW):** `PATH_A_LEGAL_VERSION` is `"3.1"` from the site release that publishes Terms and Privacy 3.1
+    (site 1.4.0), and the service's `CONSENT_VERSIONS` becomes `terms-3.1;privacy-3.1` in Donations 0.1.8.
+  - **Order:** checkout is switched **off** before site 1.4.0 goes live. Donations 0.1.8 follows, and checkout goes
+    back on only after both are live. While the page names 3.1 and the service still records 3.0, no checkout can be
+    written.
+  With `[a]` the open block holds the **path A form** instead of the phase 2 form: the same `amount`, `locale` and
+  `display_name` fields and the same form rules, plus `method` (three native radios `pix`, `credit`, `debit` in one
+  `fieldset` with a `legend`, each `required`, none pre-checked; the only radios allowed), hidden `kind=one_off` and
+  `currency=BRL` (`routeDonation` has no default), `email` (`type="email"`, `required`, `maxlength="254"`; the server is the
+  only validator) and `consent` (one native checkbox, `value="1"`, `required`, never pre-ticked, never ticked by script; the
+  only checkbox allowed), whose one wrapping label links the locale Terms and Privacy Policy pages once each, in a new tab
+  (`target="_blank"`, `rel` holding `noopener`; C11, D-121). No path A control is `disabled` (a disabled control is left out of
+  the post). No `box` (the server sets the box of a one-off, D-120), no `cycles`, no
+  `discord`: each is an unknown field. A nameless method `fieldset` is the one more form-associated element allowed (never
+  `disabled`). The block also holds three return notes, `#obrigado`, `#pendente` and `#nao-concluido` (each with the `thanks-note` class,
+  shown only by `:target`, `role="status"`), the fragments of the service's path A return URLs; they say nothing about the
+  donor or a payment, and the page never reads the query string. The guard reads the shape the way the service does: any
+  phase 3 key makes the form a phase 3 form, so the phase 2 form never carries one, and the build compares the shape with
+  `openPhases`; the live monitor accepts either shape. Script, only as enhancement: the consent error line (icon and words,
+  `aria-describedby` set only while it shows) instead of the browser bubble, and a summary line (`aria-live="polite"`, rewritten only when its text changes) that
+  repeats the amount as typed and the chosen method, never the e-mail and never a figure of its own. Words live in
+  `donations.pathA.*`; the phase 2 words stay in `donations.open.*` until the phase 2 form is removed after the opening.
+- **Phase 3 (c) (`openPhases: [a, c]`; donations contract phase 3 v2.2, sections G6 and (c); P3-C-8).** The path A form
+  with one more `method` radio, `card_intl` (international card through Stripe, priced in BRL; the service checks the R$ 20
+  minimum) and the words of `donations.pathC.*` that no longer name Mercado Pago as the only place to pay; the return notes
+  stay the three of path A (the Stripe `cancel_url` returns to `#nao-concluido`). Every other field and rule of path A holds. The guard reads a form with a
+  `card_intl` radio as path C. The support CSP `form-action` then also lists `https://checkout.stripe.com` and
+  `https://pay.empirecommunity.org` (routing-locale section 6), and **only then**: the opening release changes
+  `donations.openPhases`, `nginx/nginx.conf` and the legal texts together. The build refuses `[a, c]` unless all four Terms
+  and Privacy files are at exactly `version: "3.2"` (`PATH_C_LEGAL_VERSION`; 1.4: 3.1 before the Legal split of rev 12, where
+  3.1 became the small text with no phase and (c) moved to 3.2; the service's `consent_versions` moves in the
+  same window); the HTTP test compares the served header with `openPhases`; the live monitor accepts the two hosts only on a
+  live page that carries the path C form. No payment host is written in the page. Both hosts are tied to `c`, whatever
+  product each route uses at the moment, so a route switch needs no site release (donations contract 2.2, G6 and G4).
 - **Goal is a milestone, not an end (D-22).** Reaching it (`remainingCents` is 0) switches the progress text to the
   required message `support.goal.reached`; nothing is hidden, closed or marked as complete. Ongoing community costs
   (power, upgrades, hosting, domains) are part of the same later donation contract.
@@ -434,6 +506,7 @@ Rules:
   word "Pix" and "Mercado Pago" in any page text are reported as a **warning** with their locations, for the PR
   reviewer to confirm they do not suggest a donation can be made now. The scheduled integrity check applies the same
   rules to the delivered pages ([deploy](deploy.md) section 8).
+  The phase (c) hosts `checkout.stripe.com` and `pay.empirecommunity.org` are markers too; the one exception is `pay.empirecommunity.org` written as plain text in the four legal sources and their built pages (never in `href`, `action`, `src` or any other attribute).
 - **No analytics beacon on the support pages**, and their CSP omits the Cloudflare analytics hosts (routing-locale
   section 6); Cloudflare HTML-rewriting features are off site-wide (routing-locale section 5). This setting is kept
   from launch so that the later donation contract starts from the strict baseline; any change to it belongs to that
@@ -450,8 +523,103 @@ Rules:
   **stays available at launch by default**, because a physical part handles no money. The owner can reverse this by
   setting `accepted: false` or omitting the key. Part photos and `alt` follow
   section 2. Part names are Localized; `acquiredOn` is not displayed unless the owner asks.
+- **Parts received in kind (1.3, PLAN-INKIND; Design Site IA 14).** `receivedParts` is its own list, apart from
+  `parts`. Each item is strict: `id`, `name` (Localized), `quantity` (1 to 99), an optional `receivedOn` and an
+  optional `supporter`.
+  - **No price, no money.** The item has no price or amount field, and the strict schema refuses one. A received part
+    is **never counted** in `securedCents`, `remainingCents`, `progress`, the donations snapshot's totals, the
+    balance, the month figure or any other figure. It is a list, not a value.
+  - **`receivedOn`** is a real `YYYY-MM-DD` day, not after the build day. Absent means the day is not shown.
+  - **`supporter`** is `{nickname, consent}`. The consent block is the one of `team.yaml` (section 9): `given` and
+    `isAdult` literal `true`, `recordedOn`, `evidenceRef`, `historyNoticeGiven: true`, `reviewOn`. Its `scope` is
+    exactly `[nickname]`.
+    - There is never a `name` field, a contact or any other personal datum.
+    - The build fails on a supporter without a valid consent block.
+    - The build fails on **any** supporter while the site's Privacy text is below 3.1, the version that covers
+      in-kind supporters. Until then every item is anonymous.
+    - The page renders only the nickname. The same review item as section 9 applies: free text must not carry a
+      real name.
+  - The page shows the list under its own heading, apart from the parts bought with money and from the goal progress.
+    An item with no `supporter` shows no name, and one with no `receivedOn` shows no date.
 - The page shows: goal title and description, progress (secured of target), parts with status, what was bought, part
   donation route (if shown), and the donations-not-open block. Same content in both locales (C-3).
+
+### 10.1 The money pages and the contribution month (1.1, SITE-IA; owner decisions 2026-12-08; 1.2, SITE-IA-FORM)
+
+Routes and serving rules: [routing-locale](routing-locale.md) 1.2 (`support`, `contribute`, `contribute-form`,
+`transparency`, `planning`; no beacon and `no-referrer` on all five; the form CSP on `contribute-form` only, the same
+policy with `form-action 'none'` on the other four). Structure and copy outline: the note "Design Site IA"
+(Bússola). This section moves what section 10 says about "the Support page" and fixes the one figure the site computes.
+Where section 10 above names the Support page for the donations block, the form, the panel or their scripts, read the
+page of the table below; every other rule of section 10 (the strict schema, the parse5 guard and its rules, the
+`openPhases` gate, the four places of the checkout host) is unchanged.
+
+| Page | Carries | Never carries |
+|---|---|---|
+| `contribute-form` (1.2) | The one donations block (`data-donations`, `not-open` or `open`) and the form of the phase in `openPhases`, with the form script | a return note, the panel |
+| `contribute` | Open: a link to `contribute-form`, the head figures read from the snapshot (`data-donations-panel` and the panel script), and the return notes (`.thanks-note:target`; phase 2: `#obrigado` only; path A: `#obrigado`, `#pendente` and `#nao-concluido`). Not open: the "soon" notice and the not-open sentence, with no marker and no link to the form. The gateways return here (`/<locale>/contribute/` and its fragments) | a `data-donations` block marker in any state, a form, a named control |
+| `transparency` | The panel (`DonationsPanel`): the head figures and the statement rows from the snapshot | a form, a named control, a return note |
+| `planning` | What was already done, read from the snapshot's `out[]` (the owner's recorded expenses, as published), and the goal from `support.yaml`; monthly costs and next steps marked as coming soon until the owner supplies them (C-4: nothing invented) | a form, a figure not in the snapshot or the site data |
+| `support` | Help channels; one line pointing to Contribute. **Until the Donations release that moves the return addresses to `/<locale>/contribute/`, plus 7 days** (older checkouts: Mercado Pago 30 min, Stripe up to 73 h 1 min), and only while `donations.status` is `open` (no checkout can return while it is `not-open`), it also keeps the three return notes, with the same ids and class, outside any block and with no `data-donations` marker | a form, a named control, the panel |
+
+- **The payment guard follows the table.** `check-dist` and the live monitor: the donations block and the form only on
+  `contribute-form` (1.2); a `Donations*.js` script only on `contribute-form` (the form) and on `contribute`,
+  `transparency` and `planning` (the panel); the `data-donations` block marker on no other page (the
+  `data-donations-panel` root is the panel's, allowed where the panel is); on `support`, during the window above, the three notes and nothing else of the block. The guard,
+  the HTTP test and the integrity monitor change in the same release as the pages (the monitor runs from `main`).
+- **Legal texts are not changed by this version.** Terms and Privacy still name "the Support page"; the page-name
+  references move in Legal 3.1, approved by the owner. Until then the Support page's pointer line is what links the
+  two.
+- **Donor rows.** Every donation row shows its `seq` ("nº 12"); a row with no name reads "Contribuição anônima nº 12" /
+  "Anonymous contribution no. 12". Nothing else about a donation is shown (section 6 of the donations contract: no
+  method, time of day, gateway or fee).
+- **Fees.** The snapshot publishes the fees only as one all-time figure (`received.feesCents`). The page shows that
+  figure in the head, never a fee per row. The monthly fee row the owner chose needs per-month fees from the service
+  (snapshot 4, a later contract round) and is not built before it.
+- **No running balance yet.** A "balance after" column needs every row since opening and the fees per month; the
+  snapshot holds the latest 100 donations and an all-time fee figure, so the column would not end at
+  `balance.calculatedCents`. It comes with snapshot 4.
+- **Balance wording.** The balance is `balance.calculatedCents`, labelled as calculated and checked monthly by the
+  owner, with `reconciledOn` when it is not null. It is never called the account balance alone.
+
+**The contribution month (owner decision).** A month starts on the last business day of the previous calendar month
+and ends the day before the last business day of its own month. Business days are Monday to Friday except the
+national bank holidays below. Days are calendar days in `America/Sao_Paulo`.
+
+- `lastBusinessDay(year, month)`: the last day of the calendar month that is Monday to Friday and not a holiday.
+- Holidays: the fixed days 01-01, 04-21, 05-01, 09-07, 10-12, 11-02, 11-15, 11-20, 12-25, and, from Easter Sunday `E`
+  (Gregorian computus), `E − 48` and `E − 47` (Carnival Monday and Tuesday), `E − 2` (Good Friday) and `E + 60`
+  (Corpus Christi). The list changes only by an amendment of this contract. **Open for the owner:** 31 December (a
+  business day under this list).
+- `contributionMonth(day)`: when `day >= lastBusinessDay(year and month of day)`, the next calendar month, otherwise
+  the calendar month of `day`; the result is `YYYY-MM`. `startsOn(M)` is `lastBusinessDay` of the month before `M`;
+  `endsOn(M)` is the day before `lastBusinessDay(M)`.
+- One pure function in `src/lib` (no clock inside; the caller passes the day), with these test values:
+  `lastBusinessDay` 2026-11 → 2026-11-30, 2026-12 → 2026-12-31, 2027-01 → 2027-01-29, 2028-02 → 2028-02-25
+  (Carnival), 2029-03 → 2029-03-29 (Good Friday), 2029-05 → 2029-05-30 (Corpus Christi), 2033-02 → 2033-02-25;
+  `contributionMonth` 2026-11-29 → 2026-11, 2026-11-30 → 2026-12, 2028-02-24 → 2028-02, 2028-02-25 → 2028-03,
+  2026-12-31 → 2027-01; Easter 2027-03-28 and 2029-04-01. The Donations service will implement the same rule when it
+  publishes the figure itself (snapshot 4), from the same list and the same test values.
+
+**"Raised this month", computed by the site until snapshot 4 publishes it:**
+
+- The open month is `contributionMonth` of the São Paulo day of the snapshot's `generatedAt` (never the visitor's
+  clock: the figure then always matches the data it was computed from).
+- `raised` = the sum of `cents` of the `donations[]` rows whose `date` is from `startsOn` to `endsOn` (string
+  comparison of `YYYY-MM-DD`), and `count` the number of those rows.
+- **Rendered only when the list is complete:** `received.count === donations.length` (the parser already requires
+  `donations.length === min(count, 100)`, so this means at most 100 donations since opening). Otherwise the figure is
+  not rendered (C-4), because rows of the open month can sit beyond the latest 100: the list is ordered by `seq`, and a
+  late approval (a Stripe payment credited by the backstop up to 73 hours later) has a higher `seq` than rows with a
+  later date, so the date of the oldest listed row does not bound the month.
+- What the figure means, said with it: the contributions approved in the period, before fees; a partial refund
+  lowers its row and a full refund or chargeback removes it, so the figure can go down after the fact. Snapshot 4 may
+  change this when the service publishes the figure (refunds counted in the month they happen); the page then reads
+  the service's value and drops this computation.
+- The period is always written out ("dezembro de 2026, de 30/11 a 30/12"; "December 2026, from Nov 30 to Dec 30").
+- Tests: the boundary days above, an empty month (0 shown when the list is complete), a list of 100 with
+  `received.count` 101 (not rendered), and a `generatedAt` of 02:59Z on a boundary day (still the previous São Paulo
+  day).
 
 ## 11. Legal pages (Terms and Privacy)
 

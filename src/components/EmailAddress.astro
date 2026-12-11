@@ -1,0 +1,13 @@
+---
+// An e-mail address that may break only right after the `@`, and only when it does not fit (Design Site IA 12.6: narrow
+// screens and enlarged text, WCAG 1.4.10). The outer span keeps the pieces together inside a flex link; copied text is the
+// plain address. Keep the markup on one line: a newline between the pieces would become a space inside the address.
+interface Props {
+  address: string;
+}
+
+const { address } = Astro.props;
+const at = address.indexOf('@') + 1;
+---
+
+<span><span class="whitespace-nowrap">{address.slice(0, at)}</span><wbr /><span class="whitespace-nowrap">{address.slice(at)}</span></span>

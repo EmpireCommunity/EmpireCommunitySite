@@ -3,6 +3,8 @@
 // in Title, description in Body-sm, status on the right, then the links. Desktop: one line. Tablet: name and status on
 // top, the rest below. Mobile: stacked. The row is not a link; only the links inside it are (R-4). Put rows in a
 // <ul class="border-b border-pauta"> so the last one is closed by a rule.
+import EmailAddress from './EmailAddress.astro';
+
 interface Props {
   name: string;
   description?: string | undefined;
@@ -12,15 +14,21 @@ interface Props {
   wide?: boolean;
   /** Makes the name itself the link (an address that answers): 44 px touch target, underlined like every link. */
   nameHref?: string | undefined;
+  /** A list of channels: a name does not break (an e-mail only after its `@`, when it does not fit), and from 1024 px its column fits one (22rem). For rows with no status or links. */
+  whole?: boolean;
 }
 
-const { name, description, linksColumn = false, wide = false, nameHref } = Astro.props;
+const { name, description, linksColumn = false, wide = false, nameHref, whole = false } = Astro.props;
 // An address (`github.com/EmpireCommunity`) may break after a slash, never inside a word.
 const nameParts = name.split('/');
+const isEmail = whole && name.includes('@');
+const nameBreaks = whole ? (isEmail ? '' : 'whitespace-nowrap') : '[overflow-wrap:anywhere]';
 const hasStatus = Astro.slots.has('status');
 const hasLinks = Astro.slots.has('links');
 // Class names are written out in full so Tailwind can see them.
-const columns = hasStatus
+const columns = whole
+  ? 'lg:grid-cols-[22rem_minmax(0,1fr)]'
+  : hasStatus
   ? linksColumn
     ? wide
       ? 'lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_11rem_9rem]'
@@ -35,12 +43,14 @@ const linksStart = hasStatus ? 'lg:col-start-4' : 'lg:col-start-3';
 ---
 
 <li class={`grid gap-x-24 gap-y-8 border-t border-pauta py-16 sm:grid-cols-[1fr_auto] ${columns}`}>
-  <p class="font-display text-title text-papel [overflow-wrap:anywhere] sm:col-start-1 lg:row-start-1">
+  <p class:list={['font-display text-title text-papel sm:col-start-1 lg:row-start-1', nameBreaks]}>
     {
       nameHref === undefined ? (
         nameParts.map((part, index) => (index === 0 ? part : <>/<wbr />{part}</>))
       ) : (
-        <a href={nameHref} class="link-text -my-8 inline-block py-8">{nameParts.map((part, index) => (index === 0 ? part : <>/<wbr />{part}</>))}</a>
+        <a href={nameHref} class="link-text -my-8 inline-block py-8">
+          {isEmail ? <EmailAddress address={name} /> : nameParts.map((part, index) => (index === 0 ? part : <>/<wbr />{part}</>))}
+        </a>
       )
     }
   </p>

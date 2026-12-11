@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   SITE_ORIGIN, WORKER_CONFIG_URL, discordEntry, discordRedirect, discordRetryDelay, findingLevel, inviteLookup, inviteGuild, inviteLinks,
-  liveMembers, memberAgreement, noPayment, publicDestination, publicHeaders, rewriting, rootRedirect, sitemapUrls, siteUrl,
+  liveMembers, memberAgreement, noPayment, publicDestination, publicHeaders, rewriting, donationsOpen, strictPage, rootRedirect, sitemapUrls, siteUrl,
   workerCopies, type PublicResponse,
 } from '../scripts/lib/integrity-rules.ts';
 
@@ -158,11 +158,32 @@ test('public header invariants detect missing headers, CSP changes, cookies and 
     assert.ok(publicHeaders(response, true).length > 0, key);
   }
   assert.ok(publicHeaders(snapshot('', 200, headers), false).length > 0);
+  // SITE-IA: a strict page without the form is refused the payment host, and passes only with form-action 'none'.
+  const strict = { ...headers, 'content-security-policy': headers['content-security-policy'].replace("'self' https://www.mercadopago.com.br", "'none'") };
+  assert.deepEqual(publicHeaders(snapshot('', 200, strict), false, true), []);
+  assert.ok(publicHeaders(snapshot('', 200, headers), false, true).length > 0);
+});
+
+test('the support CSP carries the phase (c) hosts exactly while the live page carries the phase (c) form (donations contract G6)', () => {
+  const policy = (hosts: string) => `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' ${hosts}; frame-ancestors 'none'`;
+  const closed = policy('https://www.mercadopago.com.br');
+  const open = policy('https://www.mercadopago.com.br https://checkout.stripe.com https://pay.empirecommunity.org');
+  const radios = ['pix', 'credit', 'debit', 'card_intl'].map((value) => `<input type="radio" name="method" value="${value}" required>`).join('');
+  const international = supportDocument(openBlock(formTo('/donations/api/v1/checkout').replace('<button', `${radios}<button`)));
+  const cspProblem = (html: string, csp: string) => publicHeaders(snapshot(html, 200, { 'content-security-policy': csp }), true).includes('Unexpected content-security-policy');
+  assert.equal(cspProblem(international, open), false);
+  assert.equal(cspProblem(international, closed), true, 'the phase (c) form without its hosts');
+  assert.equal(cspProblem(supportDocument(openBlock()), closed), false);
+  assert.equal(cspProblem(supportDocument(openBlock()), open), true, 'the hosts while phase (c) is closed');
+  assert.equal(cspProblem(supportDocument('<p data-donations="not-open">x</p>'), open), true, 'the hosts while not open');
 });
 
 test('member timestamps cannot be in the future beyond the five-minute clock-skew margin (regression)', () => {
   for (const [updatedAt, valid] of [
     ['2026-11-12T00:05:00Z', true], ['2026-11-12T00:05:00.001Z', false], ['2099-01-01T00:00:00Z', false],
+    // B-T23-MS: Date.parse drops what is past the millisecond, so a sub-millisecond excess used to pass the margin.
+    ['2026-11-12T00:05:00.0000Z', true], ['2026-11-12T00:05:00.0001Z', false], ['2026-11-12T00:05:00.000999Z', false], ['2026-11-12T00:04:59.9999Z', true],
+    ['2026-11-12T01:05:00.0001+01:00', false], ['2026-11-12T01:05:00.0000+01:00', true],
   ] as const) {
     const text = JSON.stringify({ schema: 1, discord: { members: 888, source: 'discord-invite', updatedAt } });
     assert.equal(liveMembers(text, now).length === 0, valid, updatedAt);
@@ -230,4 +251,25 @@ test('member count agreement: only the count and guild are read, a refused looku
   // The message never carries any part of Discord's answer.
   const text = JSON.stringify(outcome(400, lookup(888)));
   assert.ok(!text.includes('secret-name'));
+});
+
+test('a strict page without the form refuses forms, named controls, a late charset and a missing no-referrer', () => {
+  const page = (head: string, body = '') => `<!doctype html><html lang="en"><head>${head}</head><body>${body}</body></html>`;
+  const good = '<meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>x</title>';
+  assert.deepEqual(strictPage(page(good, '<p>ok</p>')), []);
+  for (const body of ['<form></form>', '<input name="amount">']) assert.ok(strictPage(page(good, body)).length > 0, body);
+  assert.ok(strictPage(page('<title>x</title><meta charset="utf-8"><meta name="referrer" content="no-referrer">')).length > 0);
+  assert.ok(strictPage(page('<meta charset="utf-8"><title>x</title>')).length > 0);
+  assert.equal(donationsOpen(page(good, '<p>ok</p>')), false);
+});
+
+test('critical: a released form page with the open form says donations are open, so a ledger page may carry its panel (Ensaio, SITE-IA-QA)', () => {
+  assert.equal(donationsOpen(supportDocument(openBlock())), true);
+});
+
+test('critical: the form page carries neither the transparency panel nor its script (site-data 10.1; Ensaio, SITE-FORM-QA)', () => {
+  assert.deepEqual(noPayment(supportDocument(openBlock()), true, 'pt-br'), []);
+  for (const extra of ['<div data-donations-panel hidden></div>', '<script type="module" src="/_astro/DonationsFigures.x.js"></script>']) {
+    assert.ok(noPayment(supportDocument(openBlock() + extra), true, 'pt-br').length > 0, extra);
+  }
 });

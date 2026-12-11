@@ -6,14 +6,16 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Version updates wait 14 days after publication (the 2-week rule of PEND-FIX); security updates ignore the cooldown.
     cooldown:
-      default-days: 3
-    # TypeScript 7 and @types/node 26 break the build; lift these when the toolchain supports them.
+      default-days: 14
+    # TypeScript 7 breaks the build (typescript-eslint and astro check reject it) and the runtime is Node 24 (D-10), so
+    # @types/node stays on 24; lift these when the toolchain and the runtime move.
     ignore:
       - dependency-name: typescript
         versions: ['>=7.0.0']
       - dependency-name: '@types/node'
-        versions: ['>=26.0.0']
+        versions: ['>=25.0.0']
     groups:
       npm:
         patterns: ['*']
@@ -21,6 +23,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # The runtime is Node 24 (D-10): no Node 25 or later image until the owner decides to move.
+    ignore:
+      - dependency-name: node
+        versions: ['>=25.0.0']
     groups:
       docker:
         patterns: ['*']

@@ -5,6 +5,7 @@
 // what does not fit (`.donor-name`, fixed maximum width, T-56 V3). The owner's own text (payee, justification, reason)
 // isolates its direction too (`.text-isolate`, `dir="auto"`), so a right-to-left line cannot reorder the cells around it. The document is a parameter, so the tests can run the
 // same code against a stand-in that throws on any other way of writing text.
+import { monthFigure } from './contribution-month.ts';
 import { formatCents, formatDay, formatGeneratedAt, formatSigned } from './donations-snapshot.ts';
 import type { Adjustment, Donation, Expense, ExpenseCategory, Snapshot } from './donations-snapshot.ts';
 
@@ -28,6 +29,10 @@ export interface PanelLabels {
   owner: string;
   /** The small marker on a row that replaces an earlier one (contract 6.13). */
   corrected: string;
+  /** The number cell of a contribution, with `{seq}` (site-data 10.1). */
+  seq: string;
+  /** The period line of the month figure, with `{month}`, `{year}`, `{from}` and `{to}`. */
+  monthPeriod: string;
   categories: Readonly<Record<ExpenseCategory, string>>;
 }
 
@@ -82,12 +87,21 @@ function nameCell(doc: PanelDocument, name: string | null, labels: PanelLabels):
   return cell(doc, `${CELL} text-papel`, span);
 }
 
+/** Below 768 px the number and the date share the first line; the name and the amount take a line each (Design Site IA 12.6). */
+const DONATION_ROW = `${ROW} max-md:grid-cols-[auto_1fr] max-md:gap-x-12`;
+const WIDE_CELL = 'max-md:col-span-2';
+
 export function donationRow(doc: PanelDocument, donation: Donation, lang: string, labels: PanelLabels): PanelElement {
-  const tr = make(doc, 'tr', ROW);
+  const tr = make(doc, 'tr', DONATION_ROW);
+  const name = nameCell(doc, donation.name, labels);
+  const amount = amountCell(doc, 'in', donation.cents, lang, labels.received);
+  name.className = `${name.className} ${WIDE_CELL}`;
+  amount.className = `${amount.className} ${WIDE_CELL}`;
   tr.append(
+    textCell(doc, `${CELL} whitespace-nowrap tabular-nums max-md:pr-0`, labels.seq.replace('{seq}', String(donation.seq))),
     textCell(doc, `${CELL} whitespace-nowrap tabular-nums`, formatDay(donation.date, lang)),
-    nameCell(doc, donation.name, labels),
-    amountCell(doc, 'in', donation.cents, lang, labels.received),
+    name,
+    amount,
   );
   return tr;
 }
@@ -122,9 +136,15 @@ export function adjustmentRow(doc: PanelDocument, adjustment: Adjustment, lang: 
   return tr;
 }
 
-/** Every listed row, newest first as the snapshot gives them. */
+/**
+ * Every listed row, newest day first and, among rows of one day, the higher number first (Design Site IA 16). The snapshot and its
+ * cut of 100 stay in number order; a contribution the owner records later can carry a high number and an old day, so the numbers
+ * shown may not run in sequence. The sort works on a copy.
+ */
 export function donationRows(doc: PanelDocument, snapshot: Snapshot, lang: string, labels: PanelLabels): PanelElement[] {
-  return snapshot.donations.map((donation) => donationRow(doc, donation, lang, labels));
+  return [...snapshot.donations]
+    .sort((a, b) => b.date.localeCompare(a.date) || b.seq - a.seq)
+    .map((donation) => donationRow(doc, donation, lang, labels));
 }
 
 /**
@@ -144,6 +164,26 @@ export function expenseRows(doc: PanelDocument, snapshot: Snapshot, lang: string
 
 export function adjustmentRows(doc: PanelDocument, snapshot: Snapshot, lang: string, locale: PanelLocale, labels: PanelLabels): PanelElement[] {
   return newestFirst(snapshot.adjustments).map((adjustment) => adjustmentRow(doc, adjustment, lang, locale, labels));
+}
+
+/** The month figure and its period in words, or `undefined` when the published list cannot back one (site-data 10.1). */
+export function monthFields(snapshot: Snapshot, lang: string, template: string): Record<'month' | 'monthPeriod', string> | undefined {
+  const figure = monthFigure(snapshot);
+  if (figure === undefined) return undefined;
+  const format = (day: string, options: Intl.DateTimeFormatOptions): string =>
+    new Intl.DateTimeFormat(lang, { timeZone: 'UTC', ...options }).format(new Date(`${day}T00:00:00Z`));
+  const short: Intl.DateTimeFormatOptions = lang.toLowerCase() === 'en-us' ? { month: 'short', day: 'numeric' } : { day: '2-digit', month: '2-digit' };
+  const words: Record<string, string> = {
+    month: format(`${figure.key}-01`, { month: 'long' }),
+    year: figure.key.slice(0, 4),
+    // "Nov 30" never splits across two lines (the template keeps the whole range together the same way).
+    from: format(figure.startsOn, short).replaceAll(' ', ' '),
+    to: format(figure.endsOn, short).replaceAll(' ', ' '),
+  };
+  return {
+    month: formatCents(figure.raisedCents, lang),
+    monthPeriod: template.replace(/\{(\w+)\}/g, (placeholder, name: string) => words[name] ?? placeholder),
+  };
 }
 
 const sumCents = (rows: readonly { cents: number }[]): number => rows.reduce((total, row) => total + row.cents, 0);

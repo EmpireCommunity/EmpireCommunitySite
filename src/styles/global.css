@@ -229,7 +229,7 @@
   }
 }
 
-/* Goal progress (Apoiar): a native <progress>, square, 8 px high; the fill is a money value, so it uses livro-entrada. */
+/* Goal progress (Contribute and Planning):a native <progress>, square, 8 px high; the fill is a money value, so it uses livro-entrada. */
 @utility goal-bar {
   appearance: none;
   display: block;
@@ -340,8 +340,9 @@
 }
 
 /*
- * The thank-you note of the Support page (donations contract section 2, B-T74): shown only to someone who returns from a
- * payment, by the fixed `#obrigado` fragment of the return address. CSS only: the page never reads the query string.
+ * The return notes of the Contribute page, kept on Support while the service still returns there (donations contract
+ * section 2, B-T74): shown only to someone who returns from a payment, by the fixed fragment of the return address
+ * (`#obrigado`, `#pendente`, `#nao-concluido`). CSS only: the page never reads the query string.
  */
 .thanks-note {
   display: none;

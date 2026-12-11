@@ -1,0 +1,53 @@
+---
+// The form page (site-data 10.1, Design Site IA 13): the only page of the site that takes input. A step of Contribuir:
+// no local nav, goal or figures. The site never receives money (D-28): while not open there is one
+// `data-donations="not-open"` block, so a saved link never meets a broken page; once open there is one
+// `data-donations="open"` block whose form posts to the donations service. Either way no payment instruction, account
+// data or provider link is written in the page. The return notes are on Contribuir (and on Suporte until the service
+// returns there no more).
+import type { GetStaticPaths } from 'astro';
+import DonationsOpen from '../../../components/DonationsOpen.astro';
+import Index from '../../../components/Index.astro';
+import IndexSection from '../../../components/IndexSection.astro';
+import LinkedText from '../../../components/LinkedText.astro';
+import PageHead from '../../../components/PageHead.astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { t } from '../../../i18n/index.ts';
+import { LOCALES, isLocale, routePath } from '../../../lib/routes.ts';
+import { getSupport } from '../../../lib/support.ts';
+
+export const getStaticPaths = (() => LOCALES.map((locale) => ({ params: { locale } }))) satisfies GetStaticPaths;
+
+const { locale } = Astro.params;
+if (!isLocale(locale)) throw new Error(`unexpected locale: ${locale}`);
+
+const support = await getSupport(locale);
+const donationsOpen = support.donations.status === 'open';
+// Phase 3 path A (`donations.openPhases` holds `a`) replaces the phase 2 form; until the opening release the phase 2 form stays
+// (donations contract phase 3, section 0 "Transition": the service refuses the new keys while `a` is closed).
+const pathA = support.donations.openPhases.includes('a');
+// Phase (c) adds the international card to the path A form; the schema refuses `c` without `a`.
+const pathC = support.donations.openPhases.includes('c');
+---
+
+<BaseLayout locale={locale} routeKey="contribute-form">
+  <PageHead title={t(locale, 'contributeForm.title')} lead={t(locale, 'contributeForm.lead')} wide />
+  <div class="frame pt-24 lg:pt-32">
+    <Index closed>
+      {
+        donationsOpen ? (
+          <DonationsOpen locale={locale} pathA={pathA} pathC={pathC} />
+        ) : (
+          <IndexSection title={t(locale, 'contributeForm.section')}>
+            <p data-donations="not-open" class="max-w-[72ch] text-body text-papel">{t(locale, 'support.donations.notOpen')}</p>
+          </IndexSection>
+        )
+      }
+    </Index>
+
+    <div class="flex max-w-[72ch] flex-col gap-12 py-32 text-body text-papel-suave">
+      <p><a href={routePath(locale, 'contribute')} class="link-text inline-flex min-h-[44px] items-center">{t(locale, 'contributeForm.back')}</a></p>
+      <p><LinkedText text={t(locale, 'money.help')} links={{ support: { href: routePath(locale, 'support'), label: t(locale, 'nav.support') } }} /></p>
+    </div>
+  </div>
+</BaseLayout>

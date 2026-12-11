@@ -4,7 +4,7 @@
 // with `textContent` only. No data, no section (site rule R-6); a failed or invalid answer shows one plain sentence and
 // never a partial list; labels that did not arrive mean nothing renders at all. The request is same-origin with no redirect,
 // the answer must be JSON and no larger than `MAX_BODY_CHARS`, and it is checked before it is parsed. No cookie, no storage, no credentials.
-import { adjustmentRows, donationRows, expenseRows, fieldValues } from './donations-render.ts';
+import { adjustmentRows, donationRows, expenseRows, fieldValues, monthFields } from './donations-render.ts';
 import type { PanelDocument, PanelElement, PanelLabels, PanelLocale } from './donations-render.ts';
 import { EXPENSE_CATEGORIES, TRANSPARENCY_PATH, hasData, parseSnapshot } from './donations-snapshot.ts';
 import type { Snapshot } from './donations-snapshot.ts';
@@ -55,17 +55,21 @@ export interface PanelEnv {
 
 /** The labels sit in `data-label-*` attributes written by the server from the locale messages; one missing means no render. */
 function labelsOf(root: PanelNode): PanelLabels | undefined {
-  const { labelAnonymous, labelReceived, labelSpent, labelPerson, labelOwner, labelCorrected } = root.dataset;
+  const { labelAnonymous, labelReceived, labelSpent, labelPerson, labelOwner, labelCorrected, labelSeq, labelMonthPeriod } = root.dataset;
   if (labelAnonymous === undefined || labelReceived === undefined || labelSpent === undefined || labelPerson === undefined || labelOwner === undefined || labelCorrected === undefined) {
     return undefined;
   }
+  if (labelSeq === undefined || labelMonthPeriod === undefined) return undefined;
   const categories = {} as Record<(typeof EXPENSE_CATEGORIES)[number], string>;
   for (const category of EXPENSE_CATEGORIES) {
     const label = root.dataset[`labelCategory${category.charAt(0).toUpperCase()}${category.slice(1)}`];
     if (label === undefined) return undefined;
     categories[category] = label;
   }
-  return { anonymous: labelAnonymous, received: labelReceived, spent: labelSpent, person: labelPerson, owner: labelOwner, corrected: labelCorrected, categories };
+  return {
+    anonymous: labelAnonymous, received: labelReceived, spent: labelSpent, person: labelPerson, owner: labelOwner, corrected: labelCorrected,
+    seq: labelSeq, monthPeriod: labelMonthPeriod, categories,
+  };
 }
 
 /**
@@ -108,14 +112,19 @@ function setHidden(root: PanelNode, selector: string, hidden: boolean): void {
 function show(root: PanelNode, snapshot: Snapshot, labels: PanelLabels, env: PanelEnv): void {
   const { doc, lang } = env;
   const locale: PanelLocale = lang.toLowerCase() === 'en-us' ? 'en-us' : 'pt-br';
-  for (const [name, value] of Object.entries(fieldValues(snapshot, lang))) {
+  const month = monthFields(snapshot, lang, labels.monthPeriod);
+  for (const [name, value] of Object.entries({ ...fieldValues(snapshot, lang), ...month })) {
     for (const element of root.querySelectorAll(`[data-field="${name}"]`)) element.textContent = value;
   }
   root.querySelector('[data-rows="donations"]')?.replaceChildren(...donationRows(doc, snapshot, lang, labels));
   root.querySelector('[data-rows="out"]')?.replaceChildren(...expenseRows(doc, snapshot, lang, locale, labels));
   root.querySelector('[data-rows="adjustments"]')?.replaceChildren(...adjustmentRows(doc, snapshot, lang, locale, labels));
-  setHidden(root, '[data-block="donations"]', snapshot.donations.length === 0);
-  setHidden(root, '[data-block="out"]', snapshot.out.length === 0);
+  setHidden(root, '[data-block="month"]', month === undefined);
+  // A statement says "none" instead of hiding the table (Design Site IA 12.4): the table stays, one row says it is empty.
+  setHidden(root, '[data-block="donations"]', false);
+  setHidden(root, '[data-block="donations-empty"]', snapshot.donations.length > 0);
+  setHidden(root, '[data-block="out"]', false);
+  setHidden(root, '[data-block="out-empty"]', snapshot.out.length > 0);
   setHidden(root, '[data-block="adjustments"]', snapshot.adjustments.length === 0);
   setHidden(root, '[data-block="adjustments-line"]', snapshot.adjustments.length === 0);
   setHidden(root, '[data-block="owner-note"]', snapshot.out.length === 0 && snapshot.adjustments.length === 0);
@@ -156,7 +165,8 @@ export async function startPanel(root: PanelNode | null, env: PanelEnv): Promise
     if (body === undefined) return unavailable(root);
     const snapshot = parseSnapshot(JSON.parse(body));
     if (snapshot === undefined) return unavailable(root);
-    if (hasData(snapshot)) show(root, snapshot, labels, env);
+    // The statement and the planning list (`data-show-empty`) also show an empty ledger; the figures alone do not (R-6).
+    if (hasData(snapshot) || root.dataset.showEmpty !== undefined) show(root, snapshot, labels, env);
   } catch {
     unavailable(root);
   } finally {

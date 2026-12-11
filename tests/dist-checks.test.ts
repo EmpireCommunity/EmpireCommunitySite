@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import {
-  analyticsBeacon, staleDates, discordLinks, gateCss, hasEffectiveDate, legalMarkdownHtml, hreflangReciprocity, headerLogoLink, htmlLang, mainContent, inlineExecutable, languageSelector, membersFallback, paymentGuard, personData, whatsappAbsent, whatsappInviteLink,
+  analyticsBeacon, staleDates, discordLinks, gateCss, hasEffectiveDate, legalMarkdownHtml, legalVersion, hreflangReciprocity, headerLogoLink, htmlLang, mainContent, inlineExecutable, languageSelector, membersFallback, paymentGuard, personData, whatsappAbsent, whatsappInviteLink,
 } from '../scripts/lib/dist-checks.ts';
 import { checkWorkflow } from '../scripts/lib/workflow-rules.ts';
 import { PENDING } from '../scripts/lib/pending.ts';
+import { PATH_A_LEGAL_VERSION } from '../scripts/lib/donations-checks.ts';
 
 const errors = (findings: { level?: string }[]) => findings.filter((f) => f.level === 'error').length;
 
@@ -19,7 +20,33 @@ test('payment guard refuses every marker of site-data section 10 and accepts the
     '12.345.678/0001-95', '123.456.789-09', 'write to someone@example.com',
   ];
   for (const text of bad) assert.equal(errors(paymentGuard(text, 'x.html', allowed)), 1, text);
+  for (const host of ['https://checkout.stripe.com/c/pay', 'pay.empirecommunity.org']) assert.equal(errors(paymentGuard(`<p>${host}</p>`, 'x.html', allowed)), 1, host);
   assert.equal(paymentGuard('contact@empirecommunity.org, p-3f9a1c7d2b40', 'x.html', allowed).length, 0);
+});
+
+const LEGAL_FILES = ['pt-br', 'en-us'].flatMap((locale) => ['terms-of-service', 'privacy-policy'].flatMap((slug) => [`src/content/legal/${locale}/${slug}.md`, `${locale}/${slug}/index.html`]));
+const OTHER_FILES = ['pt-br/support/index.html', 'src/data/support.yaml', 'src/i18n/messages/pt-br.json', 'x/pt-br/privacy-policy/index.html'];
+
+test('the pay host is plain text in the four legal sources and their built pages, and nowhere else (P3-C-8-FIX2)', () => {
+  const prose = ['pela nossa página de pagamento, em pay.empirecommunity.org.', '<p>em pay.empirecommunity.org</p>', 'our payment page (pay.empirecommunity.org), then', 'em pay.empirecommunity.org: o cartão'];
+  for (const text of prose) {
+    for (const file of LEGAL_FILES) assert.equal(paymentGuard(text, file, new Set()).length, 0, `${file}: ${text}`);
+    for (const file of OTHER_FILES) assert.equal(errors(paymentGuard(text, file, new Set())), 1, `${file}: ${text}`);
+  }
+});
+
+test('a link, form action or source to the pay host fails in legal pages too (P3-C-8-FIX2)', () => {
+  const linked = [
+    '<a href="https://pay.empirecommunity.org">x</a>', '<a href="//pay.empirecommunity.org/p">x</a>', '<a href="pay.empirecommunity.org">x</a>',
+    '<a title="a>b" href=" pay.empirecommunity.org ">x</a>', '<form action="https://pay.empirecommunity.org/p">', '<img src=pay.empirecommunity.org>',
+    '[pague](pay.empirecommunity.org)', '[pague](https://pay.empirecommunity.org)', '<https://pay.empirecommunity.org>', 'https://pay.empirecommunity.org',
+    'em pay.empirecommunity.org/p/abc', 'em pay.empirecommunity.org.evil.example', 'em evil-pay.empirecommunity.org', 'em pay.empirecommunity.org e <a href="https://pay.empirecommunity.org">aqui</a>',
+    'em checkout.stripe.com',
+    '[p]: pay.empirecommunity.org', '[p]:\npay.empirecommunity.org',
+    '[aqui]( pay.empirecommunity.org)',
+    '[aqui](\npay.empirecommunity.org)', '> [aqui](\n> pay.empirecommunity.org)',
+  ];
+  for (const text of linked) for (const file of LEGAL_FILES) assert.equal(errors(paymentGuard(text, file, new Set())), 1, `${file}: ${text}`);
 });
 
 test('inline script, style and handlers fail; external scripts and ld+json pass', () => {
@@ -211,9 +238,25 @@ test('the WhatsApp community link is allowed only on locale gate pages', () => {
   assert.equal(whatsappInviteLink(link, 'pt-br/discord/index.html', true).length, 0);
   assert.equal(whatsappInviteLink(link, 'pt-br/join/index.html', false).length, 1);
   assert.equal(whatsappInviteLink('<a href="https://empirecommunity.org/discord">WhatsApp</a>', 'pt-br/index.html', false).length, 0);
-  for (const encoded of ['chat&#46;whatsapp.com', 'chat&#x2E;whatsapp.com', 'chat&period;whatsapp.com', 'chat&#46whatsapp.com']) {
+  for (const encoded of ['chat&#46;whatsapp.com', 'chat&#x2E;whatsapp.com', 'chat&period;whatsapp.com', 'chat&#46whatsapp.com',
+    // B-HTML: what the old text reader missed and the parser reads (more than seven digits of padding, an upper-case X).
+    'chat&#x000002e;whatsapp.com', 'chat&#X2e;whatsapp.com', 'chat&#0000000046;whatsapp.com']) {
     assert.equal(whatsappInviteLink(`<a href="https://${encoded}/abc">`, 'pt-br/join/index.html', false).length, 1, encoded);
   }
+});
+
+test('the WhatsApp community link is found wherever an HTML page publishes it, and in plain files by their text', () => {
+  const host = 'chat.whatsapp.com/abc';
+  for (const [label, html] of [
+    ['text', `<p>https://${host}</p>`], ['a comment', `<!-- https://${host} -->`], ['a script string', `<script>var u="https://${host}"</script>`],
+    ['a data attribute', `<div data-x="https://${host}"></div>`], ['the noscript reading', `<noscript><a href="https://${host}">x</a></noscript>`],
+    ['a template', `<template><a href="https://${host}">x</a></template>`],
+  ] as const) {
+    assert.equal(whatsappInviteLink(html, 'pt-br/join/index.html', false).length, 1, label);
+  }
+  assert.equal(whatsappInviteLink('<p>chat. whatsapp.com</p><a href="https://example.org/chat">x</a>', 'pt-br/join/index.html', false).length, 0);
+  assert.equal(whatsappInviteLink(`a::after{content:"https://${host}"}`, 'assets/site.css', false).length, 1);
+  assert.equal(whatsappInviteLink(`{"u":"https://chat&#46;whatsapp.com/x"}`, 'data.json', false).length, 1, 'plain files keep the reference decoder');
 });
 
 test('check-dist reports D-41 for an invite outside the pt-BR gate, in HTML and in CSS, and none for that gate', () => {
@@ -265,11 +308,112 @@ test('check-dist passes the real PENDING.legalPages to the open gate: open fails
   }
 });
 
+// The path A gate rule is unit-tested in tests/donations-checks.test.ts; this run checks that check-dist reads the four real legal
+// front matter versions: path A fails unless all four are exactly `PATH_A_LEGAL_VERSION`, the version the service records
+// (Sentinela M1).
+test('check-dist reads the real Terms and Privacy versions for the path A gate (P3-SITE-A)', () => {
+  const versions = (['pt-br', 'en-us'] as const).flatMap((locale) => ['terms-of-service', 'privacy-policy'].map((slug) =>
+    legalVersion(readFileSync(`src/content/legal/${locale}/${slug}.md`, 'utf8'))));
+  const legal3 = versions.every((version) => version === PATH_A_LEGAL_VERSION);
+  const dist = mkdtempSync(join(tmpdir(), 'check-dist-'));
+  const file = join(dist, 'support-path-a.yaml');
+  writeFileSync(file, 'donations:\n  status: open\n  openPhases: [a]\n');
+  try {
+    const out = spawnSync(process.execPath, ['scripts/check-dist.ts', dist], { encoding: 'utf8', env: { ...process.env, CHECK_DIST_SUPPORT_DATA: file } }).stdout;
+    const gated = out.split('\n').some((line) => line.startsWith('::error file=src/data/support.yaml::') && line.includes(`donations.openPhases [a] needs Terms and Privacy at exactly ${PATH_A_LEGAL_VERSION}`));
+    assert.equal(gated, !legal3, legal3 ? 'path A passes the gate when all four texts match' : 'path A is gated while a text differs');
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
+});
+
+// The build refuses the name in the page loader; this run is the second hold, and the one a test can reach (Ensaio, INKIND-QA).
+// It runs over a copy of the sources, so it still fails if the call is dropped after the real texts have passed 3.1.
+test('critical: check-dist refuses a supporter name while a Privacy text is below 3.1', () => {
+  const dist = mkdtempSync(join(tmpdir(), 'check-dist-'));
+  const root = join(dist, 'repo');
+  const file = join(dist, 'support-supporter.yaml');
+  const consent = '{ given: true, isAdult: true, recordedOn: 2026-01-01, evidenceRef: ref-001, scope: [nickname], historyNoticeGiven: true, reviewOn: 2099-01-01 }';
+  writeFileSync(file, `donations:\n  status: not-open\nreceivedParts:\n  - id: hdd\n    name: { pt-br: HD, en-us: HDD }\n    quantity: 1\n    supporter: { nickname: Zyxwv, consent: ${consent} }\n`);
+  const refused = (privacyEnUs: string) => {
+    for (const dir of ['src/data', 'src/content', 'src/i18n/messages']) cpSync(dir, join(root, dir), { recursive: true });
+    for (const [locale, version] of [['pt-br', '3.1'], ['en-us', privacyEnUs]]) {
+      const policy = join(root, `src/content/legal/${locale}/privacy-policy.md`);
+      writeFileSync(policy, readFileSync(policy, 'utf8').replace(/^version: .*$/m, `version: "${version}"`));
+    }
+    const out = spawnSync(process.execPath, [resolve('scripts/check-dist.ts'), dist], { cwd: root, encoding: 'utf8', env: { ...process.env, CHECK_DIST_SUPPORT_DATA: file } }).stdout;
+    assert.match(out, /^check-dist: /m, 'the run reached its summary');
+    return out.split('\n').some((line) => line.startsWith('::error file=src/data/support.yaml::') && line.includes('a supporter name needs Privacy 3.1'));
+  };
+  try {
+    assert.equal(refused('3.0'), true, 'one locale behind');
+    assert.equal(refused('3.1'), false, 'both locales at 3.1');
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
+});
+
+// A supporter named on a received part is personal data like a team member's: Crivo m1 found the review wired to team.yaml only.
+test('critical: check-dist reviews a supporter consent every year and keeps the nickname inside its person block', () => {
+  const dist = mkdtempSync(join(tmpdir(), 'check-dist-'));
+  const file = join(dist, 'support-supporter.yaml');
+  const consent = '{ given: true, isAdult: true, recordedOn: 2019-01-01, evidenceRef: ref-001, scope: [nickname], historyNoticeGiven: true, reviewOn: 2020-01-01 }';
+  writeFileSync(file, `donations:\n  status: not-open\nreceivedParts:\n  - id: hdd\n    name: { pt-br: HD, en-us: HDD }\n    quantity: 1\n    supporter: { nickname: Zyxwv, consent: ${consent} }\n`);
+  const run = (body: string) => {
+    mkdirSync(join(dist, 'pt-br/planning'), { recursive: true });
+    writeFileSync(join(dist, 'pt-br/planning/index.html'), `<main>${body}</main>`);
+    return spawnSync(process.execPath, ['scripts/check-dist.ts', dist], { encoding: 'utf8', env: { ...process.env, CHECK_DIST_SUPPORT_DATA: file } }).stdout.split('\n').filter((line) => line.includes('(C-4)') || line.includes('consent review'));
+  };
+  try {
+    const inside = run('<article data-person-id="received-hdd"><p>Zyxwv</p></article>');
+    assert.equal(inside.length, 1);
+    assert.ok(inside[0]?.startsWith('::warning file=src/data/support.yaml::entry received-hdd: consent.reviewOn (2020-01-01)'), inside[0]);
+    const outside = run('<p>Zyxwv</p>');
+    assert.ok(outside.some((line) => line.startsWith('::error file=pt-br/planning/index.html::') && line.includes('outside a person block')), outside.join('\n'));
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
+});
+
 test('legal pages are scanned on their <main> only, so the shared pt-BR footer may list the channel', () => {
   const page = '<footer>WhatsApp</footer><main><p>texto legal</p></main>';
   assert.equal(whatsappAbsent(mainContent(page), 'pt-br/terms-of-service/index.html').length, 0);
   assert.equal(whatsappAbsent(mainContent('<main>WhatsApp</main>'), 'f').length, 1);
   assert.equal(mainContent('no main here'), 'no main here');
+});
+
+// B-HTML: the <main> is the one the parser builds. A regular expression read `<main>` and `</main>` inside a comment, an attribute or a
+// script as boundaries: it cut the page short (WhatsApp after a commented `</main>` went unseen) or reached outside it (the footer).
+// B-HTML (Crivo on PR 58): the parser drops tokens a browser never uses but the raw text still carries. A scan that must refuse a
+// string wherever it is written reads both, so none of these may pass. Each row is a page that hides the host in a dropped token.
+const DROPPED_TOKENS: readonly (readonly [string, (host: string) => string])[] = [
+  ['a duplicate attribute', (host) => `<a href="/x" href="${host}">x</a>`],
+  ['an end tag attribute', (host) => `<p>x</p></a href="${host}">`],
+  ['a stray end tag named with the host', (host) => `<p>x</p></${host.replace(/^https?:\/\//, '').split('/')[0]}>`],
+  ['a doctype system identifier', (host) => `<!DOCTYPE html SYSTEM "${host}"><p>x</p>`],
+  ['a second doctype in the body', (host) => `<p>x</p><!DOCTYPE html PUBLIC "${host}">`],
+  ['a duplicate attribute on a second body tag', (host) => `<body><p>x</p><body class="a" class="${host}">`],
+  ['an a inside select', (host) => `<select><a href="${host}">x</a></select>`],
+  ['an img inside select', (host) => `<select><img src="${host}"></select>`],
+  ['an a inside frameset', (host) => `<frameset><a href="${host}">x</a></frameset>`],
+];
+
+test('a string hidden in a token the parser drops still fails the D-41 and C-1 scans (B-HTML, Crivo)', () => {
+  for (const [label, page] of DROPPED_TOKENS) {
+    assert.equal(whatsappInviteLink(page('https://chat.whatsapp.com/abc'), 'pt-br/join/index.html', false).length, 1, `D-41: ${label}`);
+    assert.equal(whatsappAbsent(mainContent(`<main>${page('https://wa.me/1')}</main>`), 'f').length, 1, `C-1: ${label}`);
+  }
+});
+
+test('mainContent follows the parsed tree: markup-like text inside a comment or an attribute is not a boundary', () => {
+  const hiddenAfterComment = '<footer>x</footer><main>texto<!-- </main> --><p>WhatsApp</p></main>';
+  assert.equal(whatsappAbsent(mainContent(hiddenAfterComment), 'f').length, 1, 'a commented </main> does not end the main');
+  const openingInComment = '<!-- <main> --><footer>WhatsApp</footer><main><p>texto legal</p></main>';
+  assert.equal(whatsappAbsent(mainContent(openingInComment), 'f').length, 0, 'a commented <main> does not start it');
+  assert.equal(whatsappAbsent(mainContent('<main title="</main>"><p>WhatsApp</p></main>'), 'f').length, 1, 'an attribute holding </main>');
+  assert.equal(whatsappAbsent(mainContent('<main><p>wa&#46;me/x</p></main>'), 'f').length, 1, 'a reference is decoded before the scan');
+  assert.equal(whatsappAbsent(mainContent('<main>a</main><footer>WhatsApp</footer><main>b</main>'), 'f').length, 0, 'every main is read, nothing outside them');
+  assert.equal(whatsappAbsent(mainContent('<main>a</main><main><a href="https://wa.me/1">x</a></main>'), 'f').length, 1, 'a second main is scanned too');
 });
 
 test('team data: a marker without an entry fails, and a name outside its person block fails', () => {
@@ -302,6 +446,11 @@ test('legal Markdown: raw HTML fails, autolinks and plain text pass; the effecti
   assert.equal(hasEffectiveDate(`${front}text`), false);
   assert.equal(hasEffectiveDate('---\ntitle: T\neffectiveDate: 2026-12-01\n---\ntext'), true);
   assert.equal(hasEffectiveDate('---\ntitle: T\n---\neffectiveDate: 2026-12-01'), false);
+  assert.equal(legalVersion('---\ntitle: T\nversion: "3.0"\n---\ntext'), '3.0');
+  assert.equal(legalVersion("---\nversion: '2.1'\n---"), '2.1');
+  for (const markdown of ['---\ntitle: T\n---\nversion: "3.0"', '---\nversion: "3"\n---', '---\nversion: "3.0\n---', 'version: "3.0"']) {
+    assert.equal(legalVersion(markdown), undefined, markdown);
+  }
 });
 
 test('analytics beacon: exactly one, only that src and token, and none where it is excluded (D-52)', () => {

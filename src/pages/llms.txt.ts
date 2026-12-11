@@ -9,7 +9,7 @@ import { routePath } from '../lib/routes.ts';
 import { PENDING } from '../../scripts/lib/pending.ts';
 import type { InnerRouteKey } from '../lib/routes.ts';
 
-const PAGES: readonly InnerRouteKey[] = ['projects', 'game-servers', 'join', 'support', 'organization', ...(PENDING.legalPages ? [] : (['terms', 'privacy'] as const))];
+const PAGES: readonly InnerRouteKey[] = ['projects', 'game-servers', 'join', 'contribute', 'contribute-form', 'transparency', 'planning', 'support', 'organization', ...(PENDING.legalPages ? [] : (['terms', 'privacy'] as const))];
 
 export const GET: APIRoute = ({ site }) => {
   if (site === undefined) throw new Error('`site` must be set in astro.config.ts');

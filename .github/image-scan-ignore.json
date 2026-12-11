@@ -1,0 +1,88 @@
+{
+  "ignore": [
+    {
+      "id": "CVE-2026-113425",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
+    },
+    {
+      "id": "CVE-2026-118899",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
+    },
+    {
+      "id": "CVE-2026-121810",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
+    },
+    {
+      "id": "CVE-2026-123007",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
+    },
+    {
+      "id": "CVE-2026-123633",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
+    },
+    {
+      "id": "CVE-2026-123634",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
+    },
+    {
+      "id": "CVE-2026-132779",
+      "package": "nginx",
+      "reason": "B-IMG4-T: not reachable with this configuration (scripts/check-nginx-reach.sh); reasoning in the private backlog",
+      "expires": "2026-12-15"
+    },
+    {
+      "id": "CVE-2026-4738",
+      "package": "zlib",
+      "reason": "B-IMG4-T: code not present in this library; reasoning in the private backlog",
+      "expires": "2026-12-15"
+    },
+    {
+      "id": "CVE-2026-85091",
+      "package": "zlib",
+      "reason": "B-IMG4-T: function not used by this image; reasoning in the private backlog",
+      "expires": "2026-12-15"
+    },
+    {
+      "id": "CVE-2026-107891",
+      "package": "musl",
+      "reason": "B-IMG4-T: no outside input reaches it; reasoning in the private backlog",
+      "expires": "2026-12-15"
+    },
+    {
+      "id": "CVE-2026-107891",
+      "package": "musl-utils",
+      "reason": "B-IMG4-T: no outside input reaches it; reasoning in the private backlog",
+      "expires": "2026-12-15"
+    },
+    {
+      "id": "CVE-2026-140044",
+      "package": "busybox",
+      "reason": "B-IMG4-T: the affected service is never run; reasoning in the private backlog",
+      "expires": "2026-12-15"
+    },
+    {
+      "id": "CVE-2026-140044",
+      "package": "busybox-binsh",
+      "reason": "B-IMG4-T: the affected service is never run; reasoning in the private backlog",
+      "expires": "2026-12-15"
+    },
+    {
+      "id": "CVE-2026-140044",
+      "package": "ssl_client",
+      "reason": "B-IMG4-T: the affected service is never run; reasoning in the private backlog",
+      "expires": "2026-12-15"
+    }
+  ]
+}

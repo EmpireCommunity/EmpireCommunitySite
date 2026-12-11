@@ -1,6 +1,8 @@
 # Contract: routing, locale and serving rules
 
-- Version: 1. Owner: Alicerce. Consumers: Vitral (pages, selector, head tags), Forja (nginx, build scripts), Guindaste
+- Version: 1.2 (SITE-IA-FORM, 2026-12-09: the form page `contribute-form` at `contribute/form/`, which alone carries the
+  form policy; `contribute` becomes strict. 1.1, SITE-IA, 2026-12-08: the routes `contribute`, `transparency` and `planning`, and one serving rule for
+  the four money pages; 1 was the launch). Owner: Alicerce. Consumers: Vitral (pages, selector, head tags), Forja (nginx, build scripts), Guindaste
   (Cloudflare rules, compose), Ensaio (C-3, C-5, C-8), Sentinela (headers, CSP).
 - Decisions: D-2 (two locales), D-3 (WhatsApp pt-BR only), D-8 (sitemap, robots, llms.txt, Web Analytics), D-15
   (country-based root), D-29 (`/discord` is the public address of the community entry), D-41 (the entry shows the community rules and releases the join links), D-78 (one gate page per language; `/discord` is a 302 by country like `/`; amends D-41 and replaces the "not a rule" part of D-29). Rationale for the rules: [ADR-0002](../adr/0002-locale-entry-routing.md).
@@ -18,13 +20,27 @@ Locale path segments are `pt-br` and `en-us`; the `lang` attribute and `hreflang
 | game-servers | `/pt-br/game-servers/` | `/en-us/game-servers/` |
 | join | `/pt-br/join/` | `/en-us/join/` |
 | support | `/pt-br/support/` | `/en-us/support/` |
+| contribute | `/pt-br/contribute/` | `/en-us/contribute/` |
+| contribute-form (1.2) | `/pt-br/contribute/form/` | `/en-us/contribute/form/` |
+| transparency | `/pt-br/transparency/` | `/en-us/transparency/` |
+| planning | `/pt-br/planning/` | `/en-us/planning/` |
 | organization | `/pt-br/organization/` | `/en-us/organization/` |
 | terms | `/pt-br/terms-of-service/` | `/en-us/terms-of-service/` |
 | privacy | `/pt-br/privacy-policy/` | `/en-us/privacy-policy/` |
 | discord (gate, D-78) | `/pt-br/discord/` | `/en-us/discord/` |
 
-- **Slugs are identical in both locales and are English**, so the selector and `hreflang` map a page by swapping the
-  first segment. The route keys and slugs live in one module (`src/lib/routes.ts`); nothing else hardcodes a URL.
+- **Slugs are identical in both locales and are English** (1.2: a slug may have two segments when its page belongs
+  under another, as `contribute/form`; the slug is kept whole), so the selector and `hreflang` map a page by swapping the
+  first segment, the locale. The route keys and slugs live in one module (`src/lib/routes.ts`); nothing else hardcodes a URL.
+- **The money pages (1.1, SITE-IA; owner decision 2026-12-08):** `support` (Suporte / Support: help channels, plus a
+  pointer to Contribute), `contribute` (Contribuir / Contribute: the figures, the return notes and a link to the form; 1.2), `contribute-form`
+  (the payment form, 1.2), `transparency` (Transparência /
+  Transparency: the statement) and `planning` (Planejamento / Planning). They share the serving rules of section 5 and
+  section 6 (no analytics beacon, a strict CSP with no analytics host, `<meta name="referrer" content="no-referrer">`; only
+  `contribute-form` allows a form action, 1.2), so a donor's
+  name, a return address or a payment identifier never reaches an analytics host or a `Referer`. The header has six
+  items (Projetos, Infraestrutura, Participar, Contribuir, Organização, Suporte); Transparency and Planning are reached
+  from Contribute's local navigation and the footer. No redirect from the old content: `/support/` keeps its URL.
 - Every route exists in both locales (C-3). The build fails if a route key has no page in one locale.
 - Join page content differs by audience (WhatsApp pt-BR only, C-1), the URL does not.
 - The `discord` route is a locale page but not a header menu item. Every join button or call to action on a locale page
@@ -38,6 +54,7 @@ Locale path segments are `pt-br` and `en-us`; the `lang` attribute and `hreflang
 |---|---|---|
 | `/` | Cloudflare rules, origin fallback | 302 to a locale tree (section 3). Origin serves the chooser page with HTTP 200 if the rules are off. |
 | `/discord`, `/discord/` | Cloudflare rules R3 and R4, origin fallback (D-78) | The public address of the community entry. 302 to the gate page of the visitor's language (section 3). Origin serves the chooser with HTTP 200 if the rules are off. Used by links outside the site; the site's own buttons point at the gate pages. See "`/discord` and the gate pages" below. |
+| `/privacy-policy`, `/privacy-policy/`, `/terms-of-service`, `/terms-of-service/` | Cloudflare rules R5 and R6 (D-129) | Language-neutral addresses of the legal pages for forms outside the site. 302 to the same path under the visitor's locale tree (section 3). No origin fallback: with the rules off they answer the 404 page. The site's own links point at the locale pages. |
 | `/donations/` (everything under it) | Reserved for the donations service. Its Traefik router takes **`/donations/api/` only** (`Host` and `PathPrefix`, donations contract 6.18 section 2) | Reserved at opening (P2-09). The site's nginx never sees the paths under `/donations/api/`. Any other path under `/donations/` (the service's internal `/donations/healthz` among them) is not routed to the service: it reaches nginx, which has nothing there and answers the 404 page. The build writes nothing under `donations/` (`check-dist` fails on it); no page, redirect or rule of the site may use the prefix. The support form posts to `/donations/api/v1/checkout` and the panel reads `/donations/api/v1/transparency`, both same origin. |
 | `/data/members.json` | Worker, origin fallback | [members-json](members-json.md) |
 | `/sitemap-index.xml`, `/sitemap-0.xml` | build | section 5 |
@@ -127,11 +144,11 @@ the chooser, so an old link never breaks. The `<meta http-equiv="refresh">` of D
 - The selector never mentions WhatsApp, and the en-US selector target for join is the en-US join page.
 - Accessibility: reachable by keyboard, visible focus, labelled (`nav` with `aria-label` in the page language).
 
-## 3. Root `/` and `/discord`: language by visitor country (D-15, D-78)
+## 3. Root `/`, `/discord` and the legal pages: language by visitor country (D-15, D-78, D-129)
 
-Implemented as four **Cloudflare Single Redirects** on the zone `empirecommunity.org` (Rules > Redirect Rules, Free
-plan allows 10; this uses 4: R1 and R2 for `/`, R3 and R4 for `/discord`). Status code **302**, **preserve query string:
-on**, static target. The `/data/` custom and rate-limit rules of members-json 2.9 are other products and do not count here.
+Implemented as six **Cloudflare Single Redirects** on the zone `empirecommunity.org` (Rules > Redirect Rules, Free
+plan allows 10; this contract uses 6: R1 and R2 for `/`, R3 and R4 for `/discord`, R5 and R6 for the legal pages). Status
+code **302**, **preserve query string: on**; R1 to R4 have a static target, R5 and R6 a dynamic one. The `/data/` custom and rate-limit rules of members-json 2.9 are other products and do not count here.
 
 | # | Expression (rules language) | Target (static) |
 |---|---|---|
@@ -139,14 +156,23 @@ on**, static target. The `/data/` custom and rate-limit rules of members-json 2.
 | R2 | `http.host eq "empirecommunity.org" and http.request.uri.path eq "/" and ip.src.country ne "BR"` | `https://empirecommunity.org/en-us/` |
 | R3 | `http.host eq "empirecommunity.org" and (http.request.uri.path eq "/discord" or http.request.uri.path eq "/discord/") and ip.src.country eq "BR"` | `https://empirecommunity.org/pt-br/discord/` |
 | R4 | `http.host eq "empirecommunity.org" and (http.request.uri.path eq "/discord" or http.request.uri.path eq "/discord/") and ip.src.country ne "BR"` | `https://empirecommunity.org/en-us/discord/` |
+| R5 | `http.host eq "empirecommunity.org" and (http.request.uri.path eq "/privacy-policy" or http.request.uri.path eq "/privacy-policy/" or http.request.uri.path eq "/terms-of-service" or http.request.uri.path eq "/terms-of-service/") and ip.src.country eq "BR"` | dynamic: `concat("https://empirecommunity.org/pt-br", http.request.uri.path)` |
+| R6 | `http.host eq "empirecommunity.org" and (http.request.uri.path eq "/privacy-policy" or http.request.uri.path eq "/privacy-policy/" or http.request.uri.path eq "/terms-of-service" or http.request.uri.path eq "/terms-of-service/") and ip.src.country ne "BR"` | dynamic: `concat("https://empirecommunity.org/en-us", http.request.uri.path)` |
 
 - `ip.src.country` is the ISO 3166-1 alpha-2 code. Unknown and special values (for example Tor, `T1`) are not `BR`,
   so they get `/en-us/`.
-- Only the exact paths match (`/` for R1 and R2; `/discord` and `/discord/` for R3 and R4), so no other URL is affected:
+- Only the exact paths match (`/` for R1 and R2; `/discord` and `/discord/` for R3 and R4; `/privacy-policy`,
+  `/privacy-policy/`, `/terms-of-service` and `/terms-of-service/` for R5 and R6), so no other URL is affected:
   `/Discord`, `/discord/x` and every locale URL are untouched, and the targets do not match their own rules, so there
   is no loop. `www` is not covered (open point).
+- **R5 and R6 (D-129):** one language-neutral address for each legal page, for forms outside the site that ask for a
+  Terms or Privacy URL (the Stripe account form among them). The target keeps the path as it came: `/privacy-policy/`
+  goes to `/{locale}/privacy-policy/`, and `/privacy-policy` to `/{locale}/privacy-policy`, which the origin then sends
+  to the address with the trailing slash, inside the same locale tree. The site's own links point at the locale pages
+  (section 1), never at these addresses. `/support` has no such rule (the owner removed it, D-129): the support page (customer help since 1.1) lives only in the locale trees, and
+  `/support` stays a 404.
 - **Preserve query string.** With the option on, Cloudflare puts the original query on the target and discards any query
-  written in the target; the four targets have none. A campaign parameter on `/discord?utm_source=x` therefore reaches
+  written in the target; the six targets have none. A campaign parameter on `/discord?utm_source=x` therefore reaches
   the gate page and is ignored there (routing-locale, gate pages).
 - **Prerequisite.** Single Redirects only apply to traffic proxied by Cloudflare for the hostname (Cloudflare docs, Single
   Redirects, proxied DNS records). The apex record must be proxied (orange cloud); on 2026-11-12 the live site answered
@@ -167,7 +193,7 @@ on**, static target. The `/data/` custom and rate-limit rules of members-json 2.
   `<link rel="alternate" hreflang="x-default" href="https://empirecommunity.org/">`, `<html lang="en-US">` (the
   `x-default` language, so the page has a language as WCAG 3.1.1 requires) and a `lang` on every link or text in the
   other language. The bilingual 404 page and the `/discord` chooser follow the same rule. No script. The root chooser is shown only when R1 and R2 are off or on direct origin access, the `/discord` chooser only when R3 and R4 are.
-- **Source of truth:** these expressions (R1 to R4). The dashboard is not versioned, so Guindaste copies them into the Ops
+- **Source of truth:** these expressions (R1 to R6). The dashboard is not versioned, so Guindaste copies them into the Ops
   Runbook with the date applied; any change is made here first.
 - **Test plan (C-8):** from a Brazilian network, `curl -sI https://empirecommunity.org/?utm_source=t` must answer
   `302` with `location: https://empirecommunity.org/pt-br/?utm_source=t`. From a non-Brazilian network (or the
@@ -179,6 +205,12 @@ on**, static target. The `/data/` custom and rate-limit rules of members-json 2.
   `/discord/`. From a non-Brazilian network expect `/en-us/discord/?utm_source=t`. `curl -sI` of `/pt-br/discord/` and
   `/en-us/discord/` must be 200 with no `Location` (no loop), `/discord/x` and `/Discord` must be 404, and with the
   rules off `/discord` must be the chooser (200). The scheduled integrity check repeats the non-Brazilian case.
+- **Test plan (D-129, legal pages):** from a Brazilian network, `curl -sI "https://empirecommunity.org/terms-of-service/?utm_source=t"`
+  must answer `302` with `location: https://empirecommunity.org/pt-br/terms-of-service/?utm_source=t`, and
+  `/privacy-policy` (no slash) `302` to `https://empirecommunity.org/pt-br/privacy-policy`, which answers `301` to
+  `/pt-br/privacy-policy/`. From a non-Brazilian network expect the same under `/en-us`. `/support` must stay 404. Seen
+  from a Brazilian network on 2026-12-03 for the four addresses; the non-Brazilian case is not verified and the scheduled
+  integrity check does not cover R5 and R6.
 
 ## 4. Page head rules (every locale page)
 
@@ -206,14 +238,14 @@ on**, static target. The `/data/` custom and rate-limit rules of members-json 2.
 - **llms.txt:** one file at the root, English, describing the community and linking the en-US pages (not the gate
   page, which is `noindex`). No WhatsApp.
 - **Cloudflare Web Analytics:** use the **manual JS snippet** in the layout (the token is public), never automatic
-  injection, so the CSP can be tested before deploy. The snippet is **not included on the support pages**
-  (`/pt-br/support/`, `/en-us/support/`), which are the pages that will carry payment-related content once donations open (D-28); the strict setting applies from launch; opening them loosens only `form-action` (section 6). Never send `Cache-Control: ... no-transform`
+  injection, so the CSP can be tested before deploy. The snippet is **not included on the money pages**
+  (`support`, `contribute`, `contribute-form`, `transparency` and `planning` in both locales; 1.0 named the support pages only), which carry payment-related content or donor names (D-28); the strict setting applies from launch; opening them loosens only `form-action` (section 6). Never send `Cache-Control: ... no-transform`
   (it blocks automatic injection per Cloudflare's FAQ; harmless here but keep it out).
 - **Cloudflare features that rewrite HTML are off for the zone** (a required setup item, copied by Guindaste into the
   Ops Runbook with the date): **Email Address Obfuscation** (it replaces visible e-mail addresses in the HTML, which
   would alter contact addresses), **Rocket Loader** (it rewrites script loading and conflicts with
   the CSP), and **automatic Web Analytics injection**. Any other feature that modifies delivered HTML is also off.
-  The integrity check in [deploy](deploy.md) section 8 checks the delivered support page for the expected state block and no payment marker, so a
+  The integrity check in [deploy](deploy.md) section 8 checks the delivered money pages of both locales and the home pages (1.2: the donations block only on `contribute-form`, no-referrer and no rewriting marker on the four money pages) for the expected state block and no payment marker, so a
   re-enabled feature is detected.
 
 ## 6. nginx (`nginxinc/nginx-unprivileged`, port 8080)
@@ -292,21 +324,27 @@ add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment
 add_header Cross-Origin-Opener-Policy "same-origin" always;
 ```
 
-`$csp_policy` comes from one `map $uri $csp_policy` in the http context, with two values:
+`$csp_policy` comes from one `map $uri $csp_policy` in the http context, with three values, matched in this order (the first match wins, so the form page comes first; the patterns are prefixes,
+because `$uri` already ends in `index.html` when the header is added):
 
 | Paths | Content-Security-Policy |
 |---|---|
 | default | `default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
-| `^/(pt-br\|en-us)/support(/\|$)` | `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' https://www.mercadopago.com.br; frame-ancestors 'none'` |
+| `^/(pt-br\|en-us)/contribute/form(/\|$)` (1.2; `contribute` in 1.1, the support pages before it) | `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' https://www.mercadopago.com.br; frame-ancestors 'none'` |
+| `^/(pt-br\|en-us)/(contribute\|support\|transparency\|planning)(/\|$)` (1.2; `contribute` joins in 1.2) | `default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
 
 - nginx sends `charset utf-8` (the `charset` directive, default `charset_types`), so every HTML answer is `text/html; charset=utf-8`, and every page also
-  starts its `head` with `<meta charset="utf-8">`. The HTTP test checks the header; `check-dist` and the integrity monitor check the meta on the support
+  starts its `head` with `<meta charset="utf-8">`. The HTTP test checks the header; `check-dist` and the integrity monitor check the meta on the money
   pages (the guard of site-data section 10 reads them as UTF-8, and a browser that guessed another encoding could read the markup differently).
-- The support pattern also matches `/pt-br/support` and `/en-us/support` without the slash, so the 301 to the slash form
-  already carries the support policy (the HTTP test asserts it).
-- The support pages have **no Cloudflare analytics hosts** in their CSP and carry no beacon. `data:` is **not** allowed
+- The money-page pattern also matches each of the five paths without the slash (for example `/pt-br/contribute/form`), so the 301 to the slash form
+  already carries the policy of its page (the HTTP test asserts it).
+- The money pages have **no Cloudflare analytics hosts** in their CSP and carry no beacon. The form lives on
+  `contribute-form` only (site-data section 10.1), so only its policy names a form action; `contribute`, `support`,
+  `transparency` and `planning` carry the same policy with `form-action 'none'` (one pattern for the four; `contribute`
+  receives the return fragments and shows notes only, which needs no form action; `planning` is held to it although
+  it shows no payment content, so that every money page shares one rule). `data:` is **not** allowed
   in `img-src` anywhere; an inline `<svg>` element is markup, not an image request, and is not affected. The
-  support-page policy is the baseline of the donation contract (P2-09): its only loosening is `form-action 'self' https://www.mercadopago.com.br`. The form posts to the donations service (`'self'`), which answers `303` to the one host of its allowlist, and browsers apply `form-action` to that redirect (T-56 m1); the directive is a header, so the HTML never names the payment host (payment guard, site-data section 10). The support pages also carry `<meta name="referrer" content="no-referrer">`, because the return from a payment carries identifiers in its address; `connect-src 'self'` already covers the panel's snapshot request.
+  form-page policy (`contribute` in 1.1, the support policy before it) is the baseline of the donation contract (P2-09): its only loosening is `form-action 'self' https://www.mercadopago.com.br`. While the site data opens phase 3 (c) (`donations.openPhases` holds `c`), and only then, that directive is `form-action 'self' https://www.mercadopago.com.br https://checkout.stripe.com https://pay.empirecommunity.org` (donations contract phase 3, G6: the Stripe hosted page and our payment origin, both reached by the service's `303`); `nginx/nginx.conf` changes in the same release as the flag, the HTTP test compares the header with `openPhases`, and the live monitor accepts the two hosts only on a live page with the phase (c) form. The form posts to the donations service (`'self'`), which answers `303` to the one host of its allowlist, and browsers apply `form-action` to that redirect (T-56 m1); the directive is a header, so the HTML never names the payment host (payment guard, site-data section 10). The money pages also carry `<meta name="referrer" content="no-referrer">`, because the return from a payment carries identifiers in its address (on `contribute`, and on `support` while it keeps the return notes, site-data section 10.1), and `contribute-form`, `transparency` and `planning` carry it too, so the five share one rule that the integrity monitor checks; `connect-src 'self'` already covers the panel's snapshot request.
 - The Cloudflare hosts in the default policy are what the Web Analytics beacon uses to load and report; Cloudflare's
   documentation checked here does not list them, so Ensaio verifies C-5 against the real snippet and adjusts.
 - The proxy layer in front of the origin adds `X-Content-Type-Options: nosniff`, `Referrer-Policy:
@@ -351,10 +389,10 @@ add_header Cross-Origin-Opener-Policy "same-origin" always;
 ### HTTP header test (required check)
 
 Run in CI against the built image, and again against the public URL after a deploy. For each of `/pt-br/`,
-`/en-us/support/`, `/pt-br/discord/`, `/en-us/discord/`, `/discord`, an unknown path (status 404), a hashed file under `/_astro/`, `/data/members.json` and `/healthz`,
+`/en-us/contribute/form/`, `/en-us/contribute/`, `/en-us/support/`, `/en-us/transparency/` and `/en-us/planning/`, each also without the slash (the 301 carries the policy of its page), `/pt-br/discord/`, `/en-us/discord/`, `/discord`, an unknown path (status 404), a hashed file under `/_astro/`, `/data/members.json` and `/healthz`,
 assert:
 
-- `Content-Security-Policy` is present and equals the policy for that path (the support pages have no Cloudflare
+- `Content-Security-Policy` is present and equals the policy for that path (the money pages have no Cloudflare
   hosts), `Permissions-Policy` and `Cross-Origin-Opener-Policy` are present;
 - `Cache-Control` matches the location's value;
 - `/data/members.json?x=1` returns 404 and a non-GET method returns 405 on every path tested, including `POST /healthz`;

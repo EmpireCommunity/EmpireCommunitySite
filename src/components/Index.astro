@@ -7,12 +7,16 @@ interface Props {
   animate?: boolean;
   /** Adds the closing rule below the last section, for a stack that ends against the footer. */
   closed?: boolean;
+  /** The stack hangs from a rule above it (the local nav): the first section adds no rule of its own. */
+  flush?: boolean;
 }
 
-const { animate = false, closed = false } = Astro.props;
+const { animate = false, closed = false, flush = false } = Astro.props;
+// The first child is the margin line, so the first section (alone or inside a snapshot wrapper) is the second.
+const flushClass = '[&>:nth-child(2)]:border-t-0 [&>:nth-child(2)>section]:border-t-0';
 ---
 
-<div class:list={['relative', closed && 'border-b border-pauta']}>
+<div class:list={['relative', closed && 'border-b border-pauta', flush && flushClass]}>
   <div
     aria-hidden="true"
     class:list={[

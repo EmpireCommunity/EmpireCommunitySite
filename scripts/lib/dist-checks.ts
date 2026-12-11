@@ -1,4 +1,5 @@
-import { HTML_LANG, LOCALES, routePath, type Locale } from '../../src/lib/routes.ts';
+import { HTML_LANG, LOCALES, routePath, slugOf, type Locale } from '../../src/lib/routes.ts';
+import { elementsOf, innerHtml, parsedReadings, publishedText } from './html-tree.ts';
 
 // Pure checks over the built site (docs/contracts/site-data.md section 12, routing-locale sections 4 and 6).
 // Each function takes text and returns findings; scripts/check-dist.ts reads the files and prints them.
@@ -37,10 +38,28 @@ export function inlineExecutable(html: string, file: string): Finding[] {
 /**
  * The `<main>` of a page, or the whole text when there is none. The legal pages are scanned for WhatsApp on their own
  * text only: the pt-BR footer is shared chrome that lists the channel (information-architecture section 4).
+ *
+ * B-HTML: the boundaries are the parsed tree's, so a `<main>` or `</main>` inside a comment, an attribute or a script is not one.
+ * The content is the serialized inside of every `main` element, in both readings of the page (scripting on and off), plus the raw
+ * source between its own tags: the tree drops tokens (a duplicate attribute, an end tag's attributes, a stray end tag, tags ignored
+ * inside `select`) that the raw text still carries, and a scan for a forbidden string must see them.
  */
 export function mainContent(html: string): string {
-  return /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(html)?.[1] ?? html;
+  const contents = parsedReadings(html, true).flatMap(({ document }) => elementsOf(document).filter((item) => item.name === 'main').flatMap(({ element }) => {
+    const location = element.sourceCodeLocation;
+    const start = location?.startTag?.endOffset;
+    const end = location?.endTag?.startOffset ?? location?.endOffset;
+    return [innerHtml(element), ...(start === undefined || end === undefined ? [] : [html.slice(start, end)])];
+  }));
+  return contents.length > 0 ? contents.join('\n') : html;
 }
+
+/**
+ * The raw markup between the first `<main>` and the next `</main>` of the already-cleaned `visibleHtml` of a gate or chooser page.
+ * Those checks read the markup by position (`indexOf`, the regexes of `classGroups` and `anchors`), which a serialized tree would
+ * change, so they keep this slice; `mainContent` is the parser's reading, for scanning text.
+ */
+const rawMain = (html: string): string => /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(html)?.[1] ?? html;
 
 const WHATSAPP = /whats\s?app|\bwa\.me\b|api\.whatsapp\.com/i;
 
@@ -65,26 +84,31 @@ function decodeReferences(text: string): string {
  * resolves to the same host (`chat&#46;whatsapp.com`).
  */
 export function whatsappInviteLink(text: string, file: string, isInvitePage: boolean): Finding[] {
-  return !isInvitePage && /chat\.whatsapp\.com/i.test(decodeReferences(text)) ? [err(file, 'the WhatsApp community link may appear only on the pt-BR gate page (D-41, D-78)')] : [];
+  // An HTML page is scanned twice and a hit in either counts (B-HTML): its raw text after the references this file knows, and the
+  // parsed tree (references decoded by the standard, comments and attribute names included). Neither contains the other: the tree
+  // decodes more references, the raw text keeps the tokens the standard drops (a duplicate attribute, an end tag's attributes, a
+  // stray end tag, a doctype's identifiers, tags ignored in `select` or `frameset`). Every other file is plain text.
+  const seen = file.endsWith('.html') ? `${decodeReferences(text)}\n${publishedText(text)}` : decodeReferences(text);
+  return !isInvitePage && /chat\.whatsapp\.com/i.test(seen) ? [err(file, 'the WhatsApp community link may appear only on the pt-BR gate page (D-41, D-78)')] : [];
 }
 
 const PERSON_BLOCK = /<article\b[^>]*\bdata-person-id=[^>]*>[\s\S]*?<\/article>/gi;
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Team data is personal data (site-data section 9, C-4). Every `data-person-id` in a page must be an id of a validated
- * `team.yaml` entry, and no name or nickname of that file may appear outside such a block.
+ * Team and supporter data are personal data (site-data sections 9 and 10, C-4). Every `data-person-id` in a page must be
+ * an id of a validated `team.yaml` entry or named supporter, and none of their names may appear outside such a block.
  */
 export function personData(text: string, file: string, people: readonly { id: string; names: readonly string[] }[]): Finding[] {
   const findings: Finding[] = [];
   const known = new Set(people.map((person) => person.id));
   for (const match of text.matchAll(/\bdata-person-id="([^"]*)"/g)) {
-    if (!known.has(match[1] ?? '')) findings.push(err(file, `person marker ${match[1]} has no entry in team.yaml (C-4)`));
+    if (!known.has(match[1] ?? '')) findings.push(err(file, `person marker ${match[1]} has no entry in team.yaml or among the supporters (C-4)`));
   }
   const outside = text.replace(PERSON_BLOCK, '');
   for (const name of people.flatMap((person) => person.names)) {
     if (new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, 'u').test(outside)) {
-      findings.push(err(file, 'a name or nickname of team.yaml appears outside a person block (C-4)'));
+      findings.push(err(file, 'a name or nickname of team.yaml or of a supporter appears outside a person block (C-4)'));
     }
   }
   return findings;
@@ -172,7 +196,7 @@ export function discordPage(source: string, file: string, expected: DiscordPageE
   const html = visibleHtml(source);
   const findings = [...gateSafety(html, file), ...htmlLang(html, file, HTML_LANG[expected.locale])];
   const fail = (message: string) => findings.push(err(file, message));
-  const main = mainContent(html);
+  const main = rawMain(html);
   const groups = classGroups(main, 'gate');
   const group = groups[0] ?? '';
   if (groups.length !== 1) fail('expected exactly one gate group in main');
@@ -214,7 +238,7 @@ export function discordChooser(source: string, file: string, rulesText: readonly
   const html = visibleHtml(source);
   const findings = [...gateSafety(html, file), ...htmlLang(html, file, 'en-US'), ...whatsappAbsent(source, file)];
   const fail = (message: string) => findings.push(err(file, message));
-  const links = anchors(mainContent(html));
+  const links = anchors(rawMain(html));
   if (links.length !== 2) fail('chooser main needs exactly two language links');
   for (const [index, locale] of LOCALES.entries()) {
     const link = links[index];
@@ -224,7 +248,7 @@ export function discordChooser(source: string, file: string, rulesText: readonly
   if (/<link\b[^>]*\brel=["'](?:canonical|alternate)["']/i.test(html)) fail('chooser has no canonical or hreflang alternates');
   if (/<input\b/i.test(html) || classGroups(html, 'gate').length > 0) fail('chooser must not contain a gate');
   if ((decodeReferences(source).match(DISCORD_URL) ?? []).length > 0) fail('chooser must not contain a Discord URL');
-  const text = plainText(mainContent(html));
+  const text = plainText(rawMain(html));
   if (rulesText.some((rule) => rule.trim() !== '' && text.includes(plainText(rule)))) fail('chooser must not contain community rules');
   return findings;
 }
@@ -304,9 +328,17 @@ export function hasEffectiveDate(markdown: string): boolean {
   return /^effectiveDate:\s*\S/m.test(front);
 }
 
+/** The `version` of a legal Markdown file's front matter (`"3.0"`), or undefined when it has none of the `major.minor` shape. */
+export function legalVersion(markdown: string): string | undefined {
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(markdown)?.[1] ?? '';
+  return /^version:\s*(["']?)(\d+\.\d+)\1\s*$/m.exec(front)?.[2];
+}
+
 const PAYMENT_MARKERS: [RegExp, string][] = [
   [/data-pix/i, 'attribute data-pix'],
   [/mercadopago|mpago\.la/i, 'payment-provider host or short link'],
+  // The exact hosts of phase 3 (c), which live only in the CSP header; not all of `stripe.com`, so a legal text may link Stripe's policy.
+  [/checkout\.stripe\.com|pay\.empirecommunity\.org/i, 'phase (c) payment host'],
   [/br\.gov\.bcb\.pix/i, 'Pix BR Code marker'],
   [/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i, 'UUID-shaped string (random Pix key)'],
   [/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b|\b\d{14}\b/, 'CNPJ-shaped string'],
@@ -314,11 +346,32 @@ const PAYMENT_MARKERS: [RegExp, string][] = [
 ];
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 
+/** The four legal Markdown sources and their four built pages, by the names `check-dist` passes to the guard. */
+const LEGAL_TEXT_FILES: ReadonlySet<string> = new Set(LOCALES.flatMap((locale) => (['terms', 'privacy'] as const).flatMap(
+  (key) => [`src/content/legal/${locale}/${slugOf(key)}.md`, `${routePath(locale, key).slice(1)}index.html`],
+)));
+/**
+ * The pay host written as running prose: no scheme, slash, path or longer name around it, and not a Markdown link target, which is
+ * what follows `](` or the `]:` of a reference definition, across spaces, line breaks and quote markers.
+ */
+const PAY_HOST_AS_PROSE = /(?<![^\s(>])(?<!\][(:][\s>]*)pay\.empirecommunity\.org(?=[.,;:)]*(?:\s|<|$))/gi;
+
+/**
+ * What the markers read. A legal text tells the payer where they pay (Privacy 3.2), so there the pay host passes as prose and in no
+ * other form: every attribute value (`href`, `action`, `src` and the rest), as the parser reads it, is still scanned.
+ */
+function scannedForMarkers(text: string, file: string): string {
+  if (!LEGAL_TEXT_FILES.has(file)) return text;
+  const values = parsedReadings(text).flatMap(({ document }) => elementsOf(document).flatMap(({ attrs }) => [...attrs.values()]));
+  return [text.replace(PAY_HOST_AS_PROSE, ''), ...values].join('\n');
+}
+
 /** Payment guard (site-data section 10, D-28): the site receives no money and shows no way to send any. */
 export function paymentGuard(text: string, file: string, allowedEmails: ReadonlySet<string>): Finding[] {
   const findings: Finding[] = [];
+  const scanned = scannedForMarkers(text, file);
   for (const [pattern, label] of PAYMENT_MARKERS) {
-    if (pattern.test(text)) findings.push(err(file, `payment marker: ${label}`));
+    if (pattern.test(scanned)) findings.push(err(file, `payment marker: ${label}`));
   }
   for (const email of text.match(EMAIL) ?? []) {
     if (!allowedEmails.has(email.toLowerCase())) findings.push(err(file, `e-mail outside the site.yaml contact allowlist: ${email}`));
@@ -332,9 +385,9 @@ export const decodeEntities = (text: string) =>
 export const BEACON_SRC = 'https://static.cloudflareinsights.com/beacon.min.js';
 
 /**
- * Cloudflare Web Analytics (routing-locale section 5, D-52). A locale page other than Apoiar carries exactly one beacon:
- * an external module script from the Cloudflare host whose `data-cf-beacon` holds the configured token and nothing else.
- * The support pages, both gates, the root chooser, the 404 and /discord carry none (the neutral pages have no script at all).
+ * Cloudflare Web Analytics (routing-locale section 5, D-52). A locale page other than the money pages carries exactly one
+ * beacon: an external module script from the Cloudflare host whose `data-cf-beacon` holds the configured token and nothing
+ * else. The money pages, both gates, the root chooser, the 404 and /discord carry none (the neutral pages have no script at all).
  */
 export function analyticsBeacon(html: string, file: string, expected: boolean, token: string): Finding[] {
   const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((match) => attributesOf(match[1] ?? ''));
@@ -359,10 +412,10 @@ export function analyticsBeacon(html: string, file: string, expected: boolean, t
   return findings;
 }
 
-/** "Pix" and "Mercado Pago" in page text are a warning for the PR reviewer, not a failure. */
+/** "Pix", "Mercado Pago" and "Stripe" in page text are a warning for the PR reviewer, not a failure. */
 export function paymentWords(html: string, file: string): Finding[] {
   const text = html.replace(/<[^>]*>/g, ' ');
-  return /\bpix\b|mercado\s?pago/i.test(text) ? [warn(file, 'the words "Pix" or "Mercado Pago" appear in page text; confirm they do not suggest donations are open')] : [];
+  return /\bpix\b|mercado\s?pago|\bstripe\b/i.test(text) ? [warn(file, 'the words "Pix", "Mercado Pago" or "Stripe" appear in page text; confirm they do not suggest donations are open')] : [];
 }
 
 type Alternate = { lang: string; href: string };
@@ -508,8 +561,8 @@ export interface ReviewDates {
   whatsappAsOf: string | undefined;
   /** `verified.on` of support.yaml. */
   supportVerifiedOn: string | undefined;
-  /** `consent.reviewOn` of each team entry (opaque ids only). */
-  reviewOns: readonly { id: string; on: string }[];
+  /** `consent.reviewOn` of each team entry and named supporter (opaque ids only); `file` defaults to team.yaml. */
+  reviewOns: readonly { id: string; on: string; file?: string }[];
 }
 
 const MS_PER_DAY = 86_400_000;
@@ -526,8 +579,8 @@ export function staleDates(dates: ReviewDates, today: Date): Finding[] {
     const age = daysBetween(dates.supportVerifiedOn, today);
     if (age > SUPPORT_VERIFIED_MAX_AGE_DAYS) findings.push(warn('src/data/support.yaml', `verified.on is ${age} days old (over ${SUPPORT_VERIFIED_MAX_AGE_DAYS}): the owner re-verifies the support data`));
   }
-  for (const { id, on } of dates.reviewOns) {
-    if (daysBetween(on, today) > 0) findings.push(warn('src/data/team.yaml', `entry ${id}: consent.reviewOn (${on}) is in the past: the yearly consent review is due`));
+  for (const { id, on, file = 'src/data/team.yaml' } of dates.reviewOns) {
+    if (daysBetween(on, today) > 0) findings.push(warn(file, `entry ${id}: consent.reviewOn (${on}) is in the past: the yearly consent review is due`));
   }
   return findings;
 }

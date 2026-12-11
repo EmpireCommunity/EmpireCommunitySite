@@ -2,8 +2,8 @@
 title: Terms of Use
 slug: terms-of-service
 locale: en-us
-version: "2.0"
-effectiveDate: 2026-11-17
+version: "3.1"
+effectiveDate: 2026-12-09
 ---
 
 ## 1. About this website {#about}
@@ -12,21 +12,25 @@ This website presents EmpireCommunity, a community of gamers and technology enth
 
 ## 2. Free of charge {#free}
 
-The website and the community's services are free. Nothing is for sale. Donations are voluntary (item 3).
+The website and the community's services are free. Nothing is for sale. Contributions are voluntary (item 3).
 
-## 3. Donations {#donations}
+## 3. Community Sponsorship {#donations}
 
-Donating is voluntary. Donating gives you no right to anything and is neither a purchase nor an exchange: a donation does not buy a product, a service or a benefit.
+Contributing is voluntary. A contribution gives you no right to anything and is neither a purchase nor an exchange: it does not buy a product, a service or a benefit. EmpireCommunity does not raise money for causes or for others: contributions help pay the costs of the services the community already runs, its game servers and software projects, such as power, hosting, domains and server upgrades.
 
-Payment is made on Mercado Pago, under its rules. The minimum amount is R$ 5 and we set no maximum; above R$ 5,000, we ask you to type the amount again to confirm it. All donations go to one general community fund: a donation cannot be earmarked for a specific project.
+Payment is made on Mercado Pago, by Pix, credit card, debit card or your Mercado Pago account balance, and also follows Mercado Pago's terms. The minimum amount is R$ 5 and we set no maximum; above R$ 5,000, we ask you to type the amount again to confirm it. All contributions go to one general community fund: a contribution cannot be earmarked for a specific project.
 
-Refunds and chargebacks follow Mercado Pago's rules.
+By credit card, a contribution can be split into up to 12 installments. Up to 6 installments, you pay no interest: the community bears the cost. From 7 to 12 installments, you pay the interest, under Mercado Pago's rules.
 
-The figures on the Support page are built like this: donations come from Mercado Pago; Mercado Pago's fees enter the balance at the monthly check; expenses and adjustments are recorded by the owner, with the name of the company paid (or just "Person" when it is a private individual). The balance is calculated from our own ledger and checked once a month by the owner; it is not read from the Mercado Pago account. A correction is marked as corrected, and the number of withdrawn records is published. Once a year, the totals of the Mercado Pago statement back the published figures.
+To ask for a refund, write to contact@empirecommunity.org or open a ticket on [Discord](/en-us/discord/), giving the email used for the contribution. No login or proof is needed. The reply goes to the email used for the contribution. If that email has already been erased at your request (Privacy Policy, item 7), give the day and the amount of the contribution: we locate the payment by them and confirm through Mercado Pago that the request is yours. Refunds are made only on request, only to the payer and by the same payment method. Chargebacks follow Mercado Pago's rules.
 
-Anyone who wishes can ask, through a Discord ticket, for the supporter role on Discord and for access to EmpireMuse's limited features, such as radio connections and 24h playback. The team grants them by hand, at its discretion, regardless of the amount donated, and may end them at any time. Such a request is not linked to a payment or to a public name.
+The figures on the Contribute and Transparency pages are built like this: contributions come from Mercado Pago, and the owner also records those received outside the website, such as a Pix sent directly to the Mercado Pago account that receives contributions or those received before contributions opened on the website, which enter the list and the totals like the others; Mercado Pago's fee is read from each payment and deducted from the balance with it, and the monthly check adjusts any fee that could not be read; expenses and adjustments are recorded by the owner, with the name of the company paid (or just "Person" when it is a private individual). The balance is calculated from our own ledger and checked once a month by the owner; it is not read from the Mercado Pago account. A correction is marked as corrected, and the number of withdrawn records is published. Once a year, the totals of the Mercado Pago statement back the published figures. Parts received from supporters do not count in the amount raised or the balance.
+
+Anyone who wishes can ask, through a Discord ticket, for the supporter role on Discord and for access to EmpireMuse's limited features, such as radio connections and 24h playback. The team grants them by hand, at its discretion, regardless of the amount contributed, and may end them at any time. Such a request is not linked to a payment or to a public name.
 
 Do not use the public name to pass yourself off as the community, its staff or anyone else. The owner can take any public name off the list without notice.
+
+To contribute, you tick a box saying you have read and agree to these Terms and the Privacy Policy. By accepting these Terms, you also accept the rules of the payment method you use. We keep the day and time of the agreement and the versions of the texts agreed to, with no IP address or browser data.
 
 ## 4. Website information {#information}
 
@@ -58,4 +62,4 @@ The laws of Brazil apply, in particular the General Data Protection Law (LGPD) a
 
 ## 11. Changes and contact {#changes-contact}
 
-These terms may change, and the effective date will be updated. Questions: legal@empirecommunity.org.
+These terms may change, and the effective date will be updated. Questions about these terms: legal@empirecommunity.org. Contribution refunds: contact@empirecommunity.org or a Discord ticket (item 3).

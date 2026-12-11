@@ -1,0 +1,32 @@
+---
+// The return notes (donations contract section 2, site-data 10.1): the donations service sends the payer back to
+// `#obrigado`, `#pendente` or `#nao-concluido`. Each shows only as the fragment target (`.thanks-note`) and says
+// nothing about a payment, because anyone can open the page with a fragment. They sit outside any donations block.
+import LinkedText from './LinkedText.astro';
+import { t } from '../i18n/index.ts';
+import type { MessageKey } from '../i18n/index.ts';
+import { routePath } from '../lib/routes.ts';
+import type { Locale } from '../lib/routes.ts';
+
+interface Props {
+  locale: Locale;
+  /** Path A returns to all three fragments; the phase 2 service only to `#obrigado`. */
+  pathA: boolean;
+  /** The not-completed sentence of the page; `{retry}` links to the form page. */
+  notDone: MessageKey;
+}
+
+const { locale, pathA, notDone } = Astro.props;
+const links = { retry: { href: routePath(locale, 'contribute-form'), label: t(locale, 'contribute.return.retry') } };
+const note = 'thanks-note my-24 max-w-[40rem] border border-pauta-forte px-16 py-12 text-body font-medium text-papel';
+---
+
+<p id="obrigado" role="status" class={note}>{t(locale, 'donations.open.thanks')}</p>
+{
+  pathA && (
+    <>
+      <p id="pendente" role="status" class={note}>{t(locale, 'donations.pathA.pending')}</p>
+      <p id="nao-concluido" role="status" class={note}><LinkedText text={t(locale, notDone)} links={links} /></p>
+    </>
+  )
+}
