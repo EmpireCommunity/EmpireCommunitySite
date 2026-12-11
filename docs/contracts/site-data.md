@@ -1,6 +1,8 @@
 # Contract: site data and content schemas
 
-- Version: 1.6 (AUTO-RECON, 2026-12-11: section 10.1 parses snapshot schema 4 (donations 6.40): fees rounded down to
+- Version: 1.7 (AUTO-RECON-LEGAL-BUILD, 2026-12-11: section 10 moves path A to Terms and Privacy 3.2 and phase (c) to
+  3.3 (Legal P3 draft rev 16, section 3), with the service's consent versions and checkout off between them as in 1.4.
+  1.6, AUTO-RECON, 2026-12-11: section 10.1 parses snapshot schema 4 (donations 6.40): fees rounded down to
   R$ 50 (D-143), the net and who checked the balance, with no owner-recorded share; the monthly fee row and the running balance are
   dropped. 1.5, FORM-AMOUNT-MASK, 2026-12-11: section 10 lets the page format the typed amount; the service's parse stays
   the only authority. 1.4, LEGAL-3.1-NOW, 2026-12-09: path A builds against Terms and Privacy 3.1 from site 1.4.0, with the
@@ -468,6 +470,11 @@ Rules:
   - **Order:** checkout is switched **off** before site 1.4.0 goes live. Donations 0.1.8 follows, and checkout goes
     back on only after both are live. While the page names 3.1 and the service still records 3.0, no checkout can be
     written.
+  - **1.7 (AUTO-RECON-LEGAL-BUILD):** `PATH_A_LEGAL_VERSION` is `"3.2"` from the site release that publishes Terms and
+    Privacy 3.2, and the service's `CONSENT_VERSIONS` becomes `terms-3.2;privacy-3.2` in the next Donations release. The
+    order is the one of 1.4: checkout **off** before the site release goes live, then the Donations release, then checkout
+    back on once both are live. The daily balance check of donations 5.2 goes to mode `on` only after that, since 3.2 is
+    the text that describes it (D-142).
   With `[a]` the open block holds the **path A form** instead of the phase 2 form: the same `amount`, `locale` and
   `display_name` fields and the same form rules, plus `method` (three native radios `pix`, `credit`, `debit` in one
   `fieldset` with a `legend`, each `required`, none pre-checked; the only radios allowed), hidden `kind=one_off` and
@@ -492,7 +499,8 @@ Rules:
   `card_intl` radio as path C. The support CSP `form-action` then also lists `https://checkout.stripe.com` and
   `https://pay.empirecommunity.org` (routing-locale section 6), and **only then**: the opening release changes
   `donations.openPhases`, `nginx/nginx.conf` and the legal texts together. The build refuses `[a, c]` unless all four Terms
-  and Privacy files are at exactly `version: "3.2"` (`PATH_C_LEGAL_VERSION`; 1.4: 3.1 before the Legal split of rev 12, where
+  and Privacy files are at exactly `version: "3.3"` (`PATH_C_LEGAL_VERSION`; 1.7: 3.2 before rev 14 of the Legal draft, where
+  3.2 became the automatic balance check and (c) moved to 3.3; 1.4: 3.1 before the Legal split of rev 12, where
   3.1 became the small text with no phase and (c) moved to 3.2; the service's `consent_versions` moves in the
   same window); the HTTP test compares the served header with `openPhases`; the live monitor accepts the two hosts only on a
   live page that carries the path C form. No payment host is written in the page. Both hosts are tied to `c`, whatever
