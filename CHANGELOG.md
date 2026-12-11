@@ -9,6 +9,10 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+### Fixed
+
+- Site data contract (B-LEG3; Alicerce; docs only): align the Logs sentence in `docs/contracts/site-data.md` (section 11) with Privacy 1.1 (`D-93`), 2.0 (`D-108`) and 3.0/3.1, noting that only version 1.0 was written under `D-20` alone.
+
 ## [1.4.1] - 2026-12-09
 
 - Transparency: the latest contributions are listed by day, newest first, and by number among rows of one day, at every width (PANEL-DATE-ORDER, Design Site IA 16; Low). The snapshot and its cut of 100 stay in number order and the number column is unchanged, so a number can now be out of sequence; the note under the list says so, in both languages.
