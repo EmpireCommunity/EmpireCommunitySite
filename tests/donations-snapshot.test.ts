@@ -38,6 +38,17 @@ test('the last second of a real day is a valid generatedAt', () => {
   assert.ok(parseSnapshot(withEdit((s) => { s.generatedAt = '2028-02-29T00:00:00Z'; })), 'a leap day');
 });
 
+test('critical: regression: audit.head is null exactly when there are no audit entries, under both schemas (site-data 1.8)', () => {
+  const audit = (head: string | null, entries: number) => (s: Record<string, any>): void => { s.audit = { head, entries }; }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const hex = '0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0';
+  assert.equal(parseSnapshot(withEdit(audit(null, 0)))?.audit.head, null, 'schema 2');
+  assert.equal(parseSnapshot(schema4(audit(null, 0)))?.audit.head, null, 'schema 4');
+  assert.equal(parseSnapshot(withEdit(audit(null, 1))), undefined, 'no head with an entry');
+  assert.equal(parseSnapshot(withEdit(audit(hex, 0))), undefined, 'a head with no entry');
+  assert.equal(parseSnapshot(schema4(audit(null, 1))), undefined, 'schema 4: no head with an entry');
+  assert.equal(parseSnapshot(schema4(audit(hex, 0))), undefined, 'schema 4: a head with no entry');
+});
+
 test('an empty but valid snapshot has no data to show', () => {
   const empty = withEdit((s) => {
     s.received = { totalCents: 0, count: 0, feesCents: 0 };
