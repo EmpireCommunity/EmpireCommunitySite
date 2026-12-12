@@ -45,6 +45,8 @@ test('critical: regression: audit.head is null exactly when there are no audit e
   assert.equal(parseSnapshot(schema4(audit(null, 0)))?.audit.head, null, 'schema 4');
   assert.equal(parseSnapshot(withEdit(audit(null, 1))), undefined, 'no head with an entry');
   assert.equal(parseSnapshot(withEdit(audit(hex, 0))), undefined, 'a head with no entry');
+  assert.equal(parseSnapshot(schema4(audit(null, 1))), undefined, 'schema 4: no head with an entry');
+  assert.equal(parseSnapshot(schema4(audit(hex, 0))), undefined, 'schema 4: a head with no entry');
 });
 
 test('an empty but valid snapshot has no data to show', () => {
