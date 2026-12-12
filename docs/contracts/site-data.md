@@ -594,9 +594,10 @@ page of the table below; every other rule of section 10 (the strict schema, the 
   balance alone. Under schema 2 it is "checked monthly by the owner", with `reconciledOn` when it is not null. Under
   schema 4 the wording follows `reconciledBy` (below).
 - **Audit head (1.8; donations contract section 6, "Empty history"), schemas 2 and 4.** `audit.head` is `null` exactly when
-  `audit.entries` is 0, and the hex hash of the last entry otherwise. The parser accepts that empty case, so the first
-  snapshot of a new service does not blank the panel, and refuses both mismatches: `null` with entries, and a hash with
-  0 entries. The service's own schema enforces the same rule. Tests: each of the three cases.
+  `audit.entries` is 0, and the hex hash of the last entry otherwise. The parser must accept that empty case, so the
+  first snapshot of a new service does not blank the panel, and must refuse both mismatches: `null` with entries, and a
+  hash with 0 entries. The service's own schema already enforces the same rule. The parser change and a test for each of
+  the three cases are built in SITE-BACKLOG-1.
 
 **Snapshot schema 4 (1.6, AUTO-RECON; donations contract 6.40, section 6; D-142).**
 - **The site releases first.** The panel's parser accepts schema 2 and schema 4, each strictly by its own shape, before
