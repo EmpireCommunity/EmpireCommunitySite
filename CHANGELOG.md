@@ -9,6 +9,7 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Transparency panel accepts a snapshot with no audit entry yet (SITE-BACKLOG-1; Medium: money display): `audit.head` is `null` exactly while `audit.entries` is 0, under schema 2 and 4, so the empty state of a new service shows instead of the unavailable message. A head with no entry, or an entry with no head, refuses the snapshot (site-data 1.8).
 - Image guards (DEP-TRIAGE; Guindaste; High: supply chain): the build stage and the relay move to the `node:24-alpine` digest with Node 24.24.0 (security release, OpenSSL 3.5.10). The reviewed state of the relay's own OpenSSL is `24.24.0 3.5.10`, next review 2027-02-13. The B-IMG4-T image-scan entries are renewed to 2026-12-29, the three triage entries for the relay base included (no fix in Alpine yet): `nginx-unprivileged` has no image with the nginx fix yet (checked 2026-12-11). `scripts/check-nginx-reach.sh` also refuses the directives those later nginx fixes depend on.
 
 ## [1.5.0] - 2026-12-11

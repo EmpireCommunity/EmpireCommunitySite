@@ -53,7 +53,7 @@ interface SnapshotRows {
   adjustments: Adjustment[];
   /** Contract 6.13: rows the owner withdrew with `void`. Not listed, outside the balance identity, not drawn yet (P2-09 copy). */
   voided: { out: number; adjustments: number };
-  audit: { head: string; entries: number };
+  audit: { head: string | null; entries: number };
 }
 interface SnapshotV2 extends SnapshotRows {
   schema: 2;
@@ -320,7 +320,10 @@ export function parseSnapshot(input: unknown): Snapshot | undefined {
   if (sources.out !== 'owner' || sources.adjustments !== 'owner' || sources.balance !== 'calculated') return undefined;
   if (!isObject(voided) || !hasExactKeys(voided, ['out', 'adjustments']) || !isCents(voided.out, 0) || !isCents(voided.adjustments, 0)) return undefined;
   if (!isObject(audit) || !hasExactKeys(audit, ['head', 'entries'])) return undefined;
-  if (typeof audit.head !== 'string' || !HEX.test(audit.head) || !isCents(audit.entries, 0)) return undefined;
+  const { head, entries } = audit;
+  if (!isCents(entries, 0) || (head !== null && (typeof head !== 'string' || !HEX.test(head)))) return undefined;
+  // Donations contract section 6, "Empty history" (site-data 1.8): there is no head exactly while there is no entry.
+  if ((head === null) !== (entries === 0)) return undefined;
 
   const snapshot: Snapshot = {
     ...money,
@@ -329,7 +332,7 @@ export function parseSnapshot(input: unknown): Snapshot | undefined {
     out: out.map((row) => ({ date: row.date, category: row.category, cents: row.cents, payee: row.payee, justification: { ...row.justification }, ...(row.corrected === true ? { corrected: true as const } : {}) })),
     adjustments: adjustments.map((row) => ({ date: row.date, cents: row.cents, reason: { ...row.reason }, ...(row.corrected === true ? { corrected: true as const } : {}) })),
     voided: { out: voided.out, adjustments: voided.adjustments },
-    audit: { head: audit.head, entries: audit.entries },
+    audit: { head, entries },
   };
   return consistent(snapshot) ? snapshot : undefined;
 }
