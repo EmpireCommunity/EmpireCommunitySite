@@ -9,6 +9,9 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-12
+
+- Release 1.5.1 (CLOSE-OUT-DEP, D-146; Guindaste; High: supply chain, deploy): both compose templates name 1.5.1. The members relay gets its first release on Node 24.24.0 (production still runs 1.2.0-members-relay, Node 24.23.0), deployed as its own step after the site, with the previous compose file kept for rollback. No site page, contract or legal text changes. The nginx rebuild is not in this release: no `nginx-unprivileged` image with nginx 1.30.9 exists yet.
 - cross-spawn 7.1.2 and minimatch 11.0.10 (CLOSE-OUT-DEP; Guindaste; High: supply chain, development scope only): both are transitive dependencies of the lint tooling; `pnpm-workspace.yaml` overrides cross-spawn to 7.1.2 and moves the minimatch override to 11.0.10. The 3-day `minimumReleaseAge` gate is unchanged.
 - Image guards (DEP-TRIAGE; Guindaste; High: supply chain): the build stage and the relay move to the `node:24-alpine` digest with Node 24.24.0 (security release, OpenSSL 3.5.10). The reviewed state of the relay's own OpenSSL is `24.24.0 3.5.10`, next review 2027-02-13. The B-IMG4-T image-scan entries are renewed to 2026-12-29, the three triage entries for the relay base included (no fix in Alpine yet): `nginx-unprivileged` has no image with the nginx fix yet (checked 2026-12-11). `scripts/check-nginx-reach.sh` also refuses the directives those later nginx fixes depend on.
 
