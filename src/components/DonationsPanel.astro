@@ -37,9 +37,9 @@ const [dailyBefore, dailyAfter] = around('balance.note.daily');
 <div data-donations-panel data-show-empty hidden {...panelAttributes(locale)}>
   <IndexSection title={text('title')} id="doacoes">
     <div data-panel-body hidden>
-      {/* With the month figure there are four, in one row from 1024 px; without it, the three of the all-time ledger. One column
-          below 26rem in both cases: half of a phone is narrower than a large amount (Design Site IA, Head figures). */}
-      <dl class="grid max-w-[48rem] gap-x-24 gap-y-16 border-b border-pauta pb-16 min-[26rem]:grid-cols-2 sm:grid-cols-3 has-[[data-block=month]:not([hidden])]:max-w-none max-lg:min-[26rem]:has-[[data-block=month]:not([hidden])]:grid-cols-2 lg:has-[[data-block=month]:not([hidden])]:grid-cols-4">
+      {/* With the month figure there are four, in one row from 1280 px; without it, the three of the all-time ledger. One column
+          below 26rem in both cases. A column is never narrower than a large amount (Design Site IA, Head figures). */}
+      <dl class="grid max-w-[48rem] gap-x-24 gap-y-16 border-b border-pauta pb-16 min-[26rem]:grid-cols-2 sm:grid-cols-3 has-[[data-block=month]:not([hidden])]:max-w-none max-xl:min-[26rem]:has-[[data-block=month]:not([hidden])]:grid-cols-2 xl:has-[[data-block=month]:not([hidden])]:grid-cols-4">
         <div data-block="month" hidden class="flex flex-col-reverse justify-end">
           <dt class="text-body-sm text-papel-suave">
             {t(locale, 'transparency.fig.month')}

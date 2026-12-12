@@ -10,7 +10,7 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 ## [Unreleased]
 
 - Transparency panel accepts a snapshot with no audit entry yet (SITE-BACKLOG-1; Medium: money display): `audit.head` is `null` exactly while `audit.entries` is 0, under schema 2 and 4, so the empty state of a new service shows instead of the unavailable message. A head with no entry, or an entry with no head, refuses the snapshot (site-data 1.8).
-- Head money figures on Transparency and Contribute no longer collide or scroll the page sideways on phones (SITE-BACKLOG-1; Low: styling; Design Site IA, Head figures): one column below 26rem (416 px), two from there, and an amount never wraps. At 320 px an amount of R$ 10.000,00 or more was cut off.
+- Head money figures on Transparency and Contribute no longer collide or scroll the page sideways on phones (SITE-BACKLOG-1; Low: styling; Design Site IA, Head figures): one column below 26rem (416 px), two from there, and an amount never wraps. At 320 px an amount of R$ 10.000,00 or more was cut off. With the month figure, the four columns now start at `xl` (1280 px) instead of `lg`, where R$ 10.000,00 overlapped its neighbour at 1024 px.
 ## [1.5.1] - 2026-12-12
 
 - Release 1.5.1 (CLOSE-OUT-DEP, D-146; Guindaste; High: supply chain, deploy): both compose templates name 1.5.1. The members relay gets its first release on Node 24.24.0 (production still runs 1.2.0-members-relay, Node 24.23.0), deployed as its own step after the site, with the previous compose file kept for rollback. No site page, contract or legal text changes. The nginx rebuild is not in this release: no `nginx-unprivileged` image with nginx 1.30.9 exists yet.
