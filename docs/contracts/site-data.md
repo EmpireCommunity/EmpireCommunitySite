@@ -1,6 +1,8 @@
 # Contract: site data and content schemas
 
-- Version: 1.7 (AUTO-RECON-LEGAL-BUILD, 2026-12-11: section 10 moves path A to Terms and Privacy 3.2 and phase (c) to
+- Version: 1.8 (CONTRACT-BACKLOG-1 and SITE-BACKLOG-1, 2026-12-12: section 10.1 says the fee figure is in the balance block,
+  not in the head, and that `audit.head` is `null` exactly when `audit.entries` is 0.
+  1.7, AUTO-RECON-LEGAL-BUILD, 2026-12-11: section 10 moves path A to Terms and Privacy 3.2 and phase (c) to
   3.3 (Legal P3 draft rev 19, section 3), with the service's consent versions and checkout off between them as in 1.4.
   1.6, AUTO-RECON, 2026-12-11: section 10.1 parses snapshot schema 4 (donations 6.40): fees rounded down to
   R$ 50 (D-143), the net and who checked the balance, with no owner-recorded share; the monthly fee row and the running balance are
@@ -584,12 +586,17 @@ page of the table below; every other rule of section 10 (the strict schema, the 
   "Anonymous contribution no. 12". Nothing else about a donation is shown (section 6 of the donations contract: no
   method, time of day, gateway or fee).
 - **Fees.** The snapshot publishes the fees only as one all-time figure (`received.feesCents`). The page shows that
-  figure in the head, never a fee per row or per month. The monthly fee row is dropped (owner, D-141 and D-142).
+  figure in the balance block ("Saldo" / "Balance"), not among the figures at the head of the panel, and never a fee per
+  row or per month. The monthly fee row is dropped (owner, D-141 and D-142).
 - **No running balance.** A "balance after" column would need a fee per row, which is never published, so it is not
   built.
 - **Balance wording.** The balance is `balance.calculatedCents`, labelled as calculated. It is never called the account
   balance alone. Under schema 2 it is "checked monthly by the owner", with `reconciledOn` when it is not null. Under
   schema 4 the wording follows `reconciledBy` (below).
+- **Audit head (1.8; donations contract section 6, "Empty history"), schemas 2 and 4.** `audit.head` is `null` exactly when
+  `audit.entries` is 0, and the hex hash of the last entry otherwise. The parser accepts that empty case, so the first
+  snapshot of a new service does not blank the panel, and refuses both mismatches: `null` with entries, and a hash with
+  0 entries. The service's own schema enforces the same rule. Tests: each of the three cases.
 
 **Snapshot schema 4 (1.6, AUTO-RECON; donations contract 6.40, section 6; D-142).**
 - **The site releases first.** The panel's parser accepts schema 2 and schema 4, each strictly by its own shape, before
