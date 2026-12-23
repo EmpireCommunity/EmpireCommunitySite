@@ -7,12 +7,21 @@ image="${1:?usage: check-image.sh <image-ref>}"
 status=0
 fail() { echo "::error::$1"; status=1; }
 
-# Base image references come from the Dockerfile, so the check cannot drift from what is built.
-mapfile -t bases < <(sed -n 's/^ARG \(NODE_IMAGE\|NGINX_IMAGE\)=//p' Dockerfile)
-[ "${#bases[@]}" -eq 2 ] || fail "Dockerfile must declare NODE_IMAGE and NGINX_IMAGE"
+# Base image references come from the FROM lines, so the check cannot drift from what is built. Only the Docker official
+# images pass: node (the major of .nvmrc, Alpine) and nginx (alpine-slim), each exactly once and pinned by digest.
+major="$(tr -d '[:space:]v' < .nvmrc | cut -d. -f1)"
+mapfile -t bases < <(awk 'toupper($1) == "FROM" && $2 != "scratch" { print $2 }' Dockerfile)
+[ "${#bases[@]}" -eq 2 ] || fail "Dockerfile must have exactly two FROM lines with a base image (node and nginx), got ${#bases[@]}"
+node_re="^(docker\.io/library/)?node:${major}(\.[0-9]+)*-alpine[0-9.]*@sha256:[0-9a-f]{64}$"
+nginx_re='^(docker\.io/library/)?nginx:[0-9]+(\.[0-9]+)*-alpine-slim@sha256:[0-9a-f]{64}$'
+node_base='' nginx_base=''
 for base in "${bases[@]}"; do
-  [[ "$base" =~ @sha256:[0-9a-f]{64}$ ]] || fail "base image is not pinned by digest: $base"
+  if [[ "$base" =~ $node_re ]]; then node_base="$base"
+  elif [[ "$base" =~ $nginx_re ]]; then nginx_base="$base"
+  else fail "base is not an official node:${major} Alpine or nginx alpine-slim image pinned by digest: $base"; fi
 done
+[ -n "$node_base" ] || fail "Dockerfile has no official node base image pinned by digest"
+[ -n "$nginx_base" ] || fail "Dockerfile has no official nginx base image pinned by digest"
 
 if grep -qiE '^[[:space:]]*LABEL.*traefik\.' Dockerfile; then fail "the Dockerfile has a traefik.* label"; fi
 
@@ -35,6 +44,16 @@ ports="$(inspect '{{range $p, $_ := .Config.ExposedPorts}}{{$p}} {{end}}')"
 [ "${ports% }" = "8080/tcp" ] || fail "exposed ports must be exactly 8080/tcp, got: ${ports}"
 volumes="$(inspect '{{json .Config.Volumes}}')"
 case "$volumes" in null|'{}') ;; *) fail "the image declares a VOLUME: $volumes" ;; esac
+
+# The runtime stage is copied onto an empty image, so what the nginx base set is repeated in the Dockerfile: compare it.
+settings() {
+  docker image inspect "$1" --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}} {{json .Config.StopSignal}}' &&
+    docker image inspect "$1" --format '{{range .Config.Env}}{{println .}}{{end}}' | grep '^PATH='
+}
+if ! base_settings="$(settings "$nginx_base")"; then fail "could not read the settings of the nginx base"
+elif ! image_settings="$(settings "$image")" || [ "$image_settings" != "$base_settings" ]; then
+  fail "Entrypoint, Cmd, StopSignal or PATH differs from the nginx base: ${image_settings//$'\n'/ } (base: ${base_settings//$'\n'/ })"
+fi
 
 # Content: dist/ and the nginx configuration only; no source, data files or Node.
 if ! docker run --rm --entrypoint sh "$image" -c '

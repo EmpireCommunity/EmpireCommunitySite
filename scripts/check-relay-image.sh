@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Image rules of docs/contracts/deploy.md section 13 for the member-count relay. Usage: scripts/check-relay-image.sh <image-ref>
-# Inspects the built image and its base; exits non-zero on any violation. The Dockerfile declares the base in
-# `ARG NODE_IMAGE=` (same convention as the site Dockerfile): the official Node image, the major of .nvmrc, Alpine, by digest.
+# Inspects the built image and its base; exits non-zero on any violation. The base is the reference of the one FROM line:
+# the official Node image, the major of .nvmrc, Alpine, by digest.
 set -euo pipefail
 export LC_ALL=C
 
@@ -10,9 +10,9 @@ dockerfile="deploy/members-source/Dockerfile"
 status=0
 fail() { echo "::error::$1"; status=1; }
 
-base="$(sed -n 's/^ARG NODE_IMAGE=//p' "$dockerfile")"
+base="$(awk 'toupper($1) == "FROM" { print $2 }' "$dockerfile")"
 major="$(tr -d '[:space:]v' < .nvmrc | cut -d. -f1)"
-[ "$(wc -l <<< "$base")" -eq 1 ] && [ -n "$base" ] || fail "$dockerfile must declare exactly one ARG NODE_IMAGE"
+[ "$(wc -l <<< "$base")" -eq 1 ] && [ -n "$base" ] || fail "$dockerfile must have exactly one FROM line"
 [[ "$base" =~ ^(docker\.io/library/)?node:${major}(\.[0-9]+)*-alpine[0-9.]*@sha256:[0-9a-f]{64}$ ]] \
   || fail "base must be the official node:${major} Alpine image pinned by digest, got: $base"
 if grep -qiE '^[[:space:]]*LABEL.*traefik\.' "$dockerfile"; then fail "the Dockerfile has a traefik.* label"; fi
@@ -52,12 +52,22 @@ trap 'docker rmi "$reference" > /dev/null 2>&1 || true' EXIT
 printf 'FROM %s\n%s\n' "$base" "$alpine_upgrade" | docker build --load --quiet --tag "$reference" - > /dev/null \
   || fail "could not build the reference image (the base with the allowed upgrade)"
 
+# Packages: the upgrade line only moves versions, so a package it pulls in shows up here.
+packages() { docker run --rm --network none --entrypoint apk "$1" info 2>/dev/null | sort; }
+base_packages="$(packages "$base")" || base_packages=''
+reference_packages="$(packages "$reference")" || reference_packages=''
+[ -n "$base_packages" ] && [ "$reference_packages" = "$base_packages" ] \
+  || fail "the package names differ from the base: $(diff <(echo "$base_packages") <(echo "$reference_packages") | grep '^[<>]' | tr '\n' ' ')"
+
 # Content: that reference plus exactly one file (the relay script). Every file and symlink is listed with its hash (H),
 # mode and owner (S) or link target (L), so a changed base file, a changed mode or owner, or a new symlink counts as an
-# addition too. The three files Docker mounts into every container at run time are not part of the image.
+# addition too. It runs as uid 0, with only the right to read, so root-only paths are seen. The upgrade of BusyBox adds klogd
+# to /etc/shadow with the day of the build: that one number is masked, the rest of the file is compared.
+# The three files Docker mounts into every container at run time are not part of the image.
 listing() {
-  docker run --rm --network none --entrypoint sh "$1" -c '
-    find / -xdev -type f -exec sha256sum {} + 2>/dev/null | sed "s/^/H /"
+  docker run --rm --network none --user 0 --cap-drop ALL --cap-add DAC_READ_SEARCH --entrypoint sh "$1" -c '
+    find / -xdev -type f ! -path /etc/shadow -exec sha256sum {} + 2>/dev/null | sed "s/^/H /"
+    echo "H $(sed "s/^\(klogd:[^:]*:\)[0-9][0-9]*:/\1DAY:/" /etc/shadow | sha256sum | cut -d" " -f1)  /etc/shadow"
     find / -xdev \( -type f -o -type l \) -exec stat -c "S %a %u:%g %n" {} + 2>/dev/null
     find / -xdev -type l -exec sh -c '\''for f; do echo "L $f -> $(readlink "$f")"; done'\'' sh {} + 2>/dev/null' | sort
 }
