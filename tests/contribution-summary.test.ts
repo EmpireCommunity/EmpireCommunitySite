@@ -22,3 +22,9 @@ test('the path A summary stays empty until every required field has a value', ()
   ];
   for (const [label, input] of missing) assert.equal(summaryText(input), '', label);
 });
+
+test('the Project Fund line names the months only when the field holds one of 2 to 12 (site-data 10.2)', () => {
+  const input = { template: 'R$ {amount} por mês, {cycles} meses, {method}.', amount: '25,00', methodPhrase: 'pelo Pix', emailTyped: true, consentTicked: true };
+  assert.equal(summaryText({ ...input, cycles: '12' }), 'R$ 25,00 por mês, 12 meses, pelo Pix.');
+  for (const cycles of [undefined, '', '1', '13', '2,5']) assert.equal(summaryText({ ...input, cycles }), '', String(cycles));
+});

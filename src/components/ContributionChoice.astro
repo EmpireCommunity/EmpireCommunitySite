@@ -1,0 +1,33 @@
+---
+// One way to contribute, when there are several: a native `<details>` with the look of the questions of the FAQ (DESIGN.md),
+// so it opens without JavaScript; `name` makes the group exclusive where the browser supports it. With `wrap` false it adds
+// nothing around its content. The named group keeps its hover and open states away from the groups inside the form.
+import Icon from './Icon.astro';
+
+interface Props {
+  wrap: boolean;
+  title: string;
+  detail: string;
+}
+
+const { wrap, title, detail } = Astro.props;
+---
+
+{
+  wrap ? (
+    <details name="contribution-kind" class="group/choice border-t border-pauta">
+      <summary class="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-16 py-12 [&::-webkit-details-marker]:hidden">
+        <span class="flex flex-col gap-4">
+          <span class="font-display text-title text-papel group-hover/choice:underline group-open/choice:no-underline">{title}</span>
+          <span class="text-body-sm text-papel-suave">{detail}</span>
+        </span>
+        <Icon name="plus" class="shrink-0 text-pauta-forte group-open/choice:rotate-45 motion-safe:transition-transform" />
+      </summary>
+      <div class="pt-12 pb-32">
+        <slot />
+      </div>
+    </details>
+  ) : (
+    <slot />
+  )
+}

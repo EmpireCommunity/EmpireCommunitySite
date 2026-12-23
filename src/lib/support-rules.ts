@@ -24,6 +24,13 @@ export function deriveTotals(parts: SupportData['parts'], targetCents: number): 
   };
 }
 
+/**
+ * Stripe's customer portal login link, where a monthly contribution is cancelled (site-data 10.2). Only the live form of that one
+ * address: no query, no fragment, and no `test_` link (the underscore is outside the allowed set).
+ */
+export const PORTAL_URL = /^https:\/\/billing\.stripe\.com\/p\/login\/[A-Za-z0-9]{1,100}$/;
+export const PORTAL_URL_MESSAGE = 'donations.portalUrl is https://billing.stripe.com/p/login/ followed by 1 to 100 letters or digits, with no query or fragment and never a test link (site-data 10.2)';
+
 /** The first Privacy Policy version that covers showing a supporter's name (Design Site IA 14.1, Legal 3.1). */
 export const SUPPORTER_PRIVACY_VERSION = '3.1';
 

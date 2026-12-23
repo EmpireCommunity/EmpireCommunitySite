@@ -14,7 +14,7 @@ import {
   staleDates, whatsappAbsent, whatsappInviteLink,
   type Finding,
 } from './lib/dist-checks.ts';
-import { contributePage, donationsBlockElsewhere, formPage, ledgerPage, reservedDonationsPath, supportOnlyPage, supportStatus } from './lib/donations-checks.ts';
+import { contributePage, donationsBlockElsewhere, formPage, ledgerPage, monthlyClosed, reservedDonationsPath, supportOnlyPage, supportStatus } from './lib/donations-checks.ts';
 import { PENDING } from './lib/pending.ts';
 import { LOCALES, MONEY_PAGES, routePath, slugOf, type Locale } from '../src/lib/routes.ts';
 
@@ -208,13 +208,13 @@ for (const file of htmlFiles) {
 
 // D-28, P2-09: the form pages carry one donations block in the state the site data asks for (`not-open` until the opening,
 // P2-12; `open` is the form that posts to the donations service, in the shape `donations.openPhases` asks for: the phase 2 form,
-// path A of phase 3, or path A with phase c's international card); contribute, support, transparency and planning have their
+// path A of phase 3, or that with the two monthly forms of phase b); contribute, support, transparency and planning have their
 // own rules (site-data 10.1); the payment guard runs on dist/ and on the content sources.
 // A pending flag counts unless it is exactly false (the same reading as the release guard); the parameter type is widened so the
 // flag is not narrowed to its current literal.
 const stillPending = (flag: boolean): boolean => flag !== false;
-// Path A (`donations.openPhases: [a]`) needs Terms and Privacy at `PATH_A_LEGAL_VERSION` in both locales, and `[a, c]` at
-// `PATH_C_LEGAL_VERSION` (scripts/lib/donations-checks.ts): the four front matter versions, read here.
+// Path A (`donations.openPhases: [a]`) needs Terms and Privacy at `PATH_A_LEGAL_VERSION` in both locales, and `[a, b]` at
+// `PATH_B_LEGAL_VERSION` (scripts/lib/donations-checks.ts): the four front matter versions, read here.
 const legalVersions = (['pt-br', 'en-us'] as const).flatMap((locale) => (['terms', 'privacy'] as const).map((key) => {
   const source = `src/content/legal/${locale}/${slugOf(key)}.md`;
   return existsSync(source) ? legalVersion(readFileSync(source, 'utf8')) : undefined;
@@ -246,20 +246,31 @@ for (const locale of LOCALES) {
     const expected = { status: open ? ('open' as const) : ('not-open' as const), notOpenMessage, locale, ...(shape === undefined ? {} : { shape }) };
     if (key === 'contribute-form') add(...formPage(html, file, expected));
     else if (key === 'contribute') add(...contributePage(html, file, expected));
-    else if (key === 'support') add(...supportOnlyPage(html, file, open));
+    else if (key === 'support') add(...supportOnlyPage(html, file, open, supportStatusResult.portalUrl));
     else add(...ledgerPage(html, file, open));
   }
 }
 // `/donations/` belongs to the donations service (routing-locale, reserved paths): the site builds nothing under it.
 add(...reservedDonationsPath(files));
 for (const file of htmlFiles.filter((f) => !moneyFiles.has(f))) add(...donationsBlockElsewhere(read(distDir, file), file));
+// The customer portal address is allowed in two places only (site-data 10.2): its key of support.yaml and the one link on Support.
+const { portalUrl } = supportStatusResult;
+const supportPages: ReadonlySet<string> = new Set(LOCALES.map((locale) => `${routePath(locale, 'support').slice(1)}index.html`));
+const portalLink = (file: string): string | RegExp | undefined => {
+  if (portalUrl === undefined) return undefined;
+  if (supportPages.has(file)) return `href="${portalUrl}"`;
+  // `PORTAL_URL` leaves only `.` as a pattern character in the address.
+  return file === 'src/data/support.yaml' ? new RegExp(`^[ \\t]+portalUrl: (["']?)${portalUrl.replaceAll('.', '\\.')}\\1[ \\t]*$`, 'm') : undefined;
+};
+const openedMonthly = supportStatusResult.shape === 'path-b';
+for (const file of htmlFiles) add(...monthlyClosed(read(distDir, file), file, { monthly: openedMonthly, portal: portalUrl !== undefined }));
 for (const file of files.filter((f) => TEXT_EXTENSIONS.test(f))) {
   const text = read(distDir, file);
-  add(...paymentGuard(text, file, allowedEmails));
+  add(...paymentGuard(text, file, allowedEmails, portalLink(file)));
   if (file.endsWith('.html')) add(...paymentWords(text, file));
 }
 for (const dir of ['src/data', 'src/content', 'src/i18n/messages']) {
-  for (const file of listFiles(dir)) add(...paymentGuard(read(dir, file), `${dir}/${file}`, allowedEmails));
+  for (const file of listFiles(dir)) add(...paymentGuard(read(dir, file), `${dir}/${file}`, allowedEmails, portalLink(`${dir}/${file}`)));
 }
 
 // Legal pages (site-data section 11): the four pages need a built page, their Markdown text and, from the launch PR on, an

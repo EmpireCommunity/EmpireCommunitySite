@@ -1,11 +1,13 @@
 ---
-// Suporte (site-data 10.1, Design Site IA 12.2): where to go with a problem. It takes no money and has no form. Every
+// Suporte (site-data 10.1, Design Site IA 12.2): where to go with a problem. It takes no money and has no form. With
+// `portalUrl` it links to the payment provider's page where a monthly contribution is cancelled (site-data 10.2). Every
 // channel listed exists, and every rule restates the live Terms or Privacy Policy, with a link to the item.
 // While the donations service still returns payers here, the page also keeps the three return notes (same ids and class,
 // outside any donations block): they show only as the fragment target and say nothing about a payment. Remove them
 // seven days after the service release that returns to Contribuir.
 import type { GetStaticPaths } from 'astro';
 import ArrowLink from '../../components/ArrowLink.astro';
+import CancelMonthly from '../../components/CancelMonthly.astro';
 import FaqItem from '../../components/FaqItem.astro';
 import Index from '../../components/Index.astro';
 import IndexSection from '../../components/IndexSection.astro';
@@ -28,6 +30,7 @@ if (!isLocale(locale)) throw new Error(`unexpected locale: ${locale}`);
 
 const [site, support, channels] = await Promise.all([getSite(), getSupport(locale), getJoinChannels(locale)]);
 const donationsOpen = support.donations.status === 'open';
+const { portalUrl } = support.donations;
 const otherChannel = channels.find((channel) => channel.id !== 'discord');
 const requestPhrase = channelPhrase(locale, channels, 'disjunction');
 
@@ -81,6 +84,9 @@ const source = 'mt-8 text-body-sm text-papel-suave';
           <p class="max-w-[72ch] text-body-sm text-papel-suave">{t(locale, 'support.channels.ticketNote')}</p>
         </div>
       </IndexSection>
+
+      {/* Only with `portalUrl` (site-data 10.2): the one external payment address the site writes, kept if monthly ever closes. */}
+      {portalUrl !== null && <CancelMonthly locale={locale} portalUrl={portalUrl} />}
 
       <IndexSection title={t(locale, 'support.payments.title')} rows>
         <RegisterList>

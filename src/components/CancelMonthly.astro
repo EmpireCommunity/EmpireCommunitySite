@@ -1,0 +1,25 @@
+---
+// How to cancel a monthly contribution (site-data 10.2), on Support only. The link is `portalUrl` of the site data, character
+// for character, and the one payment address the site writes: the build and the live monitor allow it here and nowhere else.
+// The words beside it are fixed by the contract; the provider's address never appears as text.
+import IndexSection from './IndexSection.astro';
+import { t } from '../i18n/index.ts';
+import type { MessageKey } from '../i18n/index.ts';
+import type { Locale } from '../lib/routes.ts';
+
+interface Props {
+  locale: Locale;
+  portalUrl: string;
+}
+
+const { locale, portalUrl } = Astro.props;
+const text = (key: string): string => t(locale, `support.cancel.${key}` as MessageKey);
+const notes = ['signIn', 'when', 'bank', 'other', 'several', 'refund'] as const;
+---
+
+<IndexSection title={text('title')} id="cancelar">
+  <div class="flex max-w-[72ch] flex-col gap-12 text-body text-papel-suave">
+    <p><a href={portalUrl} rel="noopener noreferrer" class="link-text inline-flex min-h-[44px] items-center">{text('link')}</a></p>
+    {notes.map((note) => <p>{text(note)}</p>)}
+  </div>
+</IndexSection>

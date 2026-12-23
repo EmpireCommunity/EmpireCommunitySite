@@ -88,6 +88,8 @@ await check('Discord redirect', INTEGRITY_PENDING.root, async () => [
 // SITE-IA-FORM: `contribute/form` carries the one donations block; `contribute`, `support`, `transparency` and `planning` are
 // strict pages without it.
 const STRICT_PAGE = /\/(contribute|contribute\/form|support|transparency|planning)\/$/;
+// The one payment address a page writes, on Support only (site-data 10.2): the exact value of the site data, which is set once.
+const portalUrl = (parse(readFileSync('src/data/support.yaml', 'utf8')) as { donations?: { portalUrl?: string } }).donations?.portalUrl;
 for (const path of ['/pt-br/', '/en-us/', ...['contribute/form', 'contribute', 'support', 'transparency', 'planning'].flatMap((page) => [`/pt-br/${page}/`, `/en-us/${page}/`])]) {
   await check(`Payment guard ${path}`, INTEGRITY_PENDING.site, async () => {
     const response = await once(path);
@@ -95,7 +97,8 @@ for (const path of ['/pt-br/', '/en-us/', ...['contribute/form', 'contribute', '
     const strict = STRICT_PAGE.test(path);
     // The released state, not main's: read from the live form page of the same locale. Unreadable means not open (it alerts).
     const allowPanel = /\/(contribute|transparency|planning)\/$/.test(path) && donationsOpen((await once(`/${path.split('/')[1]}/contribute/form/`)).text);
-    return [...successful(response), ...noPayment(response.text, form, path.split('/')[1], allowPanel),
+    const link = path.endsWith('/support/') ? portalUrl : undefined;
+    return [...successful(response), ...noPayment(response.text, form, path.split('/')[1], allowPanel, link),
       ...(strict ? rewriting(response.text) : []), ...(strict && !form ? strictPage(response.text) : [])];
   });
 }

@@ -339,6 +339,8 @@ const PAYMENT_MARKERS: [RegExp, string][] = [
   [/mercadopago|mpago\.la/i, 'payment-provider host or short link'],
   // The exact hosts of phase 3 (c), which live only in the CSP header; not all of `stripe.com`, so a legal text may link Stripe's policy.
   [/checkout\.stripe\.com|pay\.empirecommunity\.org/i, 'phase (c) payment host'],
+  // The customer portal of the monthly contributions: one address, in one key of the site data and one link on Support (10.2).
+  [/billing\.stripe\.com/i, 'customer portal host'],
   [/br\.gov\.bcb\.pix/i, 'Pix BR Code marker'],
   [/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i, 'UUID-shaped string (random Pix key)'],
   [/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b|\b\d{14}\b/, 'CNPJ-shaped string'],
@@ -366,10 +368,13 @@ function scannedForMarkers(text: string, file: string): string {
   return [text.replace(PAY_HOST_AS_PROSE, ''), ...values].join('\n');
 }
 
-/** Payment guard (site-data section 10, D-28): the site receives no money and shows no way to send any. */
-export function paymentGuard(text: string, file: string, allowedEmails: ReadonlySet<string>): Finding[] {
+/**
+ * Payment guard (site-data section 10, D-28): the site receives no money and shows no way to send any. `portalLink` is the one
+ * exception, given only for the two places of site-data 10.2: its first occurrence is left out of the scan, so a second one fails.
+ */
+export function paymentGuard(text: string, file: string, allowedEmails: ReadonlySet<string>, portalLink?: string | RegExp): Finding[] {
   const findings: Finding[] = [];
-  const scanned = scannedForMarkers(text, file);
+  const scanned = scannedForMarkers(portalLink === undefined ? text : text.replace(portalLink, ''), file);
   for (const [pattern, label] of PAYMENT_MARKERS) {
     if (pattern.test(scanned)) findings.push(err(file, `payment marker: ${label}`));
   }

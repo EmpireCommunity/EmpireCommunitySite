@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { formPageCsp } from '../scripts/lib/security-headers.ts';
 import {
   SITE_ORIGIN, WORKER_CONFIG_URL, discordEntry, discordRedirect, discordRetryDelay, findingLevel, inviteLookup, inviteGuild, inviteLinks,
   liveMembers, memberAgreement, noPayment, publicDestination, publicHeaders, rewriting, donationsOpen, strictPage, rootRedirect, sitemapUrls, siteUrl,
@@ -176,6 +177,17 @@ test('the support CSP carries the phase (c) hosts exactly while the live page ca
   assert.equal(cspProblem(supportDocument(openBlock()), closed), false);
   assert.equal(cspProblem(supportDocument(openBlock()), open), true, 'the hosts while phase (c) is closed');
   assert.equal(cspProblem(supportDocument('<p data-donations="not-open">x</p>'), open), true, 'the hosts while not open');
+  // Phase (b), monthly: the Stripe hosted page only, and only while the live page carries the monthly forms.
+  const monthlyPolicy = policy('https://www.mercadopago.com.br https://checkout.stripe.com');
+  const monthly = supportDocument(openBlock(formTo('/donations/api/v1/checkout').replace('<button', '<input type="hidden" name="box" value="cost_help"><button')));
+  assert.equal(cspProblem(monthly, monthlyPolicy), false);
+  assert.equal(cspProblem(monthly, closed), true, 'the monthly forms without their host');
+  assert.equal(cspProblem(monthly, open), true, 'the phase (c) origin with the monthly forms');
+  assert.equal(cspProblem(supportDocument(openBlock()), monthlyPolicy), true, 'the host while monthly is closed');
+  // The build side of the same table (routing-locale section 6), by open phase.
+  for (const [phases, expected] of [[undefined, closed], [[], closed], [['a'], closed], [['a', 'b'], monthlyPolicy], [['a', 'b', 'c'], open]] as const) {
+    assert.equal(formPageCsp(phases), expected, JSON.stringify(phases));
+  }
 });
 
 test('member timestamps cannot be in the future beyond the five-minute clock-skew margin (regression)', () => {

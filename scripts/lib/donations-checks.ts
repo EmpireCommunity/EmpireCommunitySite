@@ -12,8 +12,12 @@
 // referrer meta or a form-tied button inside a `noscript`; tests/donations-checks.test.ts pins both.) Any parse error the standard names is a finding too:
 // Astro writes clean HTML, and markup that needs error recovery to mean anything is markup to refuse. Attribute values are the
 // decoded ones the browser sees: `&#47;` is a slash here as it is there.
-import { CHECKOUT_PATH, CONSENT_VALUE, EMAIL_MAXLENGTH, PATH_A_FIXED, PATH_A_METHODS, PATH_C_METHODS } from '../../src/lib/donation-amount.ts';
+import {
+  CHECKOUT_PATH, CONSENT_VALUE, CYCLES, EMAIL_MAXLENGTH, MONTHLY_FORMS, MONTHLY_KIND, MONTHLY_METHODS, PATH_A_FIXED, PATH_A_METHODS, PATH_C_METHODS,
+} from '../../src/lib/donation-amount.ts';
+import type { Box } from '../../src/lib/donation-amount.ts';
 import { isLocale, routePath, type Locale } from '../../src/lib/routes.ts';
+import { PORTAL_URL, PORTAL_URL_MESSAGE } from '../../src/lib/support-rules.ts';
 import { err } from './dist-checks.ts';
 import type { Finding } from './dist-checks.ts';
 import { attrsOf, elementsOf, isElement, parsedReadings, textOf } from './html-tree.ts';
@@ -38,17 +42,20 @@ export const CHECKOUT_ACTION = CHECKOUT_PATH;
 const PHASE2_FIELDS: ReadonlySet<string> = new Set(['amount', 'locale', 'display_name']);
 /**
  * The keys phase 3 adds (donations contract phase 3, section 0 "Transition"): a form posting any of them is a phase 3 form, which
- * the service refuses while its phase is closed. The site builds paths A and C, so `box`, `cycles` and `discord` stay unknown fields.
+ * the service refuses while its phase is closed. `box` and `cycles` belong to the monthly forms of path B; `discord` is unknown.
  */
 const PHASE3_KEYS: ReadonlySet<string> = new Set(['method', 'currency', 'kind', 'box', 'cycles', 'email', 'consent', 'discord']);
 const PATH_A_FIELDS: ReadonlySet<string> = new Set([...PHASE2_FIELDS, 'method', 'currency', 'kind', 'email', 'consent']);
+/** A monthly form posts the path A fields, `box` and, for the Project Fund only, `cycles` (site-data 10.2). */
+const monthlyFields = (box: Box): ReadonlySet<string> => new Set([...PATH_A_FIELDS, 'box', ...(box === 'project_fund' ? ['cycles'] : [])]);
 /** The return notes path A needs (contract phase 3 (a), "Return URLs"): one element per fragment the service sends back to. */
 const PATH_A_NOTES = ['obrigado', 'pendente', 'nao-concluido'] as const;
 /**
- * Which form the open block carries: the phase 2 form, the path A form of phase 3 (a), or that form with phase (c)'s card.
- * Path C keeps the three notes of path A: the Stripe `cancel_url` returns to `#nao-concluido` (contract phase 3 v2.2, (c)).
+ * Which form the open block carries: the phase 2 form, the path A form of phase 3 (a), that one with the two monthly forms of
+ * phase (b), or the path A form with phase (c)'s card. Paths B and C keep the three notes of path A: the Stripe `cancel_url`
+ * returns to `#nao-concluido` (contract phase 3 v2.2, (c)).
  */
-export type FormShape = 'phase2' | 'path-a' | 'path-c';
+export type FormShape = 'phase2' | 'path-a' | 'path-b' | 'path-c';
 const CONTROLS: ReadonlySet<string> = new Set(['input', 'select', 'textarea', 'button', 'output', 'object', 'fieldset']);
 const FORM_OVERRIDES = ['formaction', 'formmethod', 'formtarget', 'formenctype', 'formnovalidate'] as const;
 /** Elements the open block never holds: the ones that load, redirect or script, and the svg animations that can rewrite an address. */
@@ -70,28 +77,29 @@ const DONATIONS_SCRIPT = /(?:^|[/\\])Donations[^/\\]*\.js(?:$|[?#])/i;
 const DONATIONS_STATES = ['not-open', 'open', 'soon'];
 
 /**
- * The `open` block (donations contract section 2, P2-09): exactly one form, posting by POST to the donations service on the
- * same origin and nowhere else. It has one submit button, optional nameless `type="button"` quick-fill buttons in a container
- * that stays `hidden` until the script runs, no pattern on the amount, and every address in it is a plain local one. No payment
- * host is ever written in the page (that is a header, the CSP). Its fields are one of two shapes (`FormShape`):
+ * The `open` block (donations contract section 2, P2-09): one form, or in path B exactly three, each posting by POST to the
+ * donations service on the same origin and nowhere else. Every form has one submit button, optional nameless `type="button"`
+ * quick-fill buttons in a container that stays `hidden` until the script runs, no pattern on the amount, and every address in the
+ * block is a plain local one. No payment host is ever written in the page (that is a header, the CSP). The shapes (`FormShape`):
  * - phase 2: only `amount`, `locale` and `display_name`, no radio and no checkbox;
  * - path A (contract phase 3, sections 0 and a): those plus the `method` radios (pix, credit, debit, each once, required, none
  *   checked), the hidden `kind=one_off` and `currency=BRL`, one required `email` field and one required `consent` checkbox of value
  *   `1`, never pre-ticked, whose label links the locale Terms and Privacy pages in a new tab; no path A control is disabled. Any
  *   other phase 3 key (`box`, `cycles`, `discord`) is unknown;
+ * - path B (site-data 10.2): the path A form unchanged, plus `monthly-project-form` and `monthly-cost-form`, each with
+ *   `kind=monthly`, its own hidden `box`, the methods pix and credit, and `cycles` (2 to 12, empty at first) for the Project Fund
+ *   only. A `box`, a `cycles` or a `kind` other than `one_off` anywhere is what makes a block path B;
  * - path C (contract phase 3 (c)): path A with the `card_intl` method radio as well. A `card_intl` radio is what makes a form
  *   path C, so the build and the monitor read the same thing.
  */
 function openBlockFindings(inside: readonly Item[], file: string, locale: string | undefined): { shape: FormShape; findings: Finding[] } {
   const findings: Finding[] = [];
   const forms = inside.filter((item) => item.name === 'form');
-  if (forms.length !== 1) return { shape: 'phase2', findings: [err(file, `the open block needs exactly one form, found ${forms.length}`)] };
-  const form = forms[0]?.attrs ?? new Map<string, string>();
-  if ((form.get('method') ?? '').toLowerCase() !== 'post') findings.push(err(file, 'the donation form must use method="post"'));
-  if (form.get('action') !== CHECKOUT_ACTION) findings.push(err(file, `the donation form action must be exactly ${CHECKOUT_ACTION}`));
-  const enctype = form.get('enctype');
-  if (enctype !== undefined && enctype.toLowerCase() !== 'application/x-www-form-urlencoded') findings.push(err(file, 'the donation form takes the default encoding only'));
-  if (form.has('target')) findings.push(err(file, 'the donation form has no target'));
+  const monthly = inside.some((item) => CONTROLS.has(item.name) && isMonthlyControl(item.attrs));
+  const wantedForms = monthly ? 1 + MONTHLY_FORMS.length : 1;
+  if (forms.length !== wantedForms) {
+    return { shape: monthly ? 'path-b' : 'phase2', findings: [err(file, `the open block needs exactly ${monthly ? 'three forms' : 'one form'}, found ${forms.length}`)] };
+  }
   for (const item of inside) {
     if (FORBIDDEN_IN_BLOCK.has(item.name)) findings.push(err(file, `the open block holds no <${item.name}>`));
     for (const attribute of item.element.attrs) {
@@ -103,21 +111,57 @@ function openBlockFindings(inside: readonly Item[], file: string, locale: string
       }
     }
   }
-  // Only the controls INSIDE the form count: a control the block holds outside it has no form owner (the form attribute is banned on the
+  // Only the controls INSIDE a form count: a control the block holds outside it has no form owner (the form attribute is banned on the
   // whole page), so it posts nothing, and an empty form must not pass because its would-be fields sit beside it.
-  const owned = insideOf(forms[0]?.element as Element);
+  const owned = forms.map((form) => insideOf(form.element));
   for (const item of inside) {
-    if (CONTROLS.has(item.name) && !owned.has(item.element)) findings.push(err(file, `a <${item.name}> of the open block sits outside the donation form`));
+    if (CONTROLS.has(item.name) && !owned.some((set) => set.has(item.element))) findings.push(err(file, `a <${item.name}> of the open block sits outside the donation form`));
   }
-  const controls = inside.filter((item) => CONTROLS.has(item.name) && owned.has(item.element));
-  // The shape is read the way the service reads it: the presence of any phase 3 key, on any control (S1, P3-A1).
-  const phase3 = controls.some((item) => PHASE3_KEYS.has(item.attrs.get('name') ?? ''));
-  const international = controls.some((item) => item.attrs.get('name') === 'method' && item.attrs.get('value') === 'card_intl');
-  const shape: FormShape = !phase3 ? 'phase2' : international ? 'path-c' : 'path-a';
-  const fields = phase3 ? PATH_A_FIELDS : PHASE2_FIELDS;
+  if (inside.some((item) => item.attrs.has('data-amount-presets') && !item.attrs.has('hidden'))) findings.push(err(file, 'the preset buttons container stays hidden until the script runs'));
+  const read = forms.map((form, index) => ({ form, items: inside.filter((item) => owned[index]?.has(item.element) === true) }));
+  if (!monthly) {
+    const only = read[0] as (typeof read)[number];
+    const found = oneOffFindings(only.form.attrs, only.items, file, locale);
+    return { shape: found.shape, findings: [...findings, ...found.findings] };
+  }
+  const ids = inside.flatMap((item) => item.attrs.get('id') ?? []);
+  if (new Set(ids).size !== ids.length) findings.push(err(file, 'the ids of the open block are unique'));
+  const oneOffs = read.filter(({ items }) => !items.some((item) => CONTROLS.has(item.name) && isMonthlyControl(item.attrs)));
+  if (oneOffs.length !== 1) findings.push(err(file, `path B keeps exactly one one-off form, found ${oneOffs.length}`));
+  for (const { form, items } of oneOffs) {
+    const found = oneOffFindings(form.attrs, items, file, locale);
+    if (found.shape !== 'path-a') findings.push(err(file, 'the one-off form of path B is the path A form, unchanged'));
+    findings.push(...found.findings);
+  }
+  for (const { id, box } of MONTHLY_FORMS) {
+    const matching = read.filter(({ form }) => form.attrs.get('id') === id);
+    const found = matching[0];
+    if (matching.length !== 1 || found === undefined) findings.push(err(file, `path B needs one form with id="${id}", found ${matching.length}`));
+    else findings.push(...monthlyFindings(found.form.attrs, found.items, file, locale, box));
+  }
+  return { shape: 'path-b', findings };
+}
+
+/** A control only a monthly form holds: `box`, `cycles`, or a `kind` other than `one_off`. */
+const isMonthlyControl = (attrs: ReadonlyMap<string, string>): boolean => {
+  const name = attrs.get('name');
+  return name === 'box' || name === 'cycles' || (name === 'kind' && attrs.get('value') !== PATH_A_FIXED.kind);
+};
+
+/** What every donation form is, whatever it posts: the post target, one submit button, and the three fields all shapes share. */
+function formFindings(form: ReadonlyMap<string, string>, items: readonly Item[], file: string, locale: string | undefined, fields: ReadonlySet<string>): {
+  named: Map<string, Map<string, string>[]>; findings: Finding[];
+} {
+  const phase3 = fields.has('method');
+  const findings: Finding[] = [];
+  if ((form.get('method') ?? '').toLowerCase() !== 'post') findings.push(err(file, 'the donation form must use method="post"'));
+  if (form.get('action') !== CHECKOUT_ACTION) findings.push(err(file, `the donation form action must be exactly ${CHECKOUT_ACTION}`));
+  const enctype = form.get('enctype');
+  if (enctype !== undefined && enctype.toLowerCase() !== 'application/x-www-form-urlencoded') findings.push(err(file, 'the donation form takes the default encoding only'));
+  if (form.has('target')) findings.push(err(file, 'the donation form has no target'));
   const named = new Map<string, Map<string, string>[]>();
   let submits = 0;
-  for (const item of controls) {
+  for (const item of items.filter((found) => CONTROLS.has(found.name))) {
     const attrs = item.attrs;
     const type = (attrs.get('type') ?? (item.name === 'button' ? 'submit' : 'text')).toLowerCase();
     if (item.name === 'button') {
@@ -163,9 +207,38 @@ function openBlockFindings(inside: readonly Item[], file: string, locale: string
     findings.push(err(file, 'the donation form needs one amount text field: inputmode="decimal", required, maxlength="14"'));
   }
   if (amount?.has('pattern') === true) findings.push(err(file, 'the amount field has no pattern: the service is the only parser (donations contract 6.15)'));
-  if (inside.some((item) => item.attrs.has('data-amount-presets') && !item.attrs.has('hidden'))) findings.push(err(file, 'the preset buttons container stays hidden until the script runs'));
-  if (phase3) findings.push(...pathAFindings(named, inside, file, shape));
+  return { named, findings };
+}
+
+/** The one-off form: the phase 2 form, path A, or path C, read from what it posts. */
+function oneOffFindings(form: ReadonlyMap<string, string>, items: readonly Item[], file: string, locale: string | undefined): { shape: FormShape; findings: Finding[] } {
+  const controls = items.filter((item) => CONTROLS.has(item.name));
+  // The shape is read the way the service reads it: the presence of any phase 3 key, on any control (S1, P3-A1).
+  const phase3 = controls.some((item) => PHASE3_KEYS.has(item.attrs.get('name') ?? ''));
+  const international = controls.some((item) => item.attrs.get('name') === 'method' && item.attrs.get('value') === 'card_intl');
+  const shape: FormShape = !phase3 ? 'phase2' : international ? 'path-c' : 'path-a';
+  const fields = phase3 ? PATH_A_FIELDS : PHASE2_FIELDS;
+  const { named, findings } = formFindings(form, items, file, locale, fields);
+  if (phase3) {
+    findings.push(...phase3Findings(named, items, file, fields, international ? PATH_C_METHODS : PATH_A_METHODS, PATH_A_FIXED.kind));
+  }
   return { shape, findings };
+}
+
+/** One monthly form of path B (site-data 10.2): the box it feeds, and `cycles` only for the Project Fund. */
+function monthlyFindings(form: ReadonlyMap<string, string>, items: readonly Item[], file: string, locale: string | undefined, box: Box): Finding[] {
+  const fields = monthlyFields(box);
+  const { named, findings } = formFindings(form, items, file, locale, fields);
+  findings.push(...phase3Findings(named, items, file, fields, MONTHLY_METHODS, MONTHLY_KIND));
+  if (single(named, 'box', 'hidden', box) === undefined) findings.push(err(file, `this monthly form needs one hidden box field holding ${box}`));
+  if (box === 'project_fund') {
+    const cycles = single(named, 'cycles', 'number');
+    const bounds = { min: String(CYCLES.min), max: String(CYCLES.max), step: '1' };
+    if (cycles === undefined || !cycles.has('required') || cycles.has('value') || Object.entries(bounds).some(([key, value]) => cycles.get(key) !== value)) {
+      findings.push(err(file, `the Project Fund form needs one empty required cycles field: type="number", min="${CYCLES.min}", max="${CYCLES.max}", step="1"`));
+    }
+  }
+  return findings;
 }
 
 /** One control, alone under its name, of the given type and value (`value` undefined: any value). */
@@ -175,10 +248,11 @@ const single = (named: ReadonlyMap<string, Map<string, string>[]>, name: string,
   return all.length === 1 && only?.get('type') === type && (value === undefined || only.get('value') === value) ? only : undefined;
 };
 
-/** The path A fields beyond the phase 2 ones (contract phase 3, section 0 "Form and routing", C10, C11; Design P3 1.4 and 2). */
-function pathAFindings(named: ReadonlyMap<string, Map<string, string>[]>, inside: readonly Item[], file: string, shape: FormShape): Finding[] {
+/** The phase 3 fields beyond the phase 2 ones (contract phase 3, section 0 "Form and routing", C10, C11; Design P3 1.4 and 2). */
+function phase3Findings(
+  named: ReadonlyMap<string, Map<string, string>[]>, inside: readonly Item[], file: string, fields: ReadonlySet<string>, offered: readonly string[], kind: string,
+): Finding[] {
   const findings: Finding[] = [];
-  const offered: readonly string[] = shape === 'path-c' ? PATH_C_METHODS : PATH_A_METHODS;
   const methods = named.get('method') ?? [];
   const values = methods.map((attrs) => attrs.get('value') ?? '');
   const sameSet = values.length === offered.length && offered.every((method) => values.includes(method));
@@ -186,7 +260,7 @@ function pathAFindings(named: ReadonlyMap<string, Map<string, string>[]>, inside
     findings.push(err(file, `the path A form needs one required method radio per method, each once: ${offered.join(', ')}`));
   }
   if (methods.some((attrs) => attrs.has('checked'))) findings.push(err(file, 'no method radio is pre-checked: the donor chooses (Design P3 1.4)'));
-  if (single(named, 'kind', 'hidden', PATH_A_FIXED.kind) === undefined) findings.push(err(file, `the path A form needs one hidden kind field holding ${PATH_A_FIXED.kind}`));
+  if (single(named, 'kind', 'hidden', kind) === undefined) findings.push(err(file, `the path A form needs one hidden kind field holding ${kind}`));
   if (single(named, 'currency', 'hidden', PATH_A_FIXED.currency) === undefined) findings.push(err(file, `the path A form needs one hidden currency field holding ${PATH_A_FIXED.currency}`));
   const email = single(named, 'email', 'email');
   if (email === undefined || !email.has('required') || email.get('maxlength') !== String(EMAIL_MAXLENGTH)) {
@@ -198,7 +272,7 @@ function pathAFindings(named: ReadonlyMap<string, Map<string, string>[]>, inside
   // A disabled control is left out of the post without a word: a disabled method drops that choice (R-4), a disabled hidden value or
   // consent turns every submission into a refusal (Ensaio S1).
   for (const [name, all] of named) {
-    if (PATH_A_FIELDS.has(name) && all.some((attrs) => attrs.has('disabled'))) findings.push(err(file, `no path A control is disabled: ${name}`));
+    if (fields.has(name) && all.some((attrs) => attrs.has('disabled'))) findings.push(err(file, `no path A control is disabled: ${name}`));
   }
   findings.push(...consentLinkFindings(inside, named.get('locale')?.[0]?.get('value'), file));
   return findings;
@@ -425,13 +499,25 @@ export function formless(html: string, file: string): Finding[] {
 
 /**
  * The support page (site-data 10.1): no form, no donations block, panel or script. While donations are open it keeps the
- * three return notes, because the service still sends payers back here; each shows only as the fragment target.
+ * three return notes, because the service still sends payers back here; each shows only as the fragment target. With
+ * `portalUrl`, open or not, it holds the cancel link: one `<a>` with exactly that address (site-data 10.2).
  */
-export function supportOnlyPage(html: string, file: string, open: boolean): Finding[] {
+export function supportOnlyPage(html: string, file: string, open: boolean, portalUrl?: string): Finding[] {
   const findings = [...donationsBlockElsewhere(html, file), ...formless(html, file), ...strictHead(html, file)];
+  if (portalUrl !== undefined) findings.push(...cancelLinkFindings(html, file, portalUrl));
   if (!open) return findings;
   findings.push(...returnNoteFindings(readings(html)[0]?.items ?? [], file, PATH_A_NOTES, 'support'));
   return findings;
+}
+
+/** The cancel link: one `<a>` whose `href` is `portalUrl` character for character, with `rel` holding `noopener noreferrer`. */
+function cancelLinkFindings(html: string, file: string, portalUrl: string): Finding[] {
+  const wrong = readings(html).some(({ items }) => {
+    const links = items.filter((item) => item.name === 'a' && item.attrs.get('href') === portalUrl);
+    const rel = (links[0]?.attrs.get('rel') ?? '').toLowerCase().split(/\s+/);
+    return links.length !== 1 || !rel.includes('noopener') || !rel.includes('noreferrer');
+  });
+  return wrong ? [err(file, 'the support page needs one cancel link: an <a> with the portalUrl of the site data and rel="noopener noreferrer"')] : [];
 }
 
 /** Transparency and Planning (site-data 10.1): no form; once donations are open, one read-only panel, and none before. */
@@ -454,42 +540,65 @@ export function ledgerPage(html: string, file: string, open: boolean): Finding[]
  * daily check turned on only after both (site-data 1.7).
  */
 export const PATH_A_LEGAL_VERSION = '3.2';
-/** Phase (c) opens only with Terms and Privacy 3.3 (site-data 1.7; 3.2 before Legal rev 14); the service's constant moves with it. */
-export const PATH_C_LEGAL_VERSION = '3.3';
+/** Phase (b), monthly, opens with Terms and Privacy 3.3 (site-data 10.2; MO-11). */
+export const PATH_B_LEGAL_VERSION = '3.3';
+/** Phase (c) takes Terms and Privacy 3.4 (site-data 10.2); it is refused until its own release. */
+export const PATH_C_LEGAL_VERSION = '3.4';
+
+/** The phase lists the site builds (site-data 10.2, the table by `openPhases`), by the list sorted and joined. */
+const PHASE_LISTS: ReadonlyMap<string, { shape: FormShape; label: string; version?: string }> = new Map([
+  ['', { shape: 'phase2', label: '[]' }],
+  ['a', { shape: 'path-a', label: '[a]', version: PATH_A_LEGAL_VERSION }],
+  ['a,b', { shape: 'path-b', label: '[a, b]', version: PATH_B_LEGAL_VERSION }],
+]);
 
 /**
- * `donations.status` and `donations.openPhases` of the site data, and the gates in front of them. `open` waits for the legal
- * texts (`PENDING.legalPages`, a proxy; the text that covers donations is a human gate at P2-12). Path A (`openPhases: [a]`) needs
- * `open` and every Terms and Privacy file at exactly `PATH_A_LEGAL_VERSION` (`legalVersions`, the four front matter versions):
- * the consent names those texts (D-121) and the service stores their versions. `[a, c]` is the same rule at
- * `PATH_C_LEGAL_VERSION`; `c` alone is refused. Returns the status and the form shape when they are
- * valid, so the build can tell the page checks what to expect.
+ * `donations.status`, `donations.openPhases` and `donations.portalUrl` of the site data, and the gates in front of them. `open`
+ * waits for the legal texts (`PENDING.legalPages`, a proxy; the text that covers donations is a human gate at P2-12). Path A
+ * (`openPhases: [a]`) needs `open` and every Terms and Privacy file at exactly `PATH_A_LEGAL_VERSION` (`legalVersions`, the four
+ * front matter versions): the consent names those texts (D-121) and the service stores their versions. `[a, b]` is the same rule
+ * at `PATH_B_LEGAL_VERSION`, and needs `portalUrl`: monthly never opens without a way to cancel. `portalUrl` without `b` is
+ * kept (whoever already contributes can still cancel). `[a, c]`, `b` or `c` without `a`, and `[a, b, c]` are refused (D-150: (c)
+ * comes after (b), in its own release). Returns the status and the form shape when they are valid, so the build can tell the
+ * page checks what to expect.
  */
 export function supportStatus(
   data: unknown,
   legalPending: boolean,
   legalVersions: readonly (string | undefined)[] = [],
-): { status: 'not-open' | 'open' | undefined; shape?: FormShape; findings: Finding[] } {
+): { status: 'not-open' | 'open' | undefined; shape?: FormShape; portalUrl?: string; findings: Finding[] } {
   const file = 'src/data/support.yaml';
   const donations = typeof data === 'object' && data !== null ? (data as { donations?: unknown }).donations : undefined;
-  const fields = typeof donations === 'object' && donations !== null ? (donations as { status?: unknown; openPhases?: unknown }) : {};
-  const { status, openPhases } = fields;
+  const fields = typeof donations === 'object' && donations !== null ? (donations as { status?: unknown; openPhases?: unknown; portalUrl?: unknown }) : {};
+  const { status, openPhases, portalUrl } = fields;
   if (status !== 'not-open' && status !== 'open') return { status: undefined, findings: [err(file, 'donations.status must be "not-open" or "open"')] };
   const findings = status === 'open' && legalPending ? [err(file, 'donations.status "open" waits for the new Privacy and Terms (PENDING.legalPages is not false)')] : [];
+  const link = typeof portalUrl === 'string' && PORTAL_URL.test(portalUrl) ? { portalUrl } : {};
+  if (portalUrl !== undefined && link.portalUrl === undefined) findings.push(err(file, PORTAL_URL_MESSAGE));
   const phases = openPhases === undefined ? [] : openPhases;
-  const listed = Array.isArray(phases) ? [...phases].sort().join(',') : undefined;
-  if (listed !== '' && listed !== 'a' && listed !== 'a,c') {
-    return { status, findings: [...findings, err(file, 'donations.openPhases is absent, [], [a] or [a, c] (phases b and d are not built on the site yet)')] };
+  const listed = Array.isArray(phases) ? PHASE_LISTS.get([...phases].sort().join(',')) : undefined;
+  if (listed === undefined) {
+    return { status, ...link, findings: [...findings, err(file, 'donations.openPhases is absent, [], [a] or [a, b] (c waits for its own release, after b; D-150)')] };
   }
-  const shape: FormShape = listed === 'a,c' ? 'path-c' : listed === 'a' ? 'path-a' : 'phase2';
-  const label = shape === 'path-c' ? '[a, c]' : '[a]';
-  const version = shape === 'path-c' ? PATH_C_LEGAL_VERSION : PATH_A_LEGAL_VERSION;
+  const { shape, label, version } = listed;
   if (shape !== 'phase2' && status !== 'open') findings.push(err(file, `donations.openPhases ${label} needs donations.status "open"`));
-  const legalMatch = legalVersions.length > 0 && legalVersions.every((found) => found === version);
-  if (shape !== 'phase2' && !legalMatch) {
+  if (shape === 'path-b' && portalUrl === undefined) findings.push(err(file, `donations.openPhases ${label} needs donations.portalUrl: monthly never opens without a way to cancel`));
+  if (version !== undefined && !(legalVersions.length > 0 && legalVersions.every((found) => found === version))) {
     findings.push(err(file, `donations.openPhases ${label} needs Terms and Privacy at exactly ${version} in both locales, the version the service records (contract phase 3, C10, C11)`));
   }
-  return status === 'open' ? { status, shape, findings } : { status, findings };
+  return status === 'open' ? { status, shape, ...link, findings } : { status, ...link, findings };
+}
+
+/**
+ * The closed state of monthly (site-data 10.2), on every built page: without `b` in `openPhases` no control is one only a
+ * monthly form holds, and without `portalUrl` no page has the frame of the boxes. The portal host is the payment guard's job.
+ */
+export function monthlyClosed(html: string, file: string, open: { monthly: boolean; portal: boolean }): Finding[] {
+  const messages = readings(html).flatMap(({ items }) => [
+    ...(open.monthly ? [] : items.filter((item) => CONTROLS.has(item.name) && isMonthlyControl(item.attrs)).map((item) => `monthly is not open: no control named "${item.attrs.get('name')}" of value "${item.attrs.get('value') ?? ''}"`)),
+    ...(!open.portal && items.some((item) => item.attrs.get('data-block') === 'boxes') ? ['without donations.portalUrl no page has the monthly boxes'] : []),
+  ]);
+  return [...new Set(messages)].map((message) => err(file, message));
 }
 
 /** `/donations/` is reserved for the donations service (routing-locale, reserved paths): no built file may sit under it. */
