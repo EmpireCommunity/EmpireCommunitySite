@@ -7,7 +7,7 @@
 // same code against a stand-in that throws on any other way of writing text.
 import { monthFigure } from './contribution-month.ts';
 import { formatCents, formatDay, formatGeneratedAt, formatSigned } from './donations-snapshot.ts';
-import type { Adjustment, Donation, Expense, ExpenseCategory, Snapshot } from './donations-snapshot.ts';
+import type { Adjustment, Boxes, Donation, Expense, ExpenseCategory, Snapshot } from './donations-snapshot.ts';
 
 /** The small part of a DOM element the panel uses. A real `HTMLElement` satisfies it. */
 export interface PanelElement {
@@ -188,12 +188,40 @@ export function monthFields(snapshot: Snapshot, lang: string, template: string):
 
 const sumCents = (rows: readonly { cents: number }[]): number => rows.reduce((total, row) => total + row.cents, 0);
 
+/** First and last day of a calendar month (`YYYY-MM`), the period a box figure counts (site-data 10.2). */
+function calendarMonth(month: string, lang: string): [string, string] {
+  const [year = 0, number = 0] = month.split('-').map(Number);
+  const last = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  return [formatDay(`${month}-01`, lang), formatDay(`${month}-${last}`, lang)];
+}
+
+/** The fields of the two boxes (schema 5). The contribution month of `contribution-month.ts` is never used here. */
+function boxValues({ costHelp, projectFund }: Boxes, lang: string): Record<string, string> {
+  const { month, previous } = costHelp;
+  const [boxFrom, boxTo] = calendarMonth(month, lang);
+  const [previousFrom, previousTo] = previous === null ? ['', ''] : calendarMonth(previous.month, lang);
+  return {
+    boxFrom,
+    boxTo,
+    costCredited: formatCents(costHelp.creditedCents, lang),
+    costTarget: formatCents(costHelp.targetCents, lang),
+    costMissing: formatCents(costHelp.missingCents, lang),
+    previousFrom,
+    previousTo,
+    previousCredited: previous === null ? '' : formatCents(previous.creditedCents, lang),
+    previousExcess: previous === null ? '' : formatCents(previous.excessCents, lang),
+    projectGiven: formatCents(projectFund.givenCents, lang),
+    projectFromCost: formatCents(projectFund.fromCostHelpCents, lang),
+  };
+}
+
 /** The text of every `data-field` of the panel: plain strings, written with `textContent` by the entry script. */
 export function fieldValues(snapshot: Snapshot, lang: string): Record<string, string> {
   const adjustments = sumCents(snapshot.adjustments);
-  // Only schema 4 publishes a net and the day the fees are posted through (site-data 1.6).
-  const posted = snapshot.schema === 4 ? snapshot.received : undefined;
+  // Schemas 4 and 5 publish a net and the day the fees are posted through (site-data 1.6).
+  const posted = snapshot.schema === 2 ? undefined : snapshot.received;
   return {
+    ...(snapshot.schema === 5 ? boxValues(snapshot.boxes, lang) : {}),
     sumNet: posted === undefined ? '' : formatCents(posted.netCents, lang),
     feesThrough: posted === undefined ? '' : formatDay(posted.feesThrough, lang),
     total: formatCents(snapshot.received.totalCents, lang),

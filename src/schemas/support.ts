@@ -17,6 +17,13 @@ export const SITE_PHASES = ['a', 'c'] as const;
 export type SitePhase = (typeof SITE_PHASES)[number];
 export const PHASES_MESSAGE = 'donations.openPhases holds only "a" and "c" (site-data section 10; phases b and d are not built on the site yet)';
 
+/**
+ * Stripe's customer portal login link, where a monthly contribution is cancelled (site-data 10.2). Only the live form of that one
+ * address: no query, no fragment, and no `test_` link (the underscore is outside the allowed set).
+ */
+export const PORTAL_URL = /^https:\/\/billing\.stripe\.com\/p\/login\/[A-Za-z0-9]{1,100}$/;
+export const PORTAL_URL_MESSAGE = 'donations.portalUrl is https://billing.stripe.com/p/login/ followed by 1 to 100 letters or digits, with no query or fragment and never a test link (site-data 10.2)';
+
 const Cents = z.number().int().min(0).max(100_000_000);
 
 export const PART_CATEGORIES = ['cpu', 'memory', 'storage', 'motherboard', 'cooling', 'psu', 'chassis', 'network', 'other'] as const;
@@ -73,6 +80,8 @@ export const SupportSchema = z
         // Absent or empty: the phase 2 form. `[a]`: the path A form; `[a, c]`: the same form with the international card. The service
         // accepts each only once its phase is in its OPEN_PHASES.
         openPhases: z.array(z.enum(SITE_PHASES, { error: PHASES_MESSAGE })).max(SITE_PHASES.length).optional(),
+        // Set once, when monthly first opens, and kept if `b` is ever removed: whoever already contributes can still cancel.
+        portalUrl: z.string().regex(PORTAL_URL, { error: PORTAL_URL_MESSAGE }).optional(),
       })
       .superRefine((donations, ctx) => {
         const phases = donations.openPhases ?? [];

@@ -396,3 +396,31 @@ test('critical: the month figure is hidden when the list is incomplete, and each
   assert.equal(partial.blocks['donations-empty']?.hidden, true);
   assert.equal(partial.blocks['out-empty']?.hidden, false);
 });
+
+// The boxes of schema 5 (site-data 10.2). The frame is in the page only when the site data has the portal link: the stand-in
+// adds it here, and the other tests of this file are the page without it.
+const monthly = edited((s) => {
+  s.schema = 5;
+  s.received = { totalCents: 27500, count: 8, feesCents: 5000, feesThrough: '2026-12-03', netCents: 22500 };
+  s.balance = { calculatedCents: 18500, reconciledOn: '2026-12-01', reconciledBy: 'report' };
+  s.sources.received = 'gateways';
+  s.boxes = { costHelp: { month: '2026-12', targetCents: 50000, creditedCents: 450, missingCents: 49550, previous: null }, projectFund: { givenCents: 1000, fromCostHelpCents: 0 } };
+});
+
+test('the boxes show only for schema 5, over the calendar month, and draw nothing in a page without their frame', async () => {
+  const panel = makePanel();
+  const boxes = panel.root.child('[data-block="boxes"]');
+  const previous = panel.root.child('[data-block="boxes-previous"]');
+  const from = panel.root.child('[data-field="boxFrom"]');
+  const to = panel.root.child('[data-field="boxTo"]');
+  await startPanel(panel.root, makeEnv(ok(monthly)).env);
+  assert.deepEqual([boxes.hidden, previous.hidden, from.textContent, to.textContent], [false, true, '01/12/2026', '31/12/2026']);
+  assert.equal(panel.blocks.schema4?.hidden, false, 'the daily fee lines of schema 4 hold for 5');
+  await startPanel(panel.root, makeEnv(ok(fixture)).env);
+  assert.equal(boxes.hidden, true, 'a snapshot with no boxes hides the frame');
+
+  const closed = makePanel();
+  await startPanel(closed.root, makeEnv(ok(monthly)).env);
+  assert.equal(closed.body.hidden, false, 'the panel itself still draws');
+  assert.equal(closed.root.querySelector('[data-block="boxes"]'), null);
+});

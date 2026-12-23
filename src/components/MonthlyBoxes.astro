@@ -1,0 +1,83 @@
+---
+// The two boxes of the monthly contributions inside the Transparency panel (site-data 10.2, donations contract phase 3, MO-7
+// and MO-8): Cost Help for the calendar month, and the Project Fund. A static frame like the rest of the panel: it starts
+// `hidden`, the script writes each figure with `textContent` and shows it only for a schema 5 snapshot. It takes the look of
+// the balance block (same caption, same ruled list). The page renders it only when the site data has `portalUrl`.
+// Two sentences wait for the owner (contract MO-12), one message each: `box.cost.allowance` (the fixed 10 % for fees) and
+// `box.project.noForecast` (no projected figure).
+import { t } from '../i18n/index.ts';
+import type { MessageKey } from '../i18n/index.ts';
+import type { Locale } from '../lib/routes.ts';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = (key: string): string => t(locale, `donations.panel.box.${key}` as MessageKey);
+/** A message with `{name}` places: its words, and the `data-field` the script writes into at each place. */
+const sentence = (key: string, fields: Readonly<Record<string, string>>): { words: string; field?: string }[] =>
+  text(key)
+    .split(/\{(\w+)\}/)
+    .map((piece, index) => (index % 2 === 0 ? { words: piece } : { words: '', field: fields[piece] ?? piece }));
+
+const updated = sentence('updated', { date: 'feesThrough' });
+const period = sentence('period', { from: 'boxFrom', to: 'boxTo' });
+const previous = sentence('previous.title', { from: 'previousFrom', to: 'previousTo' });
+
+const title = 'pb-8 font-display text-title text-papel';
+const soft = 'max-w-[72ch] text-body-sm text-papel-suave';
+const list = 'max-w-[32rem] border-t border-pauta text-body-sm';
+const line = 'flex justify-between gap-16 border-b border-pauta py-12';
+const figure = 'whitespace-nowrap tabular-nums text-papel';
+---
+
+<div data-block="boxes" hidden class="mt-32">
+  <h3 class={title}>{text('title')}</h3>
+  <p class={soft}>{updated.map(({ words, field }) => (field === undefined ? words : <span data-field={field} />))}</p>
+
+  <h4 class:list={[title, 'mt-24']}>{text('cost.title')}</h4>
+  <p class:list={[soft, 'mb-12']}>{period.map(({ words, field }) => (field === undefined ? words : <span data-field={field} />))}</p>
+  <dl class={list}>
+    <div class={line}>
+      <dt class="text-papel-suave">{text('cost.credited')}</dt>
+      <dd class={figure} data-field="costCredited"></dd>
+    </div>
+    <div class={line}>
+      <dt class="text-papel-suave">{text('cost.target')}</dt>
+      <dd class={figure} data-field="costTarget"></dd>
+    </div>
+    <div class={line}>
+      <dt class="text-papel-suave">{text('cost.missing')}</dt>
+      <dd class={figure} data-field="costMissing"></dd>
+    </div>
+  </dl>
+  <p class:list={[soft, 'mt-12']}>{text('cost.allowance')}</p>
+
+  <div data-block="boxes-previous" hidden class="mt-16">
+    <p class:list={[soft, 'mb-12']}>{previous.map(({ words, field }) => (field === undefined ? words : <span data-field={field} />))}</p>
+    <dl class={list}>
+      <div class={line}>
+        <dt class="text-papel-suave">{text('previous.credited')}</dt>
+        <dd class={figure} data-field="previousCredited"></dd>
+      </div>
+      <div class={line}>
+        <dt class="text-papel-suave">{text('previous.excess')}</dt>
+        <dd class={figure} data-field="previousExcess"></dd>
+      </div>
+    </dl>
+  </div>
+
+  <h4 class:list={[title, 'mt-24']}>{text('project.title')}</h4>
+  <dl class={list}>
+    <div class={line}>
+      <dt class="text-papel-suave">{text('project.given')}</dt>
+      <dd class={figure} data-field="projectGiven"></dd>
+    </div>
+    <div class={line}>
+      <dt class="text-papel-suave">{text('project.fromCost')}</dt>
+      <dd class={figure} data-field="projectFromCost"></dd>
+    </div>
+  </dl>
+  <p class:list={[soft, 'mt-12']}>{text('project.noForecast')}</p>
+</div>

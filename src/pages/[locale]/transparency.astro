@@ -18,7 +18,8 @@ export const getStaticPaths = (() => LOCALES.map((locale) => ({ params: { locale
 const { locale } = Astro.params;
 if (!isLocale(locale)) throw new Error(`unexpected locale: ${locale}`);
 
-const donationsOpen = (await getSupport(locale)).donations.status === 'open';
+const { donations } = await getSupport(locale);
+const donationsOpen = donations.status === 'open';
 ---
 
 <BaseLayout locale={locale} routeKey="transparency">
@@ -31,7 +32,7 @@ const donationsOpen = (await getSupport(locale)).donations.status === 'open';
     <Index closed flush>
       {
         donationsOpen ? (
-          <DonationsPanel locale={locale} />
+          <DonationsPanel locale={locale} monthly={donations.portalUrl !== null} />
         ) : (
           <IndexSection title={t(locale, 'support.donations.title')}>
             <p class="max-w-[72ch] text-body text-papel">{t(locale, 'support.donations.notOpen')}</p>
