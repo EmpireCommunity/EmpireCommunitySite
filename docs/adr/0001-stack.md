@@ -1,6 +1,6 @@
 # ADR-0001: Stack, serving and data modeling for the community site
 
-- Status: Proposed. The owner approved the stack under D-10 and the member-count mechanism under D-13 (2026-11-08).
+- Status: **Accepted**. The owner approved the stack under D-10 and the member-count mechanism under D-13 (2026-11-08).
 - Author: Alicerce (backend architect). Task refs: STACK-2, T-4.
 - Related: [site-data](../contracts/site-data.md), [members-json](../contracts/members-json.md),
   [routing-locale](../contracts/routing-locale.md), [deploy](../contracts/deploy.md),

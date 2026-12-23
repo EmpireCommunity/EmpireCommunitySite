@@ -9,6 +9,7 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Documentation matches the live site (SITE-2, SITE-4; Regente; docs only): `AGENTS.md` says contributions are open and a new `CLAUDE.md` loads it (PR 100); the README says the integrity launch flags are off; ADR-0001 and ADR-0002, already approved by the owner (D-10, D-13, D-15), are marked Accepted.
 - Transparency panel accepts a snapshot with no audit entry yet (SITE-BACKLOG-1; Medium: money display): `audit.head` is `null` exactly while `audit.entries` is 0, under schema 2 and 4, so the empty state of a new service shows instead of the unavailable message. A head with no entry, or an entry with no head, refuses the snapshot (site-data 1.8).
 - Head money figures on Transparency and Contribute no longer collide or scroll the page sideways on phones (SITE-BACKLOG-1; Low: styling; Design Site IA, Head figures): one column below 26rem (416 px), two from there, and an amount never wraps. At 320 px an amount of R$ 10.000,00 or more was cut off. With the month figure, the four columns now start at `xl` (1280 px) instead of `lg`, where R$ 10.000,00 overlapped its neighbour at 1024 px.
 - Site data contract 1.8 (CONTRACT-BACKLOG-1; Alicerce; docs only): section 10.1 says the Mercado Pago fee figure is in the balance block, where the panel already shows it, and that `audit.head` is `null` exactly when `audit.entries` is 0.

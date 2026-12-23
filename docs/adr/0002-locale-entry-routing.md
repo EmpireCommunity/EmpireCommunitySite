@@ -1,6 +1,6 @@
 # ADR-0002: Language choice at the site root and at `/discord`
 
-- Status: Proposed. Owner ruling D-15 (2026-11-08): `/` picks the language by visitor location, Brazil to `/pt-br/`,
+- Status: **Accepted**. Owner ruling D-15 (2026-11-08): `/` picks the language by visitor location, Brazil to `/pt-br/`,
   everyone else to `/en-us/`; the language selector stays visible and works without a cookie. Amended by D-78
   (2026-11-12, T-71): `/discord` takes the same mechanism (section "Amendment" below).
 - Author: Alicerce. Task ref: T-4. Spec: [routing-locale](../contracts/routing-locale.md).
