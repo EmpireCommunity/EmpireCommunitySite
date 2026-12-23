@@ -76,6 +76,9 @@ permission, it is a separate job with its own `permissions` block.
   (members-json section 4) **is** part of `dist/` and ships; the image check rejects source or data files by type
   (YAML, TypeScript, Astro), not generated JSON. The image runs as a non-root user, exposes only 8080, and declares no
   `VOLUME`.
+- The nginx base is the official image, which declares `EXPOSE 80` and no user. The runtime stage is therefore the base
+  plus the site's files copied onto an empty image, with `ENTRYPOINT`, `CMD`, `STOPSIGNAL` and `PATH` repeated in the
+  `Dockerfile`: a base digest change compares them with `docker image inspect` of the new base.
 - The built image is started in CI and the HTTP header test of routing-locale section 6 runs against it.
 
 ## 5. Release, publication and attestation (D-24)

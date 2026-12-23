@@ -46,8 +46,9 @@ file in it is empty and its `package.json` has no dependencies.
 ### 3. Container and serving
 
 - Multi-stage Dockerfile: `node:24-alpine` (pinned by digest) builds `dist/`; runtime is
-  `nginxinc/nginx-unprivileged:1.30-alpine-slim` (pinned tag plus digest; stable branch, about 7 MB, a few MB of RAM).
-  No Node at runtime.
+  the official `nginx:1.30.9-alpine-slim` (pinned tag plus digest; stable branch, a few MB of RAM), run as uid 101
+  on port 8080 with the site's own `nginx.conf`. It replaced `nginxinc/nginx-unprivileged`, which had no image with the nginx
+  1.30.9 fixes (2026-12-23). No Node at runtime.
 - **The build runs in GitHub Actions, never on the host** (D-10). CI runs lint, `astro check`, tests, build and the
   content checks in site-data. **Only a release tag `vX.Y.Z` on a commit of `main` publishes** an image `X.Y.Z` to Docker Hub (`empirecommunity/empirecommunity-site-org`, public: the owner rule is Docker Hub for public projects and GHCR for private ones; a merge to
   `main` never builds one, D-24), with a build provenance attestation; pull requests and forks never publish. Fork pull request runs receive no secrets.

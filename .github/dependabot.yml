@@ -24,9 +24,12 @@ updates:
     schedule:
       interval: weekly
     # The runtime is Node 24 (D-10): no Node 25 or later image until the owner decides to move.
+    # nginx stays on the 1.30 stable branch (docs/adr/0001-stack.md section 3): 1.31 is mainline. Lift it to move to a new stable branch.
     ignore:
       - dependency-name: node
         versions: ['>=25.0.0']
+      - dependency-name: nginx
+        versions: ['>=1.31.0']
     groups:
       docker:
         patterns: ['*']

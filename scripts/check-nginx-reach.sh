@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# SUP-SITE-SCAN-GATE (Sentinela): the nginx findings accepted in .github/image-scan-ignore.json are "not reachable" only because of what
-# the configuration does not switch on. Reads an `nginx -T` dump on stdin and fails if it switches any of that on.
+# SUP-SITE-SCAN-GATE (Sentinela): an nginx finding is accepted as "not reachable" only because of what the configuration does not
+# switch on, so those features stay off even while .github/image-scan-ignore.json is empty. Reads an `nginx -T` dump on stdin and
+# fails if it switches any of that on.
 set -euo pipefail
 export LC_ALL=C
 # One statement per line: comments dropped, lines joined, split at ; { } so that layout cannot hide a directive.

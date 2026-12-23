@@ -248,7 +248,7 @@ code **302**, **preserve query string: on**; R1 to R4 have a static target, R5 a
   The integrity check in [deploy](deploy.md) section 8 checks the delivered money pages of both locales and the home pages (1.2: the donations block only on `contribute-form`, no-referrer and no rewriting marker on the four money pages) for the expected state block and no payment marker, so a
   re-enabled feature is detected.
 
-## 6. nginx (`nginxinc/nginx-unprivileged`, port 8080)
+## 6. nginx (official image run as uid 101, port 8080)
 
 The image ships its own `nginx.conf` and one server block. Logging follows D-20: **no access log** in nginx, a minimal error
 log to stdout. The proxy on the host keeps its own access log (D-91, "Logging" below).
