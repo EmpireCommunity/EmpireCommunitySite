@@ -39,15 +39,16 @@ file in it is empty and its `package.json` has no dependencies.
 | Package manager | **pnpm**, pinned with `packageManager`, `pnpm-lock.yaml` committed, installs with `--frozen-lockfile` in CI and Docker. Lifecycle scripts only for an explicit allowlist (esbuild, sharp, Tailwind native binary). Use pnpm's minimum release age setting (3 days or more); confirm the exact name in the pnpm 12 docs when scaffolding. |
 | Ranges | Caret inside the current major in `package.json`, exact versions through the lockfile. A major upgrade is its own PR with the changelog read. |
 | TypeScript | `>=5 <7` until `@astrojs/check` declares support for 7 (0.9.12 declares `^5 \|\| ^6`). |
-| Updates | Dependabot weekly, grouped, for npm (the site), Docker and GitHub Actions; security updates immediately; **no auto-merge**. GitHub Actions pinned by commit SHA; both Docker images pinned by digest. The lockfile resolves only from the npm registry and keeps integrity hashes. |
+| Updates | Dependabot weekly, grouped, for npm (the site), Docker and GitHub Actions; security updates immediately; **no auto-merge**. GitHub Actions pinned by commit SHA; the base images of both Dockerfiles pinned by digest in the `FROM` lines; one docker entry covers `/` and `/deploy/members-source` (the first run after that change confirms that Dependabot reads them). The lockfile resolves only from the npm registry and keeps integrity hashes. |
 | New packages | Check license and maintenance first (global rule). Prefer none: a 14-page site does not need a utility library. |
 | Fonts | Self-hosted open fonts (the Co2 fonts are proprietary). No third-party font or script CDN. |
 
 ### 3. Container and serving
 
 - Multi-stage Dockerfile: `node:24-alpine` (pinned by digest) builds `dist/`; runtime is
-  `nginxinc/nginx-unprivileged:1.30-alpine-slim` (pinned tag plus digest; stable branch, about 7 MB, a few MB of RAM).
-  No Node at runtime.
+  the official `nginx:1.30.9-alpine-slim` (pinned tag plus digest; stable branch, a few MB of RAM), run as uid 101
+  on port 8080 with the site's own `nginx.conf`. It replaced `nginxinc/nginx-unprivileged`, which had no image with the nginx
+  1.30.9 fixes (2026-12-23). No Node at runtime.
 - **The build runs in GitHub Actions, never on the host** (D-10). CI runs lint, `astro check`, tests, build and the
   content checks in site-data. **Only a release tag `vX.Y.Z` on a commit of `main` publishes** an image `X.Y.Z` to Docker Hub (`empirecommunity/empirecommunity-site-org`, public: the owner rule is Docker Hub for public projects and GHCR for private ones; a merge to
   `main` never builds one, D-24), with a build provenance attestation; pull requests and forks never publish. Fork pull request runs receive no secrets.

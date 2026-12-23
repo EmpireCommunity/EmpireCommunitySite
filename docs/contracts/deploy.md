@@ -36,7 +36,7 @@ permission, it is a separate job with its own `permissions` block.
 ## 3. Workflow hygiene (all workflows)
 
 - Every `uses:` pinned to a full commit SHA, with the version in a trailing comment; this covers step actions and job-level reusable workflows (`check-workflows` enforces both). Dependabot keeps them current,
-  with **no auto-merge**, and also covers Docker and npm.
+  with **no auto-merge**, and also covers Docker (`/` and `/deploy/members-source`) and npm.
 - Top-level `permissions: {}` (or `contents: read`) and explicit grants per job.
 - **No `pull_request_target`**, and no workflow that runs untrusted code with secrets or a write token. No
   `workflow_run` that consumes artifacts built from a fork.
@@ -76,6 +76,10 @@ permission, it is a separate job with its own `permissions` block.
   (members-json section 4) **is** part of `dist/` and ships; the image check rejects source or data files by type
   (YAML, TypeScript, Astro), not generated JSON. The image runs as a non-root user, exposes only 8080, and declares no
   `VOLUME`.
+- The nginx base is the official image, which declares `EXPOSE 80` and no user. The runtime stage is therefore the base
+  plus the site's files copied onto an empty image, with `ENTRYPOINT`, `CMD`, `STOPSIGNAL` and `PATH` repeated in the
+  `Dockerfile`: `scripts/check-image.sh` compares them with the base. It accepts only the Docker official node and nginx
+  images, read from the `FROM` lines.
 - The built image is started in CI and the HTTP header test of routing-locale section 6 runs against it.
 
 ## 5. Release, publication and attestation (D-24)
@@ -277,7 +281,11 @@ the script. Nothing of it enters the site image, and `dist/` does not change.
 **Image rules** (checked by `ci.yml` like those of section 4; CI fails on any violation):
 
 - Base: the official Node image, the major of `.nvmrc`, Alpine variant, **pinned by digest**. The image adds the one
-  script and nothing else: no package install, no `node_modules`, no source or data file of the site; the npm of the base image is removed.
+  script and nothing else: no new package, no `node_modules`, no source or data file of the site; the npm of the base image is removed.
+  One exception (SUP-ALPINE): while the base lags behind Alpine, `busybox`, `busybox-binsh` and `ssl_client` are upgraded at an exact
+  version by the single line that `scripts/check-relay-image.sh` names; the script compares the image with the base plus that line
+  (files listed as uid 0; only the day of the `klogd` entry of `/etc/shadow` is masked) and the package names with the base.
+  Line and exception go away at the first base digest with the fix.
 - Runs as a non-root user, exposes only 8080, declares no `VOLUME`, and carries **no `traefik.*` label** (the check
   of section 4 applies to it and to its base).
 - The built image is started in CI and the answers of members-json 2.11 are checked against it with the Discord call
