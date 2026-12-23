@@ -1,10 +1,11 @@
 ---
-// The two boxes of the monthly contributions inside the Transparency panel (site-data 10.2, donations contract phase 3, MO-7
-// and MO-8): Cost Help for the calendar month, and the Project Fund. A static frame like the rest of the panel: it starts
+// The two boxes inside the Transparency panel (site-data 10.2, donations contract phase 3, MO-7 and MO-8): Cost Help for the
+// calendar month, fed only by monthly contributions, and the Project Fund, which also holds every one-off contribution and
+// receipt. A static frame like the rest of the panel: it starts
 // `hidden`, the script writes each figure with `textContent` and shows it only for a schema 5 snapshot. It takes the look of
 // the balance block (same caption, same ruled list). The page renders it only when the site data has `portalUrl`.
-// Two sentences wait for the owner (contract MO-12), one message each: `box.cost.allowance` (the fixed 10 % for fees) and
-// `box.project.noForecast` (no projected figure).
+// The fixed 10 % for fees is one message (`box.cost.allowance`, D-151). The Project Fund's promised amount (D-154) has its own
+// list under what was received, so it never reads as part of it, with one message saying what it is.
 import { t } from '../i18n/index.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import type { Locale } from '../lib/routes.ts';
@@ -79,5 +80,11 @@ const figure = 'whitespace-nowrap tabular-nums text-papel';
       <dd class={figure} data-field="projectFromCost"></dd>
     </div>
   </dl>
-  <p class:list={[soft, 'mt-12']}>{text('project.noForecast')}</p>
+  <dl class:list={[list, 'mt-16']}>
+    <div class={line}>
+      <dt class="text-papel-suave">{text('project.pending')}</dt>
+      <dd class="whitespace-nowrap tabular-nums text-papel-suave" data-field="projectPending"></dd>
+    </div>
+  </dl>
+  <p class:list={[soft, 'mt-12']}>{text('project.pending.note')}</p>
 </div>

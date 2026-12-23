@@ -78,8 +78,11 @@ export interface Boxes {
     missingCents: number;
     previous: { month: string; creditedCents: number; excessCents: number } | null;
   };
-  /** `givenCents` is before fees; `fromCostHelpCents` is what passed the Cost Help target in the months before. */
-  projectFund: { givenCents: number; fromCostHelpCents: number };
+  /**
+   * `givenCents` is before fees; `fromCostHelpCents` is what passed the Cost Help target in the months before. `pendingCents` is
+   * what the monthly contributions still promise (D-154): not received, so it is never added to another figure.
+   */
+  projectFund: { givenCents: number; pendingCents: number; fromCostHelpCents: number };
 }
 interface SnapshotV5 extends SnapshotDaily {
   schema: 5;
@@ -337,24 +340,25 @@ function parsePreviousMonth(value: unknown, month: string, targetCents: number):
 
 /**
  * The two boxes of schema 5 (site-data 10.2): exact keys at every level, whole cents, the month of `feesThrough`, the two
- * derived figures recomputed, and never more in the boxes than was received. A projected figure is not part of the shape.
+ * derived figures recomputed, and never more in the boxes than was received. `pendingCents` (promised, not received) is required
+ * and stays outside every sum.
  */
 function parseBoxes(value: unknown, feesThrough: string, totalCents: number): Boxes | undefined {
   if (!isObject(value) || !hasExactKeys(value, ['costHelp', 'projectFund'])) return undefined;
   const { costHelp, projectFund } = value;
   if (!isObject(costHelp) || !hasExactKeys(costHelp, ['month', 'targetCents', 'creditedCents', 'missingCents', 'previous'])) return undefined;
-  if (!isObject(projectFund) || !hasExactKeys(projectFund, ['givenCents', 'fromCostHelpCents'])) return undefined;
+  if (!isObject(projectFund) || !hasExactKeys(projectFund, ['givenCents', 'pendingCents', 'fromCostHelpCents'])) return undefined;
   const month = feesThrough.slice(0, 7);
   const { targetCents, creditedCents, missingCents } = costHelp;
   if (costHelp.month !== month || !isCents(targetCents, 1) || !isCents(creditedCents, 0) || !isCents(missingCents, 0)) return undefined;
   if (missingCents !== Math.max(0, targetCents - creditedCents)) return undefined;
   const previous = parsePreviousMonth(costHelp.previous, month, targetCents);
   if (previous === undefined) return undefined;
-  const { givenCents, fromCostHelpCents } = projectFund;
-  if (!isCents(givenCents, 0) || !isCents(fromCostHelpCents, 0)) return undefined;
+  const { givenCents, pendingCents, fromCostHelpCents } = projectFund;
+  if (!isCents(givenCents, 0) || !isCents(pendingCents, 0) || !isCents(fromCostHelpCents, 0)) return undefined;
   if (fromCostHelpCents < (previous?.excessCents ?? 0)) return undefined;
   if (givenCents + creditedCents + (previous?.creditedCents ?? 0) > totalCents) return undefined;
-  return { costHelp: { month, targetCents, creditedCents, missingCents, previous }, projectFund: { givenCents, fromCostHelpCents } };
+  return { costHelp: { month, targetCents, creditedCents, missingCents, previous }, projectFund: { givenCents, pendingCents, fromCostHelpCents } };
 }
 
 /** Validates an untrusted JSON value; `undefined` when anything is wrong (fail closed, never a partial snapshot). */

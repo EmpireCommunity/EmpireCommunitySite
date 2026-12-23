@@ -257,22 +257,22 @@ function phase3Findings(
   const values = methods.map((attrs) => attrs.get('value') ?? '');
   const sameSet = values.length === offered.length && offered.every((method) => values.includes(method));
   if (!sameSet || methods.some((attrs) => attrs.get('type') !== 'radio' || !attrs.has('required'))) {
-    findings.push(err(file, `the path A form needs one required method radio per method, each once: ${offered.join(', ')}`));
+    findings.push(err(file, `the donation form needs one required method radio per method, each once: ${offered.join(', ')}`));
   }
   if (methods.some((attrs) => attrs.has('checked'))) findings.push(err(file, 'no method radio is pre-checked: the donor chooses (Design P3 1.4)'));
-  if (single(named, 'kind', 'hidden', kind) === undefined) findings.push(err(file, `the path A form needs one hidden kind field holding ${kind}`));
-  if (single(named, 'currency', 'hidden', PATH_A_FIXED.currency) === undefined) findings.push(err(file, `the path A form needs one hidden currency field holding ${PATH_A_FIXED.currency}`));
+  if (single(named, 'kind', 'hidden', kind) === undefined) findings.push(err(file, `the donation form needs one hidden kind field holding ${kind}`));
+  if (single(named, 'currency', 'hidden', PATH_A_FIXED.currency) === undefined) findings.push(err(file, `the donation form needs one hidden currency field holding ${PATH_A_FIXED.currency}`));
   const email = single(named, 'email', 'email');
   if (email === undefined || !email.has('required') || email.get('maxlength') !== String(EMAIL_MAXLENGTH)) {
-    findings.push(err(file, `the path A form needs one required email field: type="email", maxlength="${EMAIL_MAXLENGTH}"`));
+    findings.push(err(file, `the donation form needs one required email field: type="email", maxlength="${EMAIL_MAXLENGTH}"`));
   }
   const consent = single(named, 'consent', 'checkbox', CONSENT_VALUE);
-  if (consent === undefined || !consent.has('required')) findings.push(err(file, `the path A form needs one required consent checkbox of value "${CONSENT_VALUE}" (C11)`));
+  if (consent === undefined || !consent.has('required')) findings.push(err(file, `the donation form needs one required consent checkbox of value "${CONSENT_VALUE}" (C11)`));
   if ((named.get('consent') ?? []).some((attrs) => attrs.has('checked'))) findings.push(err(file, 'the consent checkbox is never pre-ticked (C11)'));
   // A disabled control is left out of the post without a word: a disabled method drops that choice (R-4), a disabled hidden value or
   // consent turns every submission into a refusal (Ensaio S1).
   for (const [name, all] of named) {
-    if (fields.has(name) && all.some((attrs) => attrs.has('disabled'))) findings.push(err(file, `no path A control is disabled: ${name}`));
+    if (fields.has(name) && all.some((attrs) => attrs.has('disabled'))) findings.push(err(file, `no control of the donation form is disabled: ${name}`));
   }
   findings.push(...consentLinkFindings(inside, named.get('locale')?.[0]?.get('value'), file));
   return findings;

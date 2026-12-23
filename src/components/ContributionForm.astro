@@ -233,6 +233,7 @@ const help = 'mt-4 max-w-[72ch] text-body-sm text-papel-suave';
   }
 
   <div>
+    {box === 'project_fund' && <p class="mb-16 max-w-[72ch] text-body-sm text-papel">{textM('project.public')}</p>}
     {pathA && <p data-summary data-template={box === undefined ? textA('summary') : textM(box === 'project_fund' ? 'summary.project' : 'summary.cost')} aria-live="polite" class="mb-16 max-w-[72ch] text-body text-papel empty:mb-0" />}
     <button
       type="submit"

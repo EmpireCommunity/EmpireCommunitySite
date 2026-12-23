@@ -305,7 +305,7 @@ const schema5 = (edit: (snapshot: Record<string, any>) => void = () => {}): unkn
   s.sources.received = 'gateways';
   s.boxes = {
     costHelp: { month: '2026-12', targetCents: 1000, creditedCents: 450, missingCents: 550, previous: { month: '2026-11', creditedCents: 3000, excessCents: 2000 } },
-    projectFund: { givenCents: 10000, fromCostHelpCents: 2000 },
+    projectFund: { givenCents: 10000, pendingCents: 7500, fromCostHelpCents: 2000 },
   };
   edit(s);
 });
@@ -314,7 +314,7 @@ test('critical: schema 5 is accepted with a previous month and without one, acro
   const parsed = parseSnapshot(schema5());
   assert.ok(parsed?.schema === 5);
   assert.deepEqual(parsed.boxes.costHelp.previous, { month: '2026-11', creditedCents: 3000, excessCents: 2000 });
-  assert.deepEqual(parsed.boxes.projectFund, { givenCents: 10000, fromCostHelpCents: 2000 });
+  assert.deepEqual(parsed.boxes.projectFund, { givenCents: 10000, pendingCents: 7500, fromCostHelpCents: 2000 });
   const january = parseSnapshot(schema5((s) => {
     s.generatedAt = '2027-01-05T06:00:00Z';
     s.received.feesThrough = '2027-01-04';
@@ -323,6 +323,7 @@ test('critical: schema 5 is accepted with a previous month and without one, acro
   assert.ok(january?.schema === 5 && january.boxes.costHelp.month === '2027-01');
   const accepted: [string, unknown][] = [
     ['no previous month', schema5((s) => { s.boxes.costHelp.previous = null; s.boxes.projectFund.fromCostHelpCents = 0; })],
+    ['more promised than was ever received', schema5((s) => { s.boxes.projectFund.pendingCents = 9_999_900; })],
     ['the target passed', schema5((s) => { Object.assign(s.boxes.costHelp, { creditedCents: 1200, missingCents: 0 }); })],
     ['schema 4', schema4()],
     ['schema 2', fixture],
@@ -339,7 +340,10 @@ test('critical: schema 5 refuses the whole snapshot on any one broken check or s
     ['boxes under schema 4', schema5((s) => { s.schema = 4; })],
     ['another source label', schema5((s) => { s.sources.received = 'gateway'; })],
     ['an extra key in boxes', schema5((s) => { s.boxes.other = 0; })],
-    ['a projected figure', fund({ pendingCents: 0 })],
+    ['no promised figure', schema5((s) => { delete s.boxes.projectFund.pendingCents; })],
+    ['a negative promised figure', fund({ pendingCents: -1 })],
+    ['a promised figure as a string', fund({ pendingCents: '7500' })],
+    ['a projected figure on Cost Help', cost({ pendingCents: 0 })],
     ['a projected figure beside the boxes', schema5((s) => { s.boxes.pendingCents = 0; })],
     ['a kind on a contribution row', schema5((s) => { s.donations[0].kind = 'monthly'; })],
     ['a month that is not that of feesThrough', cost({ month: '2026-11' })],

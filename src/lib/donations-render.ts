@@ -212,6 +212,7 @@ function boxValues({ costHelp, projectFund }: Boxes, lang: string): Record<strin
     previousExcess: previous === null ? '' : formatCents(previous.excessCents, lang),
     projectGiven: formatCents(projectFund.givenCents, lang),
     projectFromCost: formatCents(projectFund.fromCostHelpCents, lang),
+    projectPending: formatCents(projectFund.pendingCents, lang),
   };
 }
 

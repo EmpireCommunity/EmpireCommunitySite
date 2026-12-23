@@ -1,6 +1,7 @@
 # Contract: site data and content schemas
 
-- Version: 1.9 (MB-0, 2026-12-23, D-150: section 10.2, monthly contributions: three forms, snapshot schema 5, the cancel link, the
+- Version: 1.10 (MS-1, 2026-12-23, D-154 and D-151: section 10.2 takes `pendingCents`, the amount still promised to the Project Fund,
+  in its own panel line and in one sentence of its form; the fixed 10 % is approved. 1.9, MB-0, D-150: section 10.2, monthly contributions: three forms, snapshot schema 5, the cancel link, the
   legal constants of phases a, b and c, and a closed release that shows the public nothing. It replaces what section 10 says about `[a, c]`).
   1.8, CONTRACT-BACKLOG-1 and SITE-BACKLOG-1, 2026-12-12: section 10.1 says the fee figure is in the balance block,
   not in the head, and that `audit.head` is `null` exactly when `audit.entries` is 0.
@@ -740,6 +741,8 @@ one-off).
 7. The e-mail is erased 180 days after the contribution **ends** (path A counts from its approval).
 8. The public list shows each monthly payment, so with few contributors someone can tell that it is monthly, which box it went to and, below
    R$ 20, that it was by Pix. A name can be hidden on request.
+9. **In the Project Fund form only, next to its submit button and with no click to see it** (D-154): the site shows the total still
+   promised, and with few contributors someone may work out how many months one person chose and when they stopped. One message per locale.
 
 The return notes do not change: `#obrigado` and `#nao-concluido` already fit, and they never confirm a payment.
 
@@ -765,7 +768,7 @@ The return notes do not change: `#obrigado` and `#nao-concluido` already fit, an
 "boxes": {
   "costHelp": { "month": "2027-01", "targetCents": 50000, "creditedCents": 0, "missingCents": 50000,
                 "previous": { "month": "2026-12", "creditedCents": 0, "excessCents": 0 } },
-  "projectFund": { "givenCents": 0, "fromCostHelpCents": 0 }
+  "projectFund": { "givenCents": 0, "pendingCents": 0, "fromCostHelpCents": 0 }
 }
 ```
 
@@ -775,6 +778,7 @@ The return notes do not change: `#obrigado` and `#nao-concluido` already fit, an
   - `missingCents = max(0, targetCents − creditedCents)`;
   - `previous` is `null`, or its `month` is the calendar month just before and `excessCents = max(0, creditedCents − targetCents)`;
   - `fromCostHelpCents >= previous.excessCents`;
+  - `projectFund.pendingCents` is required (D-154): it is promised, not received, so it enters no sum and no other check;
   - `givenCents + costHelp.creditedCents + previous.creditedCents <= received.totalCents`.
 - The boxes are drawn on `transparency` only, inside the panel, and only when `portalUrl` is set (a display rule: the JSON itself is public): without it the frame is not in the HTML, so the script has
   nowhere to draw. Other pages do not change.
@@ -782,16 +786,18 @@ The return notes do not change: `#obrigado` and `#nao-concluido` already fit, an
   - figures are updated once a day, up to `feesThrough`;
   - Cost Help: credited, target and what is missing this month; last month's figure and what passed to the Project Fund;
   - a contribution counts in **the month it is paid**, so a Pix charged late in the month may count in the next one;
-  - Project Fund: what was given is **before fees**; what came from Cost Help is its own line. There is no projected figure (contract MO-12,
-    decision 3): the parser refuses a `pendingCents` key, and the page computes none.
+  - Project Fund: what was given is **before fees**; what came from Cost Help is its own line.
+  - Project Fund, **its own line apart from what was received** (D-154): `pendingCents`, the amount still promised by the monthly
+    contributions that have a number of months. It is expected, not received, is never added to what was given or to any other figure,
+    moves once a day and can fall if someone stops. The page computes nothing from it. Cost Help has no projected figure, and the parser
+    refuses one there.
 - **This month is the calendar month** (1st to last day, São Paulo), not the contribution month of 10.1. The panel writes the period out in both
   places, and never uses `contributionMonth` for a box.
 - While `portalUrl` is set, the fee words of the panel name payment providers in general, because the figure then includes Stripe's fees.
 
-**Depends on an open owner decision** (contract MO-12, decision 1; written as approved). Cost Help counts each contribution less a **fixed 10 % set
+**Approved by the owner (D-151)**, contract MO-12, decision 1. Cost Help counts each contribution less a **fixed 10 % set
 aside for fees**, the same for every method. On the site this is **one message per locale**, beside the credited figure, which also says that
-the 10 % is an allowance and not the fee charged. The parser does not know the number. If the owner says no, only that message and the meaning
-of `creditedCents` change here.
+the 10 % is an allowance and not the fee charged. The parser does not know the number.
 
 **Tests.**
 
@@ -800,7 +806,7 @@ of `creditedCents` change here.
   form that posts elsewhere.
 - Closed state: a build with `[a]` and no `portalUrl` passes the check above, and draws no box from a schema 5 snapshot.
 - Portal: a `test_` link, a query, another host; the link on a second page, twice on Support, or in a legal text.
-- Parser: a valid 5 with `previous` set and `null`; each check failing alone; a `pendingCents` key refused; December to January; 2 and 4 still accepted; 3 and 6 refused.
+- Parser: a valid 5 with `previous` set and `null`; each check failing alone; `pendingCents` missing or negative, and a projected figure on Cost Help, refused; December to January; 2 and 4 still accepted; 3 and 6 refused.
 - Browser, before the opening: each form sent with JavaScript off posts exactly its keys.
 
 ## 11. Legal pages (Terms and Privacy)
