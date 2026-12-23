@@ -1,6 +1,8 @@
 # Contract: site data and content schemas
 
-- Version: 1.8 (CONTRACT-BACKLOG-1 and SITE-BACKLOG-1, 2026-12-12: section 10.1 says the fee figure is in the balance block,
+- Version: 1.9 (MB-0, 2026-12-23, D-150: section 10.2, monthly contributions: three forms, snapshot schema 5, the cancel link, the
+  legal constants of phases a, b and c, and a closed release that shows the public nothing. It replaces what section 10 says about `[a, c]`).
+  1.8, CONTRACT-BACKLOG-1 and SITE-BACKLOG-1, 2026-12-12: section 10.1 says the fee figure is in the balance block,
   not in the head, and that `audit.head` is `null` exactly when `audit.entries` is 0.
   1.7, AUTO-RECON-LEGAL-BUILD, 2026-12-11: section 10 moves path A to Terms and Privacy 3.2 and phase (c) to
   3.3 (Legal P3 draft rev 19, section 3), with the service's consent versions and checkout off between them as in 1.4.
@@ -340,7 +342,8 @@ The Support page reads **only** `getSupport()` from `src/lib/support.ts`, never 
 
 ```ts
 type SupportSnapshot = {
-  donations: { status: 'not-open' | 'open'; openPhases: readonly ('a' | 'c')[] /* [] when absent */ };
+  donations: { status: 'not-open' | 'open'; openPhases: readonly ('a' | 'b' | 'c')[] /* [] when absent; 'b': 1.9 */;
+               portalUrl: string | null /* 1.9, section 10.2 */ };
   goal: { id: string; title: string; description: string; targetCents: number;
           securedCents: number; remainingCents: number; progress: number /* 0..1 */ };
   parts: { id: string; name: string; quantity: number; totalCents: number /* quantity x unit price */;
@@ -363,7 +366,8 @@ schemaVersion: 1
 verified: { on: 2026-11-11, by: owner }       # REQUIRED; review trail, not displayed
 donations:
   status: not-open                             # `not-open` until the opening (P2-12); `open` shows the donation form (P2-09)
-  openPhases: []                               # optional; [a] is the path A form of phase 3, [a, c] adds the international card (below); [] or absent: phase 2 form
+  openPhases: []                               # optional; [a] is the path A form of phase 3, [a, b] adds monthly (10.2, 1.9); [] or absent: phase 2 form
+  # portalUrl: https://billing.stripe.com/p/login/...   # optional, 1.9: absent until monthly first opens (10.2)
 goal:
   id: xeon-server
   title: { pt-br: ..., en-us: ... }
@@ -494,6 +498,8 @@ Rules:
   `aria-describedby` set only while it shows) instead of the browser bubble, and a summary line (`aria-live="polite"`, rewritten only when its text changes) that
   repeats the amount as typed and the chosen method, never the e-mail and never a figure of its own. Words live in
   `donations.pathA.*`; the phase 2 words stay in `donations.open.*` until the phase 2 form is removed after the opening.
+- **Phase 3 (b), monthly: section 10.2 (1.9).** It comes before (c), so (c) will open as `[a, b, c]` at legal version 3.4, by its own
+  amendment; until then the build refuses any list with `c`.
 - **Phase 3 (c) (`openPhases: [a, c]`; donations contract phase 3 v2.2, sections G6 and (c); P3-C-8).** The path A form
   with one more `method` radio, `card_intl` (international card through Stripe, priced in BRL; the service checks the R$ 20
   minimum) and the words of `donations.pathC.*` that no longer name Mercado Pago as the only place to pay; the return notes
@@ -505,7 +511,7 @@ Rules:
   3.2 became the automatic balance check and (c) moved to 3.3; 1.4: 3.1 before the Legal split of rev 12, where
   3.1 became the small text with no phase and (c) moved to 3.2; the service's `consent_versions` moves in the
   same window); the HTTP test compares the served header with `openPhases`; the live monitor accepts the two hosts only on a
-  live page that carries the path C form. No payment host is written in the page. Both hosts are tied to `c`, whatever
+  live page that carries the path C form. No payment host is written in the page. Both hosts are tied to `c` (1.9: `checkout.stripe.com` already comes with `b`), whatever
   product each route uses at the moment, so a route switch needs no site release (donations contract 2.2, G6 and G4).
 - **Goal is a milestone, not an end (D-22).** Reaching it (`remainingCents` is 0) switches the progress text to the
   required message `support.goal.reached`; nothing is hidden, closed or marked as complete. Ongoing community costs
@@ -632,7 +638,7 @@ page of the table below; every other rule of section 10 (the strict schema, the 
   - each check above failing (a fee that is not a multiple of the step, such as 3000, a wrong net, a broken identity, a
     `recordedCount` key, `reconciledBy` without a date);
   - schema 2 still accepted;
-  - schema 3 and 5 refused until their amendment.
+  - schema 3 and 5 refused until their amendment (5: section 10.2, from the release that carries it).
 
 **The contribution month (owner decision).** A month starts on the last business day of the previous calendar month
 and ends the day before the last business day of its own month. Business days are Monday to Friday except the
@@ -672,6 +678,126 @@ national bank holidays below. Days are calendar days in `America/Sao_Paulo`.
 - Tests: the boundary days above, an empty month (0 shown when the list is complete), a list of 100 with
   `received.count` 101 (not rendered), and a `generatedAt` of 02:59Z on a boundary day (still the previous São Paulo
   day).
+
+### 10.2 Monthly contributions: phase 3 (b) (1.9, MB-0; D-150)
+
+Service side: donations contract phase 3, version 2.14, section "(b) First opening" (MO-1 to MO-12). Everything of section
+10 and 10.1 that this section does not name still holds.
+
+**Two values in `support.yaml` decide everything the visitor sees:**
+
+| Key under `donations` | Decides | Rule |
+|---|---|---|
+| `openPhases` holds `b` | the two monthly forms, the CSP host, the words that name monthly | needs `status: open`, `a`, `portalUrl` and the legal version below |
+| `portalUrl` (new, optional) | the cancel link on Support, the boxes in the panel | set once, when monthly first opens, and **kept if `b` is ever removed**: closing new contributions never takes the way to cancel from the people who already contribute |
+
+**S1, the closed release, shows the public nothing.** It has `openPhases: [a]` and no `portalUrl`. The pages, routes, sitemap, links,
+words, headers and legal texts are those of the release before it; only the names and the content of the script and style files change.
+The code is in the public repository, so it is not a secret. Build check: without both keys, no built page holds a control named
+`box` or `cycles`, a `kind` other than `one_off`, the marker `data-block="boxes"`, or the portal host.
+
+**The legal constants and the phase lists** (`scripts/lib/donations-checks.ts`, `src/schemas/support.ts`):
+
+| `openPhases` | Form shape | All four legal files at exactly | Constant |
+|---|---|---|---|
+| `[a]` | `path-a` | 3.2 in S1, **3.3 from S2** | `PATH_A_LEGAL_VERSION` |
+| `[a, b]` | `path-b` (new) | **3.3** | `PATH_B_LEGAL_VERSION` (new) |
+| `[a, b, c]` | belongs to (c), refused until its own release | **3.4** | `PATH_C_LEGAL_VERSION` (was 3.3) |
+
+- `[a, c]` and any list with `b` but not `a` are refused: D-150 puts (c) after (b).
+- `PATH_B` and `PATH_C` ship in S1. `PATH_A` moves in S2, together with the 3.3 texts. The service's `CONSENT_VERSIONS` becomes
+  `terms-3.3;privacy-3.3` in its next release (D2), with checkout **off** from just before S2 until the opening window ends.
+
+**Three complete forms, one per kind of contribution.** With `b` open, the one `data-donations="open"` block holds the one-off form of path A,
+unchanged, and two more. Each is a full `<form>` with its own submit button, so nothing depends on JavaScript: the browser
+posts only the form that was submitted, and no choice can post a key that the service refuses (`cycles` with Cost Help, `box` with a
+one-off).
+
+| Field | Project Fund form (`id="monthly-project-form"`) | Cost Help form (`id="monthly-cost-form"`) |
+|---|---|---|
+| `kind`, `currency`, `locale` | hidden: `monthly`, `BRL`, the page locale | the same |
+| `box` | hidden: `project_fund` | hidden: `cost_help` |
+| `cycles` | one `type="number"`, `required`, `min="2"`, `max="12"`, `step="1"`, empty at first | **absent** |
+| `method` | two radios, `pix` and `credit`, each `required`, none checked | the same |
+| `amount`, `display_name`, `email`, `consent` | as the path A form, the consent links included | the same |
+
+- No other key: no `debit`, `card_intl` or `discord`. Ids are unique on the page.
+- How the visitor chooses between the three (tabs, sections, `details`) is Bússola's and Vitral's. With JavaScript off, all three can be
+  reached and sent.
+- The guard reads each form by itself and requires exactly these three in `path-b`. The block stays free of any external address.
+- The summary line of path A also works here, per form: amount as typed, "por mês", the number of months for the Project Fund, and the
+  method. It computes no total; the service's confirmation page shows it above R$ 5,000.
+
+**What the page must say** (required messages in both locales; the words are Bússola's, approved by the owner):
+
+1. Limits, next to the amount: from **R$ 5 by Pix**, from **R$ 20 by credit card**. The page does not check them; the service answers with its own
+   pages.
+2. The first charge is made now and then once a month, for the same amount.
+3. Project Fund: ends by itself after the chosen 2 to 12 charges. Cost Help: continues until it is cancelled.
+4. The payment is made on Stripe's page. Stripe asks for the e-mail and, on Pix, the CPF or CNPJ; we do not store the CPF, the CNPJ or the card.
+5. On Pix, the bank app shows a limit equal to the monthly amount, under the account's business name, and may name Ebanx.
+6. How to cancel, with a local link to Support.
+7. The e-mail is erased 180 days after the contribution **ends** (path A counts from its approval).
+
+The return notes do not change: `#obrigado` and `#nao-concluido` already fit, and they never confirm a payment.
+
+**The cancel link (the one external payment address the site writes).**
+
+- `portalUrl` is Stripe's portal login link, given by the owner after the live Dashboard step. The schema accepts only
+  `https://billing.stripe.com/p/login/` followed by 1 to 100 letters or digits: no query, no fragment, and no `test_` link.
+  The live form of the link is **not verified** (Stripe's page shows a test one); if it differs, this rule changes first.
+- It is rendered on `support` only, once per locale, as the `href` of one `<a>` with `rel="noopener"`, equal to `portalUrl` character for character.
+- `billing.stripe.com` becomes a payment marker. The guard and the live monitor allow it in two places: that key of `support.yaml`, and that
+  one `href`. Everywhere else it fails, legal texts included; they say "the link on the Support page".
+- The text beside it says: sign in with **the e-mail given to Stripe**; the cancellation takes effect at the end of the paid period; a Pix
+  can also be cancelled in the bank app; `contact@` or a Discord ticket also work; a refund is a separate request.
+
+**Snapshot schema 5.**
+
+- The parser accepts 2, 4 and 5, each strictly by its own shape, and **ships before the service publishes 5** (S1 before D1). After D1 the site never
+  goes back to a release without it. Any other `schema` is refused.
+- Schema 5 is schema 4 plus `boxes`, with `sources.received` exactly `"gateways"`. `donations[]` does not change: no `kind`, `box` or method.
+
+```json
+"boxes": {
+  "costHelp": { "month": "2027-01", "targetCents": 50000, "creditedCents": 0, "missingCents": 50000,
+                "previous": { "month": "2026-12", "creditedCents": 0, "excessCents": 0 } },
+  "projectFund": { "givenCents": 0, "pendingCents": 0, "fromCostHelpCents": 0 }
+}
+```
+
+- Checks, any failure refusing the whole snapshot as today:
+  - exact keys at every level; every figure an integer of at least 0, and `targetCents` at least 1;
+  - `costHelp.month` is the calendar month of `received.feesThrough`;
+  - `missingCents = max(0, targetCents − creditedCents)`;
+  - `previous` is `null`, or its `month` is the calendar month just before and `excessCents = max(0, creditedCents − targetCents)`;
+  - `fromCostHelpCents >= previous.excessCents`;
+  - `givenCents + costHelp.creditedCents + previous.creditedCents <= received.totalCents`.
+- The boxes are drawn on `transparency` only, inside the panel, and only when `portalUrl` is set: without it the frame is not in the HTML, so the script has
+  nowhere to draw. Other pages do not change.
+- What the panel says with them:
+  - figures are updated once a day, up to `feesThrough`;
+  - Cost Help: credited, target and what is missing this month; last month's figure and what passed to the Project Fund;
+  - a contribution counts in **the month it is paid**, so a Pix charged late in the month may count in the next one;
+  - Project Fund: what was given is **before fees**; the pending figure is projected, not received; what came from Cost Help is its own line.
+- **This month is the calendar month** (1st to last day, São Paulo), not the contribution month of 10.1. The panel writes the period out in both
+  places, and never uses `contributionMonth` for a box.
+- While `portalUrl` is set, the fee words of the panel name payment providers in general, because the figure then includes Stripe's fees.
+
+**Depends on an open owner decision** (contract MO-12, decision 1; written as approved). Cost Help counts each contribution less a **fixed 10 % set
+aside for fees**, the same for every method. On the site this is **one message per locale**, beside the credited figure, which also says that
+the 10 % is an allowance and not the fee charged. The parser does not know the number. If the owner says no, only that message and the meaning
+of `creditedCents` change here.
+
+**Tests.**
+
+- Status: every list of the table above, each with the right and a wrong legal version; `b` without `portalUrl`; `portalUrl` without `b`.
+- Forms: a valid `path-b`; a missing form; `cycles` in the Cost Help form; `box` in the one-off form; `debit` in a monthly form; a checked method; a
+  form that posts elsewhere.
+- Closed state: a build with `[a]` and no `portalUrl` passes the check above, and draws no box from a schema 5 snapshot.
+- Portal: a `test_` link, a query, another host; the link on a second page, twice on Support, or in a legal text.
+- Parser: a valid 5 with `previous` set and `null`; each check failing alone; December to January; 2 and 4 still accepted; 3 and 6 refused.
+- Browser, before the opening: each form sent with JavaScript off posts exactly its keys.
 
 ## 11. Legal pages (Terms and Privacy)
 

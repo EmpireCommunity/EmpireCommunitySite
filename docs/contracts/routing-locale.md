@@ -1,6 +1,6 @@
 # Contract: routing, locale and serving rules
 
-- Version: 1.2 (SITE-IA-FORM, 2026-12-09: the form page `contribute-form` at `contribute/form/`, which alone carries the
+- Version: 1.3 (MB-0, 2026-12-23, D-150: the form page's `form-action` per open phase, with `https://checkout.stripe.com` tied to `b`). 1.2 (SITE-IA-FORM, 2026-12-09: the form page `contribute-form` at `contribute/form/`, which alone carries the
   form policy; `contribute` becomes strict. 1.1, SITE-IA, 2026-12-08: the routes `contribute`, `transparency` and `planning`, and one serving rule for
   the four money pages; 1 was the launch). Owner: Alicerce. Consumers: Vitral (pages, selector, head tags), Forja (nginx, build scripts), Guindaste
   (Cloudflare rules, compose), Ensaio (C-3, C-5, C-8), Sentinela (headers, CSP).
@@ -344,7 +344,7 @@ because `$uri` already ends in `index.html` when the header is added):
   receives the return fragments and shows notes only, which needs no form action; `planning` is held to it although
   it shows no payment content, so that every money page shares one rule). `data:` is **not** allowed
   in `img-src` anywhere; an inline `<svg>` element is markup, not an image request, and is not affected. The
-  form-page policy (`contribute` in 1.1, the support policy before it) is the baseline of the donation contract (P2-09): its only loosening is `form-action 'self' https://www.mercadopago.com.br`. While the site data opens phase 3 (c) (`donations.openPhases` holds `c`), and only then, that directive is `form-action 'self' https://www.mercadopago.com.br https://checkout.stripe.com https://pay.empirecommunity.org` (donations contract phase 3, G6: the Stripe hosted page and our payment origin, both reached by the service's `303`); `nginx/nginx.conf` changes in the same release as the flag, the HTTP test compares the header with `openPhases`, and the live monitor accepts the two hosts only on a live page with the phase (c) form. The form posts to the donations service (`'self'`), which answers `303` to the one host of its allowlist, and browsers apply `form-action` to that redirect (T-56 m1); the directive is a header, so the HTML never names the payment host (payment guard, site-data section 10). The money pages also carry `<meta name="referrer" content="no-referrer">`, because the return from a payment carries identifiers in its address (on `contribute`, and on `support` while it keeps the return notes, site-data section 10.1), and `contribute-form`, `transparency` and `planning` carry it too, so the five share one rule that the integrity monitor checks; `connect-src 'self'` already covers the panel's snapshot request.
+  form-page policy (`contribute` in 1.1, the support policy before it) is the baseline of the donation contract (P2-09): its only loosening is `form-action 'self' https://www.mercadopago.com.br`. (1.3: the table "`form-action` of the form page, by open phase" below adds phase (b) and wins over this sentence.) While the site data opens phase 3 (c) (`donations.openPhases` holds `c`), and only then, that directive is `form-action 'self' https://www.mercadopago.com.br https://checkout.stripe.com https://pay.empirecommunity.org` (donations contract phase 3, G6: the Stripe hosted page and our payment origin, both reached by the service's `303`); `nginx/nginx.conf` changes in the same release as the flag, the HTTP test compares the header with `openPhases`, and the live monitor accepts the two hosts only on a live page with the phase (c) form. The form posts to the donations service (`'self'`), which answers `303` to the one host of its allowlist, and browsers apply `form-action` to that redirect (T-56 m1); the directive is a header, so the HTML never names the payment host (payment guard, site-data section 10). The money pages also carry `<meta name="referrer" content="no-referrer">`, because the return from a payment carries identifiers in its address (on `contribute`, and on `support` while it keeps the return notes, site-data section 10.1), and `contribute-form`, `transparency` and `planning` carry it too, so the five share one rule that the integrity monitor checks; `connect-src 'self'` already covers the panel's snapshot request.
 - The Cloudflare hosts in the default policy are what the Web Analytics beacon uses to load and report; Cloudflare's
   documentation checked here does not list them, so Ensaio verifies C-5 against the real snippet and adjusts.
 - The proxy layer in front of the origin adds `X-Content-Type-Options: nosniff`, `Referrer-Policy:
@@ -359,6 +359,19 @@ because `$uri` already ends in `index.html` when the header is added):
   (`try_files $uri $uri/ =404`; relative `Location`, because `absolute_redirect off`). `/discord` has its own exact
   location and is served directly with 200 and no redirect; `/discord/` is served by `location /`. Both return the
   chooser. Behind Cloudflare with R3 and R4 on, neither reaches the origin.
+
+**`form-action` of the form page, by open phase (1.3; site-data 10.2).** Nothing else in the policy changes, and no other page gains a host.
+
+| `donations.openPhases` | `form-action` |
+|---|---|
+| absent, `[]` or `[a]` | `'self' https://www.mercadopago.com.br` |
+| `[a, b]` | `'self' https://www.mercadopago.com.br https://checkout.stripe.com` |
+| with `c` (its own release) | the same plus `https://pay.empirecommunity.org` |
+
+- `nginx/nginx.conf` changes only in the release that sets the flag (S2 for `b`). In S1 the served header stays as it is today.
+- `security-headers.ts` holds the three values; the HTTP test picks one by `openPhases`. The live monitor picks it by the form it finds on the live page:
+  `https://checkout.stripe.com` only with the monthly forms (`path-b`), the pay origin only with a phase (c) form.
+- The cancel link of site-data 10.2 is an ordinary link on `support`, whose policy keeps `form-action 'none'`.
 
 ### Logging (D-20, amended by D-91)
 
