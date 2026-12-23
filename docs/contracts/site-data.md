@@ -738,6 +738,8 @@ one-off).
 5. On Pix, the bank app shows a limit equal to the monthly amount, under the account's business name, and may name Ebanx.
 6. How to cancel, with a local link to Support.
 7. The e-mail is erased 180 days after the contribution **ends** (path A counts from its approval).
+8. The public list shows each monthly payment, so with few contributors someone can tell that it is monthly, which box it went to and, below
+   R$ 20, that it was by Pix. A name can be hidden on request.
 
 The return notes do not change: `#obrigado` and `#nao-concluido` already fit, and they never confirm a payment.
 
@@ -746,11 +748,12 @@ The return notes do not change: `#obrigado` and `#nao-concluido` already fit, an
 - `portalUrl` is Stripe's portal login link, given by the owner after the live Dashboard step. The schema accepts only
   `https://billing.stripe.com/p/login/` followed by 1 to 100 letters or digits: no query, no fragment, and no `test_` link.
   The live form of the link is **not verified** (Stripe's page shows a test one); if it differs, this rule changes first.
-- It is rendered on `support` only, once per locale, as the `href` of one `<a>` with `rel="noopener"`, equal to `portalUrl` character for character.
+- It is rendered on `support` only, once per locale, as the `href` of one `<a>` with `rel="noopener noreferrer"`, equal to `portalUrl` character for character.
 - `billing.stripe.com` becomes a payment marker. The guard and the live monitor allow it in two places: that key of `support.yaml`, and that
   one `href`. Everywhere else it fails, legal texts included; they say "the link on the Support page".
 - The text beside it says: sign in with **the e-mail given to Stripe**; the cancellation takes effect at the end of the paid period; a Pix
-  can also be cancelled in the bank app; `contact@` or a Discord ticket also work; a refund is a separate request.
+  can also be cancelled in the bank app; `contact@` or a Discord ticket also work; a refund is a separate request. It also says that, **with more
+  than one contribution under the same e-mail, the portal may show only the newest**, and that `contact@` cancels the others.
 
 **Snapshot schema 5.**
 
@@ -762,7 +765,7 @@ The return notes do not change: `#obrigado` and `#nao-concluido` already fit, an
 "boxes": {
   "costHelp": { "month": "2027-01", "targetCents": 50000, "creditedCents": 0, "missingCents": 50000,
                 "previous": { "month": "2026-12", "creditedCents": 0, "excessCents": 0 } },
-  "projectFund": { "givenCents": 0, "pendingCents": 0, "fromCostHelpCents": 0 }
+  "projectFund": { "givenCents": 0, "fromCostHelpCents": 0 }
 }
 ```
 
@@ -773,13 +776,14 @@ The return notes do not change: `#obrigado` and `#nao-concluido` already fit, an
   - `previous` is `null`, or its `month` is the calendar month just before and `excessCents = max(0, creditedCents − targetCents)`;
   - `fromCostHelpCents >= previous.excessCents`;
   - `givenCents + costHelp.creditedCents + previous.creditedCents <= received.totalCents`.
-- The boxes are drawn on `transparency` only, inside the panel, and only when `portalUrl` is set: without it the frame is not in the HTML, so the script has
+- The boxes are drawn on `transparency` only, inside the panel, and only when `portalUrl` is set (a display rule: the JSON itself is public): without it the frame is not in the HTML, so the script has
   nowhere to draw. Other pages do not change.
 - What the panel says with them:
   - figures are updated once a day, up to `feesThrough`;
   - Cost Help: credited, target and what is missing this month; last month's figure and what passed to the Project Fund;
   - a contribution counts in **the month it is paid**, so a Pix charged late in the month may count in the next one;
-  - Project Fund: what was given is **before fees**; the pending figure is projected, not received; what came from Cost Help is its own line.
+  - Project Fund: what was given is **before fees**; what came from Cost Help is its own line. There is no projected figure (contract MO-12,
+    decision 3): the parser refuses a `pendingCents` key, and the page computes none.
 - **This month is the calendar month** (1st to last day, São Paulo), not the contribution month of 10.1. The panel writes the period out in both
   places, and never uses `contributionMonth` for a box.
 - While `portalUrl` is set, the fee words of the panel name payment providers in general, because the figure then includes Stripe's fees.
@@ -796,7 +800,7 @@ of `creditedCents` change here.
   form that posts elsewhere.
 - Closed state: a build with `[a]` and no `portalUrl` passes the check above, and draws no box from a schema 5 snapshot.
 - Portal: a `test_` link, a query, another host; the link on a second page, twice on Support, or in a legal text.
-- Parser: a valid 5 with `previous` set and `null`; each check failing alone; December to January; 2 and 4 still accepted; 3 and 6 refused.
+- Parser: a valid 5 with `previous` set and `null`; each check failing alone; a `pendingCents` key refused; December to January; 2 and 4 still accepted; 3 and 6 refused.
 - Browser, before the opening: each form sent with JavaScript off posts exactly its keys.
 
 ## 11. Legal pages (Terms and Privacy)
