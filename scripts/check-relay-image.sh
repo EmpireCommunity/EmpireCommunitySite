@@ -18,7 +18,7 @@ major="$(tr -d '[:space:]v' < .nvmrc | cut -d. -f1)"
 if grep -qiE '^[[:space:]]*LABEL.*traefik\.' "$dockerfile"; then fail "the Dockerfile has a traefik.* label"; fi
 # Two package lines are allowed, each exactly as written here: the removal of the npm of the base (never run here; its bundled
 # packages only add findings) and the upgrade of packages the base already has (SUP-ALPINE, deploy.md section 13). Nothing else.
-alpine_upgrade='RUN apk add --no-cache busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 && apk info -e busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 > /dev/null'
+alpine_upgrade='RUN apk add --no-cache busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 && apk info -e busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 > /dev/null && rm -f /var/log/apk.log'
 npm_removal='RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx'
 if grep -vxF -e "$npm_removal" -e "$alpine_upgrade" "$dockerfile" | grep -qE '^[[:space:]]*(ADD|RUN)[[:space:]].*(npm|pnpm|yarn|apk|corepack)'; then fail "the relay image adds no package install"; fi
 
@@ -54,8 +54,7 @@ printf 'FROM %s\n%s\n' "$base" "$alpine_upgrade" | docker build --load --quiet -
 
 # Content: that reference plus exactly one file (the relay script). Every file and symlink is listed with its hash (H),
 # mode and owner (S) or link target (L), so a changed base file, a changed mode or owner, or a new symlink counts as an
-# addition too. The three files Docker mounts into every container at run time are not part of the image,
-# and the apk log holds the time of the run.
+# addition too. The three files Docker mounts into every container at run time are not part of the image.
 listing() {
   docker run --rm --network none --entrypoint sh "$1" -c '
     find / -xdev -type f -exec sha256sum {} + 2>/dev/null | sed "s/^/H /"
@@ -64,7 +63,7 @@ listing() {
 }
 pathof() { awk '{ if ($1 == "H") { sub(/^H [0-9a-f]+  /, "") } else if ($1 == "S") { sub(/^S [0-7]+ [0-9]+:[0-9]+ /, "") } else { sub(/^L /, ""); sub(/ -> .*$/, "") } print }'; }
 changes="$(comm -13 <(listing "$reference") <(listing "$image"))"
-added="$(pathof <<< "$changes" | sort -u | grep -vxE '/etc/(hostname|hosts|resolv\.conf)|/var/log/apk\.log' || true)"
+added="$(pathof <<< "$changes" | sort -u | grep -vxE '/etc/(hostname|hosts|resolv\.conf)' || true)"
 count="$(grep -c . <<< "$added" || true)"
 if [ "$count" -ne 1 ]; then fail "the image must add exactly one file, found ${count}: $(tr '\n' ' ' <<< "$added")"
 elif ! [[ "$added" =~ \.(mjs|js)$ ]] || [[ "$added" =~ (package\.json|node_modules|\.ya?ml|\.ts|\.astro)$ ]]; then fail "the added file is not the relay script: $added"

@@ -8,7 +8,8 @@ FROM ${NODE_IMAGE}
 # upgraded at the exact version (a withdrawn version fails the build). Drop this step, and the matching line of
 # scripts/check-relay-image.sh, at the first base digest that already has them. Alpine keeps only the latest version, so a later
 # rebuild of this commit can fail at the pin: roll back with the signed release digest, never with a rebuild.
-RUN apk add --no-cache busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 && apk info -e busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 > /dev/null
+# The apk log holds the time of the run, so it is removed: the image and the reference of the check then match file for file.
+RUN apk add --no-cache busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 && apk info -e busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 > /dev/null && rm -f /var/log/apk.log
 # npm is never run here: removed so that the packages bundled with it are not in the image (SUP-SITE-SCAN-GATE).
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY relay.mjs /opt/members-source/relay.mjs
