@@ -324,6 +324,7 @@ test('critical: schema 5 is accepted with a previous month and without one, acro
   const accepted: [string, unknown][] = [
     ['no previous month', schema5((s) => { s.boxes.costHelp.previous = null; s.boxes.projectFund.fromCostHelpCents = 0; })],
     ['more promised than was ever received', schema5((s) => { s.boxes.projectFund.pendingCents = 9_999_900; })],
+    ['a previous month under another target', schema5((s) => { s.boxes.costHelp.previous.excessCents = 500; })],
     ['the target passed', schema5((s) => { Object.assign(s.boxes.costHelp, { creditedCents: 1200, missingCents: 0 }); })],
     ['schema 4', schema4()],
     ['schema 2', fixture],
@@ -352,7 +353,7 @@ test('critical: schema 5 refuses the whole snapshot on any one broken check or s
     ['a negative figure', cost({ creditedCents: -1, missingCents: 1001 })],
     ['a missing figure that does not follow', cost({ missingCents: 551 })],
     ['a previous month that is not the one just before', previous({ month: '2026-10' })],
-    ['an excess that does not follow', previous({ excessCents: 1999 })],
+    ['an excess above what that month credited', schema5((s) => { s.boxes.costHelp.previous.excessCents = 3001; s.boxes.projectFund.fromCostHelpCents = 3001; })],
     ['an extra key in previous', previous({ note: '' })],
     ['less passed to the fund than the last excess', fund({ fromCostHelpCents: 1999 })],
     ['boxes above what was received', fund({ givenCents: 27500 - 450 - 3000 + 1 })],

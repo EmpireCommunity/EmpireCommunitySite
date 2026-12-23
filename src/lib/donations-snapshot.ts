@@ -329,18 +329,19 @@ const monthBefore = (month: string): string => {
   return new Date(Date.UTC(year, number - 2, 1)).toISOString().slice(0, 7);
 };
 
-function parsePreviousMonth(value: unknown, month: string, targetCents: number): Boxes['costHelp']['previous'] | undefined {
+/** The target may change by month and the snapshot carries only the current one, so the past excess is only bounded. */
+function parsePreviousMonth(value: unknown, month: string): Boxes['costHelp']['previous'] | undefined {
   if (value === null) return null;
   if (!isObject(value) || !hasExactKeys(value, ['month', 'creditedCents', 'excessCents'])) return undefined;
   const { creditedCents, excessCents } = value;
   if (value.month !== monthBefore(month) || !isCents(creditedCents, 0) || !isCents(excessCents, 0)) return undefined;
-  if (excessCents !== Math.max(0, creditedCents - targetCents)) return undefined;
+  if (excessCents > creditedCents) return undefined;
   return { month: monthBefore(month), creditedCents, excessCents };
 }
 
 /**
- * The two boxes of schema 5 (site-data 10.2): exact keys at every level, whole cents, the month of `feesThrough`, the two
- * derived figures recomputed, and never more in the boxes than was received. `pendingCents` (promised, not received) is required
+ * The two boxes of schema 5 (site-data 10.2): exact keys at every level, whole cents, the month of `feesThrough`, what is
+ * missing this month recomputed, the past excess within what that month credited, and never more in the boxes than was received. `pendingCents` (promised, not received) is required
  * and stays outside every sum.
  */
 function parseBoxes(value: unknown, feesThrough: string, totalCents: number): Boxes | undefined {
@@ -352,7 +353,7 @@ function parseBoxes(value: unknown, feesThrough: string, totalCents: number): Bo
   const { targetCents, creditedCents, missingCents } = costHelp;
   if (costHelp.month !== month || !isCents(targetCents, 1) || !isCents(creditedCents, 0) || !isCents(missingCents, 0)) return undefined;
   if (missingCents !== Math.max(0, targetCents - creditedCents)) return undefined;
-  const previous = parsePreviousMonth(costHelp.previous, month, targetCents);
+  const previous = parsePreviousMonth(costHelp.previous, month);
   if (previous === undefined) return undefined;
   const { givenCents, pendingCents, fromCostHelpCents } = projectFund;
   if (!isCents(givenCents, 0) || !isCents(pendingCents, 0) || !isCents(fromCostHelpCents, 0)) return undefined;

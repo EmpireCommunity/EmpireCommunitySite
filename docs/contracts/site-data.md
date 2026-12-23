@@ -1,7 +1,7 @@
 # Contract: site data and content schemas
 
 - Version: 1.10 (MS-1, 2026-12-23, D-154 and D-151: section 10.2 takes `pendingCents`, the amount still promised to the Project Fund,
-  in its own panel line and in one sentence of its form; the fixed 10 % is approved. 1.9, MB-0, D-150: section 10.2, monthly contributions: three forms, snapshot schema 5, the cancel link, the
+  in its own panel line and in one sentence of its form; the fixed 10 % is approved; last month's excess is bounded, not recomputed. 1.9, MB-0, D-150: section 10.2, monthly contributions: three forms, snapshot schema 5, the cancel link, the
   legal constants of phases a, b and c, and a closed release that shows the public nothing. It replaces what section 10 says about `[a, c]`).
   1.8, CONTRACT-BACKLOG-1 and SITE-BACKLOG-1, 2026-12-12: section 10.1 says the fee figure is in the balance block,
   not in the head, and that `audit.head` is `null` exactly when `audit.entries` is 0.
@@ -776,7 +776,8 @@ The return notes do not change: `#obrigado` and `#nao-concluido` already fit, an
   - exact keys at every level; every figure an integer of at least 0, and `targetCents` at least 1;
   - `costHelp.month` is the calendar month of `received.feesThrough`;
   - `missingCents = max(0, targetCents − creditedCents)`;
-  - `previous` is `null`, or its `month` is the calendar month just before and `excessCents = max(0, creditedCents − targetCents)`;
+  - `previous` is `null`, or its `month` is the calendar month just before and `0 <= excessCents <= creditedCents`. The excess is
+    **not** recomputed: the target may change by month, `targetCents` is the current month's, and the snapshot does not carry the old one;
   - `fromCostHelpCents >= previous.excessCents`;
   - `projectFund.pendingCents` is required (D-154): it is promised, not received, so it enters no sum and no other check;
   - `givenCents + costHelp.creditedCents + previous.creditedCents <= received.totalCents`.
