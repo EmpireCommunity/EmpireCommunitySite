@@ -4,6 +4,7 @@ import {
   charsetFirst, contributePage, donationsBlock, donationsBlockElsewhere, formPage, ledgerPage, monthlyClosed, noReferrerMeta, reservedDonationsPath, supportOnlyPage, supportStatus,
 } from '../scripts/lib/donations-checks.ts';
 import { paymentGuard } from '../scripts/lib/dist-checks.ts';
+import { t } from '../src/i18n/index.ts';
 
 const errors = (findings: { level?: string }[]) => findings.filter((f) => f.level === 'error').length;
 
@@ -604,7 +605,8 @@ const monthlyForm = (id: string, box: string, cycles: string) => PATH_A_FORM
   .replace(/ id="(amount|display-name|email|consent|consent-error)"/g, ` id="$1-${box}"`)
   .replace('for="amount"', `for="amount-${box}"`);
 const CYCLES_FIELD = '<input name="cycles" type="number" required min="2" max="12" step="1">';
-const PROJECT = monthlyForm('monthly-project-form', 'project_fund', CYCLES_FIELD);
+const PUBLIC_TOTAL = `<p class="x">${t('pt-br', 'donations.monthly.project.public')}</p>`;
+const PROJECT = monthlyForm('monthly-project-form', 'project_fund', CYCLES_FIELD).replace('</form>', `${PUBLIC_TOTAL}</form>`);
 const COST = monthlyForm('monthly-cost-form', 'cost_help', '');
 const pathB = (project = PROJECT, cost = COST, oneOff = PATH_A_FORM) => openPage(`<div data-donations="open">${oneOff}${project}${cost}</div>`);
 const OPEN_B = { ...OPEN, shape: 'path-b' } as const;
@@ -639,6 +641,18 @@ test('path B: the one-off form and the two monthly ones pass, and each rule of t
     ['a fourth form', pathB(PROJECT, `${COST}<form method="post" action="/donations/api/v1/checkout"></form>`)],
   ];
   for (const [label, html] of bad) assert.ok(errors(formPage(html, 'p', OPEN_B)) >= 1, label);
+});
+
+test('path B: the build fails unless the Project Fund form shows that the promised total is public (D-154)', () => {
+  const english = PUBLIC_TOTAL.replace(t('pt-br', 'donations.monthly.project.public'), t('en-us', 'donations.monthly.project.public'));
+  const bad: [string, string][] = [
+    ['no sentence', pathB(changed(PROJECT, PUBLIC_TOTAL, ''))],
+    ['the other locale', pathB(changed(PROJECT, PUBLIC_TOTAL, english))],
+    ['outside the form', pathB(changed(PROJECT, PUBLIC_TOTAL, ''), `${COST}${PUBLIC_TOTAL}`)],
+    ['hidden until a script runs', pathB(changed(PROJECT, PUBLIC_TOTAL, `<div hidden>${PUBLIC_TOTAL}</div>`))],
+    ['hidden by a class', pathB(changed(PROJECT, 'class="x"', 'class="hidden"'))],
+  ];
+  for (const [label, html] of bad) assert.equal(errors(formPage(html, 'p', OPEN_B)), 1, label);
 });
 
 test('the cancel link: one link on Support with exactly the portal address, and the portal host nowhere else (MS-2)', () => {

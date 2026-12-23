@@ -16,6 +16,7 @@ import {
   CHECKOUT_PATH, CONSENT_VALUE, CYCLES, EMAIL_MAXLENGTH, MONTHLY_FORMS, MONTHLY_KIND, MONTHLY_METHODS, PATH_A_FIXED, PATH_A_METHODS, PATH_C_METHODS,
 } from '../../src/lib/donation-amount.ts';
 import type { Box } from '../../src/lib/donation-amount.ts';
+import { t } from '../../src/i18n/index.ts';
 import { isLocale, routePath, type Locale } from '../../src/lib/routes.ts';
 import { PORTAL_URL, PORTAL_URL_MESSAGE } from '../../src/lib/support-rules.ts';
 import { err } from './dist-checks.ts';
@@ -405,6 +406,43 @@ export function charsetFirst(html: string, file: string): Finding[] {
   return wrong ? [err(file, 'the first element of <head> must be <meta charset="utf-8">')] : [];
 }
 
+const HIDING_TAGS = new Set(['noscript', 'dialog', 'template']);
+const HIDING_CLASSES = new Set(['hidden', 'invisible', 'sr-only']);
+
+/** Whether a reader of the form sees an element without any script: nothing on its way up to the document hides it. */
+function shownInForm(element: Element, form: Element): boolean {
+  let inForm = false;
+  for (let node: Element['parentNode'] = element; node !== null && isElement(node); node = node.parentNode) {
+    const attrs = attrsOf(node);
+    if (HIDING_TAGS.has(node.tagName) || attrs.has('hidden') || (attrs.get('class') ?? '').split(/\s+/).some((name) => HIDING_CLASSES.has(name))) return false;
+    if (node === form) inForm = true;
+    // A closed `details` inside the form would fold the sentence away; the one around the whole form is the donor's choice.
+    else if (!inForm && node.tagName === 'details') return false;
+  }
+  return inForm;
+}
+
+/**
+ * The Project Fund form says, before the person subscribes, that the total still promised is public (D-154). A rule of the
+ * build only: the live monitor runs from `main`, whose words may be ahead of the release that is live.
+ */
+function publicTotalFindings(html: string, file: string): Finding[] {
+  const id = MONTHLY_FORMS.find(({ box }) => box === 'project_fund')?.id;
+  const ok = readings(html).every(({ items }) => {
+    const form = items.find((item) => item.name === 'form' && item.attrs.get('id') === id);
+    if (form === undefined) return false;
+    const inside = insideOf(form.element);
+    const owned = items.filter((item) => inside.has(item.element));
+    const locale = owned.find((item) => item.attrs.get('name') === 'locale')?.attrs.get('value');
+    if (locale === undefined || !isLocale(locale)) return false;
+    const sentence = t(locale, 'donations.monthly.project.public');
+    return owned.some(
+      (item) => item.element.childNodes.every((child) => child.nodeName === '#text') && textOf(item.element).trim() === sentence && shownInForm(item.element, form.element),
+    );
+  });
+  return ok ? [] : [err(file, 'the Project Fund form shows the sentence donations.monthly.project.public, in its locale and without a script (D-154)')];
+}
+
 /** The state the site data asks for (`support.donations.status`) and what the built page must then carry. */
 export interface SupportExpectation {
   status: 'not-open' | 'open';
@@ -430,6 +468,7 @@ export function formPage(html: string, file: string, expectation: string | Suppo
   if (found.state === 'open' && wanted.status === 'open' && wanted.shape !== undefined && found.shape !== wanted.shape) {
     findings.push(err(file, `the site data asks for the ${wanted.shape} form, the page carries the ${found.shape ?? 'unknown'} form`));
   }
+  if (found.state === 'open' && found.shape === 'path-b') findings.push(...publicTotalFindings(html, file));
   if (found.state === 'not-open' && wanted.status === 'not-open') {
     const text = notOpenText(html);
     if (text !== undefined && text !== wanted.notOpenMessage) findings.push(err(file, 'the data-donations="not-open" block does not carry support.donations.notOpen'));
