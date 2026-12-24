@@ -9,6 +9,8 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Development dependencies (Dependabot, PR 99; supply chain): among them Astro 7.4.14 (three security fixes), ESLint 10.16.0 and typescript-eslint 8.75.0. `pnpm-workspace.yaml` now moves `css-select` to 7.0.0 and `css-what` to 8.1.0 under svgo, which clears the `css-what` and `domutils` advisories; `postcss-selector-parser` is 7.2.1. The build does not run svgo, and the shipped files do not change.
+
 ## [1.6.0] - 2026-12-24
 
 - Home shows the current goal, R$ 6,784.98, and takes it from the support data, so it cannot drift again.
