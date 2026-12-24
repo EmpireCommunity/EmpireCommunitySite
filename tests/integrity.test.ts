@@ -285,3 +285,12 @@ test('critical: the form page carries neither the transparency panel nor its scr
     assert.ok(noPayment(supportDocument(openBlock() + extra), true, 'pt-br').length > 0, extra);
   }
 });
+
+test('the live monitor allows the one portal link it is given and no other portal address (site-data 10.2)', () => {
+  const portal = 'https://billing.stripe.com/p/login/aB3dE9';
+  const link = (href: string) => `<p><a href="${href}" rel="noopener noreferrer">Cancelar</a></p>`;
+  assert.deepEqual(noPayment(link(portal), false, 'pt-br', false, portal), []);
+  assert.ok(noPayment(link(portal), false, 'pt-br').length > 0, 'a page that is not Support');
+  assert.ok(noPayment(link('https://billing.stripe.com/p/login/other'), false, 'pt-br', false, portal).length > 0, 'another address');
+  assert.ok(noPayment(`${link(portal)}${link(portal)}`, false, 'pt-br', false, portal).length > 0, 'twice');
+});

@@ -429,3 +429,15 @@ test('the boxes show only for schema 5, over the calendar month, and draw nothin
   assert.equal(closed.body.hidden, false, 'the panel itself still draws');
   assert.equal(closed.root.querySelector('[data-block="boxes"]'), null);
 });
+
+test('critical: schema 5 shows last month when there is one, and words a report check as a report check', async () => {
+  const withPrevious = edited((s) => {
+    Object.assign(s, structuredClone(monthly));
+    s.boxes.costHelp.previous = { month: '2026-11', creditedCents: 0, excessCents: 0 };
+  });
+  const panel = makePanel();
+  const previous = panel.root.child('[data-block="boxes-previous"]');
+  await startPanel(panel.root, makeEnv(ok(withPrevious)).env);
+  assert.equal(previous.hidden, false);
+  assert.deepEqual([panel.blocks['reconciled-report']?.hidden, panel.blocks.reconciled?.hidden], [false, true]);
+});

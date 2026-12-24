@@ -374,3 +374,23 @@ test('money, day and time formatting follow the page language and never read the
   const sampa = formatGeneratedAt('2026-12-04T06:30:00.000Z', 'pt-BR');
   assert.ok(sampa.includes('04/12/2026') && sampa.includes('03:30'), sampa);
 });
+
+test('critical: schema 5 refuses a box figure that is not whole cents of at least zero, one field at a time', () => {
+  const bad: [string, unknown][] = [
+    ['previous credited with a fraction of a cent', schema5((s) => { s.boxes.costHelp.previous.creditedCents = 3000.5; })],
+    ['previous excess below zero', schema5((s) => { s.boxes.costHelp.previous.excessCents = -1; })],
+    ['given below zero', schema5((s) => { s.boxes.projectFund.givenCents = -1; })],
+    ['passed from Cost Help with a fraction of a cent', schema5((s) => { s.boxes.projectFund.fromCostHelpCents = 2000.5; })],
+  ];
+  for (const [label, input] of bad) assert.equal(parseSnapshot(input), undefined, label);
+});
+
+test('critical: schema 5 accepts the equal cases: the contract example of an empty month, and boxes holding all that was received', () => {
+  const empty = schema5((s) => {
+    Object.assign(s.boxes.costHelp, { creditedCents: 0, missingCents: 1000, previous: { month: '2026-11', creditedCents: 0, excessCents: 0 } });
+    Object.assign(s.boxes.projectFund, { givenCents: 0, pendingCents: 0, fromCostHelpCents: 0 });
+  });
+  assert.ok(parseSnapshot(empty), 'previous month with nothing');
+  const whole = schema5((s) => { s.boxes.projectFund.givenCents = s.received.totalCents - 450 - 3000; });
+  assert.ok(parseSnapshot(whole), 'the boxes sum to the total');
+});

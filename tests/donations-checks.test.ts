@@ -690,3 +690,15 @@ test('the closed state: without b no monthly control, without the portal link no
   assert.deepEqual(monthlyClosed(pathB(), 'p', { monthly: true, portal: true }), []);
   assert.deepEqual(monthlyClosed(documentOf('<div data-block="boxes" hidden></div>'), 'p', { monthly: false, portal: true }), [], 'b removed, the link kept');
 });
+
+test('path B: the one-off form stays the path A form, so neither the phase 2 form nor the international card passes beside the monthly ones', () => {
+  const card = changed(PATH_A_FORM, 'value="debit" required> Débito</label>', 'value="debit" required> Débito</label><label><input type="radio" name="method" value="card_intl" required> Internacional</label>');
+  assert.ok(errors(formPage(pathB(PROJECT, COST, card), 'p', OPEN_B)) >= 1, 'card_intl before phase c');
+  assert.ok(errors(formPage(pathB(PROJECT, COST, OPEN_FORM), 'p', OPEN_B)) >= 1, 'a one-off form with no method, e-mail or consent');
+});
+
+test('path B: a closed details or a screen-reader class does not count as showing the promised total (D-154)', () => {
+  for (const hidden of [`<details><summary>x</summary>${PUBLIC_TOTAL}</details>`, PUBLIC_TOTAL.replace('class="x"', 'class="sr-only"'), PUBLIC_TOTAL.replace('class="x"', 'class="invisible"')]) {
+    assert.equal(errors(formPage(pathB(changed(PROJECT, PUBLIC_TOTAL, hidden)), 'p', OPEN_B)), 1, hidden);
+  }
+});
