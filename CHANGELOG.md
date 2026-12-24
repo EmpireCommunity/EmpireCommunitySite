@@ -9,6 +9,8 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Contribution form in Firefox (High: contribution form): after an empty submit the browser's message covered the first preset amounts, and a click on them did nothing, not even the second one. The message now closes as the mouse moves over the amount field or the presets, so the first click fills the field. Native validation, the keyboard and the form without JavaScript are unchanged. Touch is left as it was: a tap straight on the message still does not reach the page.
+- Development dependencies (Dependabot, PR 111; supply chain): Astro 7.5.0, `@astrojs/markdown-satteri` 0.5.0 and `@types/node` 24.19.5. The published pages are identical.
 - Release builder and SBOM generator (S20-OPS, replaces Dependabot PR 112; Guindaste; High: supply chain): `moby/buildkit` 0.34.1 to 0.35.2 (which fixes the 9 advisories published on 2026-12-10, two of them High, among them GHSA-43mw-2ggh-m759) and `docker/buildkit-syft-scanner` 1.12.1 to 1.13.0 (Syft 1.57.2), both pinned by digest in `release.yml` and `deploy/buildkit/Dockerfile`. Nothing shipped changes until the next release.
 - Scheduled scan of the released images (B-SCAN-SCHED; Guindaste; High: supply chain): `scan-release.yml` scans the site and relay images of the latest release by digest every day, with the scanner and rules of the release. The BuildKit tracker moves to `deploy/buildkit/Dockerfile`, because GitHub refused Dependabot's pull request for a file under `.github/`.
 - Contribution form, not visible while monthly contributions are closed: the title of an open choice is underlined only with the pointer on its heading, not anywhere over the form.
