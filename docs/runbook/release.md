@@ -23,6 +23,17 @@ Account and platform settings that exist today live in the private runbook, not 
    If the image was published but a later step failed, **do not re-run**: ship the next patch version. This includes a
    relay push that fails after the site image was pushed: the site tag now exists, so the guard refuses the same version.
 
+## Scheduled scan of the released images (B-SCAN-SCHED)
+
+`scan-release.yml` runs daily and by hand. It takes the site and relay digests from the assets of the **latest** GitHub
+Release, verifies their attestation, and scans them with the Grype pin, script and rules of `release.yml` as they are on
+`main`. A High or Critical finding with a fix, or one without a fix and not triaged, turns the run red; so does any
+failure to read, verify, pull or scan. Nothing is built, deployed or changed: the fix is a release and a deploy.
+
+It follows the latest release, not the host: between a release and its deploy, after a rollback, or while the relay
+stays on an older version, production is not what was scanned. GitHub disables scheduled workflows of a public repository
+after 60 days without repository activity: enable it again in the Actions tab.
+
 ## Docker Hub organization secrets (D-76)
 
 `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` stay at organization level for all public projects, by owner decision.

@@ -1,0 +1,90 @@
+name: Scan released images
+
+# Contract: docs/runbook/release.md, "Scheduled scan of the released images". The images of the latest GitHub Release,
+# by the digests in its assets, with the scanner and the rules of release.yml. Reads only: nothing is built, pushed,
+# deployed or run, and no secret is used. A red run is the signal.
+on:
+  schedule:
+    - cron: '43 5 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: scan-release
+  cancel-in-progress: false
+
+env:
+  IMAGE: docker.io/empirecommunity/empirecommunity-site-org
+
+jobs:
+  scan:
+    name: Scan the released ${{ matrix.image }} image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      attestations: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: site
+            asset: image-digest.txt
+          - image: relay
+            asset: relay-image-digest.txt
+    env:
+      GRYPE_VERSION: 0.121.0
+      GRYPE_SHA256: 64e07133d3486115de647a66581461dccf5c732748a0a3119077395565f15519
+    steps:
+      - name: Checkout main (scan script and rules)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Read the digest from the latest release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          tag="$(gh release view --json tagName --jq .tagName)"
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The latest release has no vX.Y.Z tag."
+            exit 1
+          fi
+          gh release download "$tag" --pattern "$ASSET" --dir "$RUNNER_TEMP/release"
+          digest="$(cat "$RUNNER_TEMP/release/$ASSET")"
+          if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::$ASSET of $tag does not hold a digest."
+            exit 1
+          fi
+          echo "Scanning $ASSET of $tag: $digest"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "ref=${IMAGE}@${digest}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify that release.yml of that tag built the image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag }}
+          REF: ${{ steps.release.outputs.ref }}
+        run: |
+          gh attestation verify "oci://$REF" --repo "$GH_REPO" \
+            --cert-identity "https://github.com/$GH_REPO/.github/workflows/release.yml@refs/tags/$TAG" \
+            --cert-oidc-issuer https://token.actions.githubusercontent.com
+
+      - name: Scan the image (High or Critical with a fix fail)
+        env:
+          REF: ${{ steps.release.outputs.ref }}
+        run: |
+          docker pull --quiet "$REF"
+          sh scripts/scan-image.sh "$REF"

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkBuildkitPin, trackerRefs } from '../scripts/lib/workflow-rules.ts';
+import { checkBuildkitPin, checkScannerPin, trackerRefs } from '../scripts/lib/workflow-rules.ts';
 
 const builder = 'moby/buildkit:v0.34.1@sha256:' + 'a'.repeat(64);
 const generator = 'docker/buildkit-syft-scanner:1.12.1@sha256:' + 'd'.repeat(64);
@@ -17,7 +17,7 @@ const workflow = (driverOpts?: string, sbom?: string | boolean) => ({
   },
 });
 
-test('the buildx builder and the SBOM generator must equal the references Dependabot tracks in .github/buildkit/Dockerfile', () => {
+test('the buildx builder and the SBOM generator must equal the references Dependabot tracks in deploy/buildkit/Dockerfile', () => {
   assert.deepEqual(tracked, [builder, generator]);
   assert.equal(checkBuildkitPin('w.yml', workflow(`image=${builder}`, `generator=${generator}`), tracked).length, 0);
   assert.equal(checkBuildkitPin('w.yml', workflow(`image=${builder}`, false), tracked).length, 0);
@@ -39,4 +39,10 @@ test('an SBOM job without a setup-buildx step, an attests input with type=sbom a
   assert.equal(checkBuildkitPin('w.yml', withSteps(buildx, { run: 'docker buildx build --push --sbom=true .' }), tracked).length, 1);
   assert.equal(checkBuildkitPin('w.yml', withSteps(buildx, { run: `docker buildx build --sbom=generator=${generator} .` }), tracked).length, 0);
   assert.equal(checkBuildkitPin('w.yml', withSteps(buildx, { run: 'docker buildx build --load --sbom=false .' }), tracked).length, 0);
+});
+
+test('the Grype pin must be the same in every workflow that carries it', () => {
+  const scan = (file: string, version: string) => ({ file, workflow: { jobs: { scan: { env: { GRYPE_VERSION: version, GRYPE_SHA256: 'f'.repeat(64) } } } } });
+  assert.equal(checkScannerPin([scan('a.yml', '1.0.0'), scan('b.yml', '1.0.0')]).length, 0);
+  assert.deepEqual(checkScannerPin([scan('a.yml', '1.0.0'), scan('b.yml', '1.1.0')]).map(({ file }) => file), ['b.yml']);
 });
