@@ -80,6 +80,21 @@ function enhance(form: HTMLFormElement): void {
       field.dispatchEvent(new Event('input', { bubbles: true }));
       field.focus();
     });
+    // Firefox draws the bubble of a refused empty amount over the presets, and a click on it never reaches the page. Only
+    // losing the focus closes it: done as the pointer moves over the field or the presets, and the focus is put back.
+    let refused = false;
+    field.addEventListener('invalid', () => {
+      refused = true;
+    });
+    const closeBubble = (): void => {
+      if (!refused) return;
+      refused = false;
+      if (document.activeElement !== field) return;
+      field.blur();
+      field.focus({ preventScroll: true });
+    };
+    field.addEventListener('pointermove', closeBubble);
+    presets.addEventListener('pointermove', closeBubble);
   }
 
   const consent = form.querySelector<HTMLInputElement>('input[name="consent"]');
