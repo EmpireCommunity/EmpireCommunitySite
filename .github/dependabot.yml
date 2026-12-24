@@ -36,9 +36,10 @@ updates:
     groups:
       docker:
         patterns: ['*']
-  # Tracker for the BuildKit builder image of release.yml (.github/buildkit/Dockerfile); scripts/check-workflows.ts keeps the two equal.
+  # Tracker for the BuildKit builder image of release.yml (deploy/buildkit/Dockerfile); scripts/check-workflows.ts keeps the two equal.
   - package-ecosystem: docker
-    directory: /.github/buildkit
+    # Outside .github on purpose: GitHub refused the pull request of this ecosystem for a file under it.
+    directory: /deploy/buildkit
     schedule:
       interval: weekly
     cooldown:

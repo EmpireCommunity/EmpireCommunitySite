@@ -1,8 +1,8 @@
 // Workflow hygiene rules of docs/contracts/deploy.md section 3, as pure checks over a parsed workflow.
 export type WorkflowFinding = { file: string; message: string };
 
-type Step = { uses?: string; run?: string; with?: Record<string, unknown> };
-type Job = { uses?: string; permissions?: unknown; steps?: Step[]; 'timeout-minutes'?: unknown; environment?: unknown };
+type Step = { uses?: string; run?: string; with?: Record<string, unknown>; env?: Record<string, unknown> };
+type Job = { uses?: string; permissions?: unknown; steps?: Step[]; 'timeout-minutes'?: unknown; environment?: unknown; env?: Record<string, unknown> };
 export type Workflow = { on?: unknown; true?: unknown; permissions?: unknown; jobs?: Record<string, Job> };
 
 const SHA_PINNED = /^[^@\s]+@[0-9a-f]{40}$/;
@@ -13,7 +13,7 @@ const EVENT_DATA = /\bgithub\s*(?:\.\s*(?:event|head_ref|base_ref|ref(?:_name)?)
 const unsafeInRun = (run: string) => [...run.matchAll(EXPRESSION)].some((match) => EVENT_DATA.test(match[1] ?? ''));
 
 // The BuildKit builder image of every setup-buildx-action step, and the SBOM generator image of every build-push-action that
-// attaches an SBOM, must equal the references of the tracker Dockerfile (.github/buildkit/Dockerfile): the file Dependabot's
+// attaches an SBOM, must equal the references of the tracker Dockerfile (deploy/buildkit/Dockerfile): the file Dependabot's
 // docker ecosystem updates.
 export const trackerRefs = (dockerfile: string): string[] => [...dockerfile.matchAll(/^FROM\s+(\S+)\s*$/gm)].map((match) => match[1] ?? '');
 
@@ -40,15 +40,27 @@ export function checkBuildkitPin(file: string, workflow: Workflow, tracked: stri
       }
     }
     if (step.uses?.startsWith('docker/setup-buildx-action@') && (builder === undefined || step.with?.['driver-opts'] !== `image=${builder}`)) {
-      problems.push({ file, message: 'setup-buildx-action driver-opts must be image=<the moby/buildkit FROM reference of .github/buildkit/Dockerfile>' });
+      problems.push({ file, message: 'setup-buildx-action driver-opts must be image=<the moby/buildkit FROM reference of deploy/buildkit/Dockerfile>' });
     }
     const sbom = step.with?.['sbom'];
     if (step.uses?.startsWith('docker/build-push-action@') && attached(sbom)
       && (generator === undefined || sbom !== `generator=${generator}`)) {
-      problems.push({ file, message: 'build-push-action sbom must be generator=<the buildkit-syft-scanner FROM reference of .github/buildkit/Dockerfile>' });
+      problems.push({ file, message: 'build-push-action sbom must be generator=<the buildkit-syft-scanner FROM reference of deploy/buildkit/Dockerfile>' });
     }
   }
   return problems;
+}
+
+// Every workflow that runs the image scanner (CI, release, scheduled scan) pins the same Grype archive: a bump moves all.
+export function checkScannerPin(workflows: { file: string; workflow: Workflow }[]): WorkflowFinding[] {
+  const pins = workflows.flatMap(({ file, workflow }) =>
+    Object.values(workflow.jobs ?? {})
+      .flatMap((job) => [job.env, ...(job.steps ?? []).map((step) => step.env)])
+      .filter((env) => env?.['GRYPE_VERSION'] !== undefined || env?.['GRYPE_SHA256'] !== undefined)
+      .map((env) => ({ file, pin: `${String(env?.['GRYPE_VERSION'])} ${String(env?.['GRYPE_SHA256'])}` })));
+  return pins
+    .filter(({ pin }) => pin !== pins[0]?.pin)
+    .map(({ file }) => ({ file, message: `GRYPE_VERSION and GRYPE_SHA256 must equal those of ${pins[0]?.file}` }));
 }
 
 export function checkWorkflow(file: string, workflow: Workflow): WorkflowFinding[] {
