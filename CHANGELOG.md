@@ -9,6 +9,8 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Contribution form, not visible while monthly contributions are closed: the title of an open choice is underlined only with the pointer on its heading, not anywhere over the form.
+
 ## [1.6.0] - 2026-12-24
 
 - Home shows the current goal, R$ 6,784.98, and takes it from the support data, so it cannot drift again.
