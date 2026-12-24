@@ -13,4 +13,5 @@ node_modules/
 coverage/
 .DS_Store
 dist/
+dist-open-forms/
 deploy/

@@ -155,3 +155,6 @@ worktrees/
 
 # Maestri workspace files
 .maestri/
+
+# The CI fixture build of the open monthly forms (scripts/open-forms-fixture.ts), never shipped
+dist-open-forms/
