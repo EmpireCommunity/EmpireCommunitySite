@@ -697,8 +697,9 @@ test('path B: the one-off form stays the path A form, so neither the phase 2 for
   assert.ok(errors(formPage(pathB(PROJECT, COST, OPEN_FORM), 'p', OPEN_B)) >= 1, 'a one-off form with no method, e-mail or consent');
 });
 
-test('path B: a closed details or a screen-reader class does not count as showing the promised total (D-154)', () => {
-  for (const hidden of [`<details><summary>x</summary>${PUBLIC_TOTAL}</details>`, PUBLIC_TOTAL.replace('class="x"', 'class="sr-only"'), PUBLIC_TOTAL.replace('class="x"', 'class="invisible"')]) {
+test('path B: a closed details or a hiding class, under any variant, does not count as showing the promised total (D-154)', () => {
+  const classed = ['sr-only', 'invisible', 'opacity-0', 'max-sm:hidden', 'dark:md:invisible', '!hidden', 'sm:opacity-0!'].map((name) => PUBLIC_TOTAL.replace('class="x"', `class="${name}"`));
+  for (const hidden of [`<details><summary>x</summary>${PUBLIC_TOTAL}</details>`, ...classed]) {
     assert.equal(errors(formPage(pathB(changed(PROJECT, PUBLIC_TOTAL, hidden)), 'p', OPEN_B)), 1, hidden);
   }
 });

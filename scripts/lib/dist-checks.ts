@@ -7,6 +7,9 @@ import { elementsOf, innerHtml, parsedReadings, publishedText } from './html-tre
 export type Finding = { level: 'error' | 'warning'; file: string; message: string };
 
 export const err = (file: string, message: string): Finding => ({ level: 'error', file, message });
+
+/** The mark in the sample portal link of the CI fixture (scripts/open-forms-fixture.ts): no file of `dist/`, which ships, holds it. */
+export const FIXTURE_MARK = 'ciFixtureOnly';
 const warn = (file: string, message: string): Finding => ({ level: 'warning', file, message });
 
 /** Attribute names (lower-cased, exact) and values of one tag's attribute text: `data-src` is not `src`; the first duplicate wins. */
