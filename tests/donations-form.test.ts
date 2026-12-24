@@ -111,7 +111,8 @@ test('three forms: the consent error shows on the form it belongs to, and names 
 // losing the focus closes it, so the script takes the focus away and puts it back before the pointer gets there.
 test('after a refused empty amount, a pointer over the field or the presets closes the bubble once and keeps the focus', () => {
   const { amount, presets, email } = oneOff;
-  const move = (target: Field): boolean => target.dispatchEvent(new Event('pointermove'));
+  const move = (target: Field, pointerType = 'mouse'): boolean =>
+    target.dispatchEvent(Object.assign(new Event('pointermove'), { pointerType }));
   const refuse = (): void => {
     const invalid = new Event('invalid', { cancelable: true });
     amount.dispatchEvent(invalid);
@@ -127,7 +128,22 @@ test('after a refused empty amount, a pointer over the field or the presets clos
     move(over);
     assert.deepEqual(amount.focusMoves, ['blur', 'focus']);
   }
+  // A finger scrolling over the presets must not close the phone keyboard; the mouse that follows still closes the bubble.
   amount.focusMoves.length = 0;
+  refuse();
+  move(presets, 'touch');
+  move(amount, 'touch');
+  assert.deepEqual(amount.focusMoves, []);
+  move(presets);
+  assert.deepEqual(amount.focusMoves, ['blur', 'focus']);
+  // Typing in the field or leaving it closes the bubble by itself: a much later pointer moves nothing.
+  for (const type of ['input', 'blur']) {
+    amount.focusMoves.length = 0;
+    refuse();
+    amount.dispatchEvent(new Event(type));
+    move(presets);
+    assert.deepEqual(amount.focusMoves, [], `after ${type}`);
+  }
   refuse();
   page.activeElement = email;
   move(presets);

@@ -81,13 +81,20 @@ function enhance(form: HTMLFormElement): void {
       field.focus();
     });
     // Firefox draws the bubble of a refused empty amount over the presets, and a click on it never reaches the page. Only
-    // losing the focus closes it: done as the pointer moves over the field or the presets, and the focus is put back.
+    // losing the focus closes it: done as the mouse moves over the field or the presets, and the focus is put back. Typing or
+    // leaving the field closes it too, so there is nothing left to do. A finger is left alone: its tap on the bubble misses
+    // anyway, and scrolling over the presets would close the phone keyboard.
     let refused = false;
     field.addEventListener('invalid', () => {
       refused = true;
     });
-    const closeBubble = (): void => {
-      if (!refused) return;
+    for (const closed of ['input', 'blur']) {
+      field.addEventListener(closed, () => {
+        refused = false;
+      });
+    }
+    const closeBubble = (event: PointerEvent): void => {
+      if (event.pointerType === 'touch' || !refused) return;
       refused = false;
       if (document.activeElement !== field) return;
       field.blur();
