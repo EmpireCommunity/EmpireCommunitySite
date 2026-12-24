@@ -9,6 +9,7 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Development dependencies (Dependabot, PR 99; supply chain): among them Astro 7.4.14 (three security fixes), ESLint 10.16.0 and typescript-eslint 8.75.0. `pnpm-workspace.yaml` now moves `css-select` to 7.0.0 and `css-what` to 8.1.0 under svgo, which clears the `css-what` and `domutils` advisories; `postcss-selector-parser` is 7.2.1. The build does not run svgo. The pages do not change; the transparency script is minified differently (one number written as `1e12`), which changes file names.
 - Build checks and tests (MS-GUARD-FIX; CI and supply chain): `check-dist` fails when the Project Fund public-total sentence is hidden under a variant class or `opacity-0`, and the CI build job checks a second build with the monthly forms open, from a fixture that never ships. Nothing shipped changes.
 
 ## [1.6.0] - 2026-12-24
