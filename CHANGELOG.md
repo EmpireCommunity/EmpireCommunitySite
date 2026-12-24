@@ -9,6 +9,8 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Build checks and tests (MS-GUARD-FIX; CI and supply chain): `check-dist` fails when the Project Fund public-total sentence is hidden under a variant class or `opacity-0`, and the CI build job checks a second build with the monthly forms open, from a fixture that never ships. Nothing shipped changes.
+
 ## [1.6.0] - 2026-12-24
 
 - Home shows the current goal, R$ 6,784.98, and takes it from the support data, so it cannot drift again.

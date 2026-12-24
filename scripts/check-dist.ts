@@ -1,7 +1,7 @@
 // Post-build scans (docs/contracts/site-data.md section 12, routing-locale sections 4 and 5).
 // Usage: node scripts/check-dist.ts [distDir]   (run from the repository root; Node 24 runs TypeScript natively)
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative, resolve } from 'node:path';
 import { parse } from 'yaml';
 import { parseEntryList } from '../src/lib/yaml-entries.ts';
 import { formatRulesDate, inviteUrl } from '../src/lib/community-rules.ts';
@@ -10,7 +10,7 @@ import { ReceivedPartSchema } from '../src/schemas/support.ts';
 import { TeamMemberSchema } from '../src/schemas/team.ts';
 import { assertSupportersAllowed, supporterMarker } from '../src/lib/support-rules.ts';
 import {
-  analyticsBeacon, discordChooser, internalDiscordLinks, discordLinks, discordPage, gateCss, hasEffectiveDate, legalMarkdownHtml, legalVersion, headerLogoLink, hreflangReciprocity, htmlLang, inlineExecutable, languageSelector, mainContent, membersFallback, paymentGuard, paymentWords, personData,
+  FIXTURE_MARK, analyticsBeacon, discordChooser, internalDiscordLinks, discordLinks, discordPage, gateCss, hasEffectiveDate, legalMarkdownHtml, legalVersion, headerLogoLink, hreflangReciprocity, htmlLang, inlineExecutable, languageSelector, mainContent, membersFallback, paymentGuard, paymentWords, personData,
   staleDates, whatsappAbsent, whatsappInviteLink,
   type Finding,
 } from './lib/dist-checks.ts';
@@ -264,8 +264,11 @@ const portalLink = (file: string): string | RegExp | undefined => {
 };
 const openedMonthly = supportStatusResult.shape === 'path-b';
 for (const file of htmlFiles) add(...monthlyClosed(read(distDir, file), file, { monthly: openedMonthly, portal: portalUrl !== undefined }));
+// The open-forms fixture is scanned under another folder name; in `dist/`, the folder that ships, its sample link is a leak.
+const ships = basename(resolve(distDir)) === 'dist';
 for (const file of files.filter((f) => TEXT_EXTENSIONS.test(f))) {
   const text = read(distDir, file);
+  if (ships && text.includes(FIXTURE_MARK)) add({ level: 'error', file, message: `the CI fixture value ${FIXTURE_MARK} is in the folder that ships` });
   add(...paymentGuard(text, file, allowedEmails, portalLink(file)));
   if (file.endsWith('.html')) add(...paymentWords(text, file));
 }

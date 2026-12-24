@@ -78,6 +78,15 @@ jobs:
       - name: Scans over dist/ and the content sources (C-1, C-3, C-5, payment guard, /discord)
         run: node scripts/check-dist.ts
 
+      # The shipped data keeps the monthly forms closed, so the scans above never read them. Build them once from a fixture
+      # (openPhases [a, b], a sample portal link, legal versions moved) and scan that. It rewrites this throwaway checkout, so
+      # it stays the last step; nothing here is uploaded or shipped (release.yml checks out and builds on its own).
+      - name: Fixture build of the open monthly forms, scanned and never shipped
+        run: |
+          node scripts/open-forms-fixture.ts
+          pnpm exec astro build --outDir dist-open-forms
+          node scripts/check-dist.ts dist-open-forms
+
   image:
     name: Image checks and HTTP header test
     runs-on: ubuntu-latest
