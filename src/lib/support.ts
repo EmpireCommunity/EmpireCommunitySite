@@ -29,7 +29,8 @@ export interface ReceivedPart {
 export interface SupportSnapshot {
   receivedParts: ReceivedPart[];
   /** `openPhases` holds `a` when the path A form replaces the phase 2 form, and `c` adds the international card (contract phase 3). */
-  donations: { status: DonationsStatus; openPhases: readonly SitePhase[] };
+  /** `portalUrl` draws the cancel link on Support and the boxes of the panel (site-data 10.2). */
+  donations: { status: DonationsStatus; openPhases: readonly SitePhase[]; portalUrl: string | null };
   goal: { id: string; title: string; description: string; targetCents: number } & SupportTotals;
   parts: SupportPart[];
   partDonations: { accepted: boolean; how: string } | null;
@@ -46,7 +47,7 @@ export async function getSupport(locale: Locale): Promise<SupportSnapshot> {
   // `specs` is valid in the schema and the contract but no page renders it yet: owner data fails the build instead of vanishing.
   if (specs !== undefined) throw new Error('support specs: rendering specs is not built yet (support.astro has no place for them)');
   return {
-    donations: { status: donations.status, openPhases: donations.openPhases ?? [] },
+    donations: { status: donations.status, openPhases: donations.openPhases ?? [], portalUrl: donations.portalUrl ?? null },
     goal: { id: goal.id, title: goal.title[locale], description: goal.description[locale], targetCents: goal.targetCents, ...deriveTotals(parts, goal.targetCents) },
     parts: parts.map((part) => {
       if (part.photo !== undefined) throw new Error(`support part ${part.id}: rendering a photo is not built yet (needs the image pipeline)`);

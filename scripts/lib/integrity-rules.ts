@@ -1,7 +1,7 @@
 import { HTML_LANG, LOCALES, routePath, type Locale } from '../../src/lib/routes.ts';
 // Pure decisions for deploy section 8. Inputs are public, untrusted responses; time is supplied by the caller.
 import ts from 'typescript';
-import { DEFAULT_CSP, STRICT_CSP, SUPPORT_CSP, SUPPORT_CSP_PHASE_C, PERMISSIONS_POLICY, hstsProblem } from './security-headers.ts';
+import { DEFAULT_CSP, STRICT_CSP, SUPPORT_CSP, SUPPORT_CSP_PHASE_B, SUPPORT_CSP_PHASE_C, PERMISSIONS_POLICY, hstsProblem } from './security-headers.ts';
 import { membersFromPayload } from '../../src/lib/members.ts';
 import { discordLinks, htmlLang, internalDiscordLinks, paymentGuard } from './dist-checks.ts';
 import { charsetFirst, donationsBlock, donationsBlockElsewhere, formless, noReferrerMeta, notOpenText } from './donations-checks.ts';
@@ -88,11 +88,15 @@ export function discordRedirect(response: PublicResponse): string[] {
   } catch { return ['Invalid Discord redirect location']; }
 }
 
-/** `form` marks the page with the form (`contribute/form`); `allowPanel` admits the read-only panel on a page without it. */
-export function noPayment(html: string, form: boolean, locale?: string, allowPanel = false): string[] {
+/**
+ * `form` marks the page with the form (`contribute/form`); `allowPanel` admits the read-only panel on a page without it.
+ * `portalUrl` is given for the Support page only: its one cancel link is the one payment address the site writes (site-data 10.2).
+ */
+export function noPayment(html: string, form: boolean, locale?: string, allowPanel = false, portalUrl?: string): string[] {
   // Contract addresses, not release-dependent page copy from main.
   const allowed = new Set(['contact@empirecommunity.org', 'legal@empirecommunity.org']);
-  const problems = paymentGuard(decoded(html), 'live page', allowed).length > 0 ? ['Payment guard failed'] : [];
+  const link = portalUrl === undefined ? undefined : `href="${portalUrl}"`;
+  const problems = paymentGuard(decoded(html), 'live page', allowed, link).length > 0 ? ['Payment guard failed'] : [];
   if (form) {
     // The live page carries one donations block, `not-open` (plain text) or `open` (the one form that posts to the donations
     // service, donations contract section 2); which of the two is the release's business, not the monitor's. The no-referrer
@@ -156,9 +160,10 @@ export function liveMembers(text: string, now: number): string[] {
 
 export function publicHeaders(response: PublicResponse, support: boolean, strict = false): string[] {
   const problems: string[] = [];
-  // The phase (c) hosts are accepted only on a live page that carries the phase (c) form (donations contract phase 3, G6): read from
-  // the released page, never from main. Anything else is held to the narrower policy.
-  const supportPolicy = support && donationsBlock(response.text, 'live page').shape === 'path-c' ? SUPPORT_CSP_PHASE_C : SUPPORT_CSP;
+  // A phase's host is accepted only on a live page that carries that phase's form (donations contract phase 3, G6; routing-locale
+  // section 6): read from the released page, never from main. Anything else is held to the narrower policy.
+  const shape = support ? donationsBlock(response.text, 'live page').shape : undefined;
+  const supportPolicy = shape === 'path-c' ? SUPPORT_CSP_PHASE_C : shape === 'path-b' ? SUPPORT_CSP_PHASE_B : SUPPORT_CSP;
   const expected: Record<string, string> = {
     'content-security-policy': support ? supportPolicy : strict ? STRICT_CSP : DEFAULT_CSP,
     'permissions-policy': PERMISSIONS_POLICY,

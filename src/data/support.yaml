@@ -9,8 +9,12 @@ donations:
   status: open
   # Phase 3 paths the site renders (contract phase 3, section 0). [] keeps the phase 2 form; [a] is the path A form, set
   # with the service's OPEN_PHASES and, now, Terms and Privacy 3.2 (the build refuses any other version).
-  # [a, c] adds the international card: only in the opening release of phase c, with Terms and Privacy 3.3 and the support CSP
-  # line of nginx/nginx.conf in the same change.
+  # [a, b] adds the two monthly forms (site-data 10.2): only in the opening release of monthly, with Terms and Privacy 3.3, the
+  # form page CSP line of nginx/nginx.conf and `portalUrl` in the same change. `c`, the international card, is refused until its
+  # own release, after `b`.
+  # portalUrl (optional): the login link of the payment provider's customer portal, where a monthly contribution is cancelled. Set
+  # once, when monthly first opens, and kept if `b` is ever removed. It draws the cancel link on Support and the monthly boxes of
+  # the panel.
   openPhases: [a]
 goal:
   id: xeon-server

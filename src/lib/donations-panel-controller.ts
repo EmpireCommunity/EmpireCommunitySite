@@ -130,8 +130,11 @@ function show(root: PanelNode, snapshot: Snapshot, labels: PanelLabels, env: Pan
   setHidden(root, '[data-block="owner-note"]', snapshot.out.length === 0 && snapshot.adjustments.length === 0);
   // The balance lines and their note follow the schema; the check line follows who checked (Design Site IA 18).
   setHidden(root, '[data-block="schema2"]', snapshot.schema !== 2);
-  setHidden(root, '[data-block="schema4"]', snapshot.schema !== 4);
-  const byReport = snapshot.schema === 4 && snapshot.balance.reconciledBy === 'report';
+  setHidden(root, '[data-block="schema4"]', snapshot.schema === 2);
+  // The boxes frame is in the page only once the site data has the portal link (site-data 10.2); without it these find nothing.
+  setHidden(root, '[data-block="boxes"]', snapshot.schema !== 5);
+  setHidden(root, '[data-block="boxes-previous"]', snapshot.schema !== 5 || snapshot.boxes.costHelp.previous === null);
+  const byReport = snapshot.schema !== 2 && snapshot.balance.reconciledBy === 'report';
   setHidden(root, '[data-block="reconciled"]', byReport || snapshot.balance.reconciledOn === null);
   setHidden(root, '[data-block="reconciled-report"]', !byReport);
   setHidden(root, '[data-block="voided-out"]', snapshot.voided.out === 0);

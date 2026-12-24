@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  charsetFirst, contributePage, donationsBlock, donationsBlockElsewhere, formPage, ledgerPage, noReferrerMeta, reservedDonationsPath, supportOnlyPage, supportStatus,
+  charsetFirst, contributePage, donationsBlock, donationsBlockElsewhere, formPage, ledgerPage, monthlyClosed, noReferrerMeta, reservedDonationsPath, supportOnlyPage, supportStatus,
 } from '../scripts/lib/donations-checks.ts';
+import { paymentGuard } from '../scripts/lib/dist-checks.ts';
+import { t } from '../src/i18n/index.ts';
 
 const errors = (findings: { level?: string }[]) => findings.filter((f) => f.level === 'error').length;
 
 const MESSAGE = 'Money donations are not open yet.';
+// A synthetic portal login link of the shape the site data accepts.
+const PORTAL = 'https://billing.stripe.com/p/login/aB3dE9';
 const REFERRER = '<meta name="referrer" content="no-referrer">';
 // A whole document, because the guard reads the page with a real HTML parser and a fragment is a parse error (no doctype).
 const documentOf = (main: string, head = `<meta charset="utf-8">${REFERRER}`) =>
@@ -474,13 +478,24 @@ test('path C: path A plus the international card, and nothing wider (P3-C-8)', (
   for (const [label, block] of bad) assert.ok(errors(formPage(openPage(block), 'p', { ...OPEN, shape: 'path-c' })) >= 1, label);
 });
 
-test('donations.openPhases [a, c] needs Terms and Privacy 3.3, and c never opens alone (P3-C-8)', () => {
-  const data = (openPhases: unknown) => ({ donations: { status: 'open', openPhases } });
+test('donations.openPhases [a, b] needs open, the portal link and Terms and Privacy 3.3; c is refused until its release (MS-2)', () => {
+  const data = (openPhases: unknown, extra: Record<string, unknown> = { portalUrl: PORTAL }, status = 'open') => ({ donations: { status, openPhases, ...extra } });
+  const v32 = ['3.2', '3.2', '3.2', '3.2'];
   const v33 = ['3.3', '3.3', '3.3', '3.3'];
-  assert.deepEqual(supportStatus(data(['a', 'c']), false, v33), { status: 'open', shape: 'path-c', findings: [] });
-  assert.equal(errors(supportStatus(data(['a', 'c']), false, ['3.2', '3.2', '3.2', '3.2']).findings), 1, 'still 3.2, the daily check text');
-  assert.equal(errors(supportStatus(data(['a', 'c']), false, ['3.3', '3.3', '3.3', '3.2']).findings), 1, 'one file behind');
-  assert.equal(errors(supportStatus(data(['c']), false, v33).findings), 1, 'c without a');
+  assert.deepEqual(supportStatus(data(['a', 'b']), false, v33), { status: 'open', shape: 'path-b', portalUrl: PORTAL, findings: [] });
+  assert.deepEqual(supportStatus(data(['a']), false, v32), { status: 'open', shape: 'path-a', portalUrl: PORTAL, findings: [] }, 'portalUrl without b');
+  const gated: [string, unknown, string[]][] = [
+    ['b still at 3.2', data(['a', 'b']), v32],
+    ['b with one file behind', data(['a', 'b']), ['3.3', '3.3', '3.3', '3.2']],
+    ['b without the portal link', data(['a', 'b'], {}), v33],
+    ['b while not open', data(['a', 'b'], undefined, 'not-open'), v33],
+    ['b without a', data(['b']), v33],
+    ['c after a only', data(['a', 'c']), v33],
+    ['c without a', data(['c']), v33],
+    ['all three, at the version of c', data(['a', 'b', 'c']), ['3.4', '3.4', '3.4', '3.4']],
+    ['a test portal link', data(['a'], { portalUrl: 'https://billing.stripe.com/p/login/test_aB3' }), v32],
+  ];
+  for (const [label, input, versions] of gated) assert.equal(errors(supportStatus(input, false, versions).findings), 1, label);
 });
 
 test('donations.openPhases: path A needs open and Terms and Privacy at exactly 3.2 in all four files (contract phase 3, C10, C11; Sentinela M1)', () => {
@@ -503,7 +518,7 @@ test('donations.openPhases: path A needs open and Terms and Privacy at exactly 3
     assert.equal(errors(result.findings), 1, label);
   }
   assert.ok(errors(supportStatus(data('not-open', ['a']), false, v32).findings) >= 1, 'path A while not open');
-  for (const bad of [['b'], ['a', 'a'], ['a', 'b'], 'a', [1], null]) {
+  for (const bad of [['b'], ['a', 'a'], 'a', [1], null]) {
     assert.equal(errors(supportStatus(data('open', bad), false, v32).findings), 1, JSON.stringify(bad));
   }
 });
@@ -578,5 +593,112 @@ test('contribute page, not open: the sentence, and no link to the form, panel, b
 test('the form page carries no return note: the service sends the payer back to contribute (SITE-IA-FORM)', () => {
   for (const id of ['obrigado', 'pendente', 'nao-concluido']) {
     assert.ok(errors(formPage(openPage(pathABlock(PATH_A_FORM, `<p id="${id}" class="thanks-note">n</p>`)), 'p', OPEN_A)) >= 1, id);
+  }
+});
+
+// Path B (site-data 10.2): the path A form unchanged, then one monthly form per box.
+const PORTAL_PAGE_LINK = `<a href="${PORTAL}" rel="noopener noreferrer">Cancelar</a>`;
+const monthlyForm = (id: string, box: string, cycles: string) => PATH_A_FORM
+  .replace('id="donation-form"', `id="${id}"`)
+  .replace('value="one_off">', `value="monthly"><input type="hidden" name="box" value="${box}">${cycles}`)
+  .replace('<label><input type="radio" name="method" value="debit" required> Débito</label>', '')
+  .replace(/ id="(amount|display-name|email|consent|consent-error)"/g, ` id="$1-${box}"`)
+  .replace('for="amount"', `for="amount-${box}"`);
+const CYCLES_FIELD = '<input name="cycles" type="number" required min="2" max="12" step="1">';
+const PUBLIC_TOTAL = `<p class="x">${t('pt-br', 'donations.monthly.project.public')}</p>`;
+const PROJECT = monthlyForm('monthly-project-form', 'project_fund', CYCLES_FIELD).replace('</form>', `${PUBLIC_TOTAL}</form>`);
+const COST = monthlyForm('monthly-cost-form', 'cost_help', '');
+const pathB = (project = PROJECT, cost = COST, oneOff = PATH_A_FORM) => openPage(`<div data-donations="open">${oneOff}${project}${cost}</div>`);
+const OPEN_B = { ...OPEN, shape: 'path-b' } as const;
+const changed = (form: string, from: string, to: string) => {
+  assert.ok(form.includes(from), `the fixture has "${from}"`);
+  return form.replace(from, to);
+};
+
+test('path B: the one-off form and the two monthly ones pass, and each rule of the three is enforced (MS-2)', () => {
+  assert.deepEqual(formPage(pathB(), 'p', OPEN_B), []);
+  assert.equal(donationsBlock(pathB(), 'p').shape, 'path-b', 'no locale and no expected shape: the live monitor');
+  assert.equal(errors(formPage(pathB(), 'p', OPEN_A)), 1, 'monthly built while the data asks for path A');
+  assert.ok(errors(formPage(openPage(pathABlock()), 'p', OPEN_B)) >= 1, 'path A built while the data asks for monthly');
+  const bad: [string, string][] = [
+    ['no Cost Help form', pathB(PROJECT, '')],
+    ['no one-off form', pathB(PROJECT, COST, '')],
+    ['two Project Fund forms', pathB(PROJECT, PROJECT)],
+    ['cycles in the Cost Help form', pathB(PROJECT, changed(COST, 'value="cost_help">', `value="cost_help">${CYCLES_FIELD}`))],
+    ['no cycles in the Project Fund form', pathB(changed(PROJECT, CYCLES_FIELD, ''))],
+    ['cycles already filled', pathB(changed(PROJECT, 'step="1"', 'step="1" value="12"'))],
+    ['more than 12 cycles', pathB(changed(PROJECT, 'max="12"', 'max="24"'))],
+    ['cycles not required', pathB(changed(PROJECT, 'type="number" required', 'type="number"'))],
+    ['a box in the one-off form', pathB(PROJECT, COST, changed(PATH_A_FORM, 'value="BRL">', 'value="BRL"><input type="hidden" name="box" value="cost_help">'))],
+    ['another box', pathB(changed(PROJECT, 'value="project_fund"', 'value="cost_help"'))],
+    ['debit in a monthly form', pathB(changed(PROJECT, 'value="credit" required> Crédito</label>', 'value="credit" required> Crédito</label><label><input type="radio" name="method" value="debit" required> D</label>'))],
+    ['a checked method', pathB(PROJECT, changed(COST, 'value="pix" required', 'value="pix" required checked'))],
+    ['a monthly form that posts elsewhere', pathB(changed(PROJECT, '/donations/api/v1/checkout', '/donations/api/v1/other'))],
+    ['a monthly form with no consent', pathB(PROJECT, changed(COST, 'type="checkbox" name="consent" value="1" required', 'type="hidden" name="consent" value="1"'))],
+    ['a monthly form with a disabled box', pathB(PROJECT, changed(COST, 'name="box" value="cost_help"', 'name="box" value="cost_help" disabled'))],
+    ['a repeated id', pathB(PROJECT, changed(COST, 'id="email-cost_help"', 'id="email"'))],
+    ['a payment host in the block', pathB(PROJECT, changed(COST, '<button type="submit">', '<a href="https://checkout.stripe.com/x">x</a><button type="submit">'))],
+    ['a fourth form', pathB(PROJECT, `${COST}<form method="post" action="/donations/api/v1/checkout"></form>`)],
+  ];
+  for (const [label, html] of bad) assert.ok(errors(formPage(html, 'p', OPEN_B)) >= 1, label);
+});
+
+test('path B: the build fails unless the Project Fund form shows that the promised total is public (D-154)', () => {
+  const english = PUBLIC_TOTAL.replace(t('pt-br', 'donations.monthly.project.public'), t('en-us', 'donations.monthly.project.public'));
+  const bad: [string, string][] = [
+    ['no sentence', pathB(changed(PROJECT, PUBLIC_TOTAL, ''))],
+    ['the other locale', pathB(changed(PROJECT, PUBLIC_TOTAL, english))],
+    ['outside the form', pathB(changed(PROJECT, PUBLIC_TOTAL, ''), `${COST}${PUBLIC_TOTAL}`)],
+    ['hidden until a script runs', pathB(changed(PROJECT, PUBLIC_TOTAL, `<div hidden>${PUBLIC_TOTAL}</div>`))],
+    ['hidden by a class', pathB(changed(PROJECT, 'class="x"', 'class="hidden"'))],
+  ];
+  for (const [label, html] of bad) assert.equal(errors(formPage(html, 'p', OPEN_B)), 1, label);
+});
+
+test('the cancel link: one link on Support with exactly the portal address, and the portal host nowhere else (MS-2)', () => {
+  const support = (links: string) => documentOf(`${NOTES}${links}`);
+  assert.deepEqual(supportOnlyPage(support(PORTAL_PAGE_LINK), 'p', true, PORTAL), []);
+  assert.deepEqual(supportOnlyPage(documentOf(PORTAL_PAGE_LINK), 'p', false, PORTAL), [], 'kept while donations are not open');
+  const bad: [string, string][] = [
+    ['no link', ''],
+    ['two links', `${PORTAL_PAGE_LINK}${PORTAL_PAGE_LINK}`],
+    ['a longer address', PORTAL_PAGE_LINK.replace(PORTAL, `${PORTAL}x`)],
+    ['no noreferrer', PORTAL_PAGE_LINK.replace('noopener noreferrer', 'noopener')],
+    ['no rel', PORTAL_PAGE_LINK.replace(' rel="noopener noreferrer"', '')],
+  ];
+  for (const [label, links] of bad) assert.equal(errors(supportOnlyPage(support(links), 'p', true, PORTAL)), 1, label);
+
+  const emails = new Set<string>();
+  const once = `href="${PORTAL}"`;
+  assert.equal(errors(paymentGuard(support(PORTAL_PAGE_LINK), 'p', emails, once)), 0);
+  assert.equal(errors(paymentGuard(support(PORTAL_PAGE_LINK), 'p', emails)), 1, 'on any other page');
+  assert.equal(errors(paymentGuard(support(`${PORTAL_PAGE_LINK}${PORTAL_PAGE_LINK}`), 'p', emails, once)), 1, 'twice on the page');
+  assert.equal(errors(paymentGuard(support(PORTAL_PAGE_LINK.replace(PORTAL, 'https://billing.stripe.com/p/login/other')), 'p', emails, once)), 1, 'another address');
+});
+
+test('the closed state: without b no monthly control, without the portal link no boxes frame (MS-2)', () => {
+  const closed = { monthly: false, portal: false };
+  assert.deepEqual(monthlyClosed(openPage(pathABlock()), 'p', closed), []);
+  assert.deepEqual(monthlyClosed(openPage(openBlock()), 'p', closed), []);
+  for (const [label, html] of [
+    ['a monthly form', pathB()],
+    ['a box control alone', documentOf('<input type="hidden" name="box" value="cost_help">')],
+    ['a cycles control alone', documentOf('<input name="cycles" type="number">')],
+    ['a monthly kind', documentOf('<input type="hidden" name="kind" value="monthly">')],
+    ['the boxes frame', documentOf('<div data-block="boxes" hidden></div>')],
+  ] as const) assert.ok(errors(monthlyClosed(html, 'p', closed)) >= 1, label);
+  assert.deepEqual(monthlyClosed(pathB(), 'p', { monthly: true, portal: true }), []);
+  assert.deepEqual(monthlyClosed(documentOf('<div data-block="boxes" hidden></div>'), 'p', { monthly: false, portal: true }), [], 'b removed, the link kept');
+});
+
+test('path B: the one-off form stays the path A form, so neither the phase 2 form nor the international card passes beside the monthly ones', () => {
+  const card = changed(PATH_A_FORM, 'value="debit" required> Débito</label>', 'value="debit" required> Débito</label><label><input type="radio" name="method" value="card_intl" required> Internacional</label>');
+  assert.ok(errors(formPage(pathB(PROJECT, COST, card), 'p', OPEN_B)) >= 1, 'card_intl before phase c');
+  assert.ok(errors(formPage(pathB(PROJECT, COST, OPEN_FORM), 'p', OPEN_B)) >= 1, 'a one-off form with no method, e-mail or consent');
+});
+
+test('path B: a closed details or a screen-reader class does not count as showing the promised total (D-154)', () => {
+  for (const hidden of [`<details><summary>x</summary>${PUBLIC_TOTAL}</details>`, PUBLIC_TOTAL.replace('class="x"', 'class="sr-only"'), PUBLIC_TOTAL.replace('class="x"', 'class="invisible"')]) {
+    assert.equal(errors(formPage(pathB(changed(PROJECT, PUBLIC_TOTAL, hidden)), 'p', OPEN_B)), 1, hidden);
   }
 });

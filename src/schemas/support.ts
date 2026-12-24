@@ -2,6 +2,7 @@
 // opening (P2-12), `open` shows the form that posts to the donations service (P2-09); the payment page is never ours. The schema is strict, so a payment field (`pix`, a gateway, a recipient) fails the build instead of riding
 // along. Money is integer cents only; totals are derived at load (`src/lib/support-rules.ts`), never stored.
 import { z } from 'astro/zod';
+import { PORTAL_URL, PORTAL_URL_MESSAGE } from '../lib/support-rules.ts';
 import { Image, IsoDate, Localized, Text } from './common.ts';
 import { ConsentSchema } from './team.ts';
 
@@ -10,12 +11,12 @@ export type DonationsStatus = (typeof DONATIONS_STATUSES)[number];
 export const STATUS_MESSAGE = 'donations.status must be "not-open" or "open" (site-data section 10; "open" waits for P2-12)';
 /**
  * Phase 3 paths the site renders (donations contract phase 3, section 0 "Per-phase open flag"). Presentation only: the service's
- * `OPEN_PHASES` is the authority. The site builds `a` (one-off Pix, credit and debit) and `c` (adds the international card, on top
- * of `a`); b and d fail the build.
+ * `OPEN_PHASES` is the authority. The site builds `a` (one-off Pix, credit and debit) and `b` (monthly, on top of `a`). `c` (the
+ * international card) comes after `b` (D-150) and is refused until its own release; `d` fails the build.
  */
-export const SITE_PHASES = ['a', 'c'] as const;
+export const SITE_PHASES = ['a', 'b', 'c'] as const;
 export type SitePhase = (typeof SITE_PHASES)[number];
-export const PHASES_MESSAGE = 'donations.openPhases holds only "a" and "c" (site-data section 10; phases b and d are not built on the site yet)';
+export const PHASES_MESSAGE = 'donations.openPhases holds only "a", "b" and "c" (site-data sections 10 and 10.2; phase d is not built on the site)';
 
 const Cents = z.number().int().min(0).max(100_000_000);
 
@@ -70,14 +71,18 @@ export const SupportSchema = z
     donations: z
       .strictObject({
         status: z.enum(DONATIONS_STATUSES, { error: STATUS_MESSAGE }),
-        // Absent or empty: the phase 2 form. `[a]`: the path A form; `[a, c]`: the same form with the international card. The service
+        // Absent or empty: the phase 2 form. `[a]`: the path A form; `[a, b]`: that form and the two monthly ones. The service
         // accepts each only once its phase is in its OPEN_PHASES.
         openPhases: z.array(z.enum(SITE_PHASES, { error: PHASES_MESSAGE })).max(SITE_PHASES.length).optional(),
+        // Set once, when monthly first opens, and kept if `b` is ever removed: whoever already contributes can still cancel.
+        portalUrl: z.string().regex(PORTAL_URL, { error: PORTAL_URL_MESSAGE }).optional(),
       })
       .superRefine((donations, ctx) => {
         const phases = donations.openPhases ?? [];
         if (new Set(phases).size !== phases.length) ctx.addIssue({ code: 'custom', path: ['openPhases'], message: 'donations.openPhases lists a phase twice' });
-        if (phases.includes('c') && !phases.includes('a')) ctx.addIssue({ code: 'custom', path: ['openPhases'], message: 'donations.openPhases "c" needs "a"' });
+        if (phases.includes('c')) ctx.addIssue({ code: 'custom', path: ['openPhases'], message: 'donations.openPhases "c" is refused until its own release, after "b" (D-150)' });
+        if (phases.includes('b') && !phases.includes('a')) ctx.addIssue({ code: 'custom', path: ['openPhases'], message: 'donations.openPhases "b" needs "a"' });
+        if (phases.includes('b') && donations.portalUrl === undefined) ctx.addIssue({ code: 'custom', path: ['portalUrl'], message: 'donations.openPhases "b" needs donations.portalUrl: monthly never opens without a way to cancel' });
         if (phases.length > 0 && donations.status !== 'open') ctx.addIssue({ code: 'custom', path: ['openPhases'], message: 'donations.openPhases needs donations.status "open"' });
       }),
     goal: z.strictObject({

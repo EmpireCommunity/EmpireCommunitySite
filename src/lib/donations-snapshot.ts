@@ -1,5 +1,5 @@
 // The transparency snapshot of the donations service (EmpireCommunitySite-Donations, docs/contracts/donations.md section 6,
-// version 6.41, snapshot schemas 2 and 4). The panel reads ONE same-origin JSON and trusts nothing in it: `parseSnapshot` checks
+// version 6.41, snapshot schemas 2 and 4; phase 3 MO-8, schema 5: 4 plus the two boxes of monthly contributions). The panel reads ONE same-origin JSON and trusts nothing in it: `parseSnapshot` checks
 // the whole shape and refuses (returns `undefined`) on the first thing that is wrong, so a wrong or hostile file renders
 // nothing instead of something invented. No DOM here: the same function runs in the browser script and in the tests.
 // Display names are the one free-text field of the service, so they get the contract's own allowed set (section 2,
@@ -61,13 +61,34 @@ interface SnapshotV2 extends SnapshotRows {
   balance: { calculatedCents: number; reconciledOn: string | null };
 }
 /** Contract 6.40: `feesCents` is the all-time total rounded down to `FEE_STEP_CENTS`, posted once a day. */
-interface SnapshotV4 extends SnapshotRows {
-  schema: 4;
+interface SnapshotDaily extends SnapshotRows {
   received: SnapshotV2['received'] & { feesThrough: string; netCents: number };
   /** `reconciledBy` names who made the check of `reconciledOn`; both are `null` or neither is. */
   balance: SnapshotV2['balance'] & { reconciledBy: 'owner' | 'report' | null };
 }
-export type Snapshot = SnapshotV2 | SnapshotV4;
+interface SnapshotV4 extends SnapshotDaily {
+  schema: 4;
+}
+/** Monthly contributions (donations contract phase 3, MO-7 and MO-8). `month` is `YYYY-MM`, the calendar month of `feesThrough`. */
+export interface Boxes {
+  costHelp: {
+    month: string;
+    targetCents: number;
+    creditedCents: number;
+    missingCents: number;
+    previous: { month: string; creditedCents: number; excessCents: number } | null;
+  };
+  /**
+   * `givenCents` is before fees; `fromCostHelpCents` is what passed the Cost Help target in the months before. `pendingCents` is
+   * what the monthly contributions still promise (D-154): not received, so it is never added to another figure.
+   */
+  projectFund: { givenCents: number; pendingCents: number; fromCostHelpCents: number };
+}
+interface SnapshotV5 extends SnapshotDaily {
+  schema: 5;
+  boxes: Boxes;
+}
+export type Snapshot = SnapshotV2 | SnapshotV4 | SnapshotV5;
 
 type Obj = Record<string, unknown>;
 
@@ -275,14 +296,15 @@ function consistent(snapshot: Snapshot): boolean {
   return balanceHolds(snapshot);
 }
 
-type Money = Pick<SnapshotV2, 'schema' | 'received' | 'balance'> | Pick<SnapshotV4, 'schema' | 'received' | 'balance'>;
+type MoneyKeys = 'schema' | 'received' | 'balance';
+type Money = Pick<SnapshotV2, MoneyKeys> | Pick<SnapshotV4, MoneyKeys> | Pick<SnapshotV5, MoneyKeys>;
 
 const RECEIVED_KEYS = ['totalCents', 'count', 'feesCents'] as const;
 const BALANCE_KEYS = ['calculatedCents', 'reconciledOn'] as const;
 
 /** The two money sections, each strictly by the shape of its schema (site-data 1.6); `undefined` refuses the snapshot. */
-function parseMoney(schema: 2 | 4, generatedAt: string, received: unknown, balance: unknown): Money | undefined {
-  const four = schema === 4;
+function parseMoney(schema: 2 | 4 | 5, generatedAt: string, received: unknown, balance: unknown): Money | undefined {
+  const four = schema !== 2; // schema 5 has the money sections of schema 4
   if (!isObject(received) || !hasExactKeys(received, four ? [...RECEIVED_KEYS, 'feesThrough', 'netCents'] : RECEIVED_KEYS)) return undefined;
   if (!isObject(balance) || !hasExactKeys(balance, four ? [...BALANCE_KEYS, 'reconciledBy'] : BALANCE_KEYS)) return undefined;
   const { totalCents, count, feesCents, feesThrough, netCents } = received;
@@ -301,13 +323,53 @@ function parseMoney(schema: 2 | 4, generatedAt: string, received: unknown, balan
   return { schema, received: { ...totals, feesThrough, netCents }, balance: { ...checked, reconciledBy } };
 }
 
+/** The calendar month just before `month` (`YYYY-MM`). */
+const monthBefore = (month: string): string => {
+  const [year = 0, number = 0] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, number - 2, 1)).toISOString().slice(0, 7);
+};
+
+/** The target may change by month and the snapshot carries only the current one, so the past excess is only bounded. */
+function parsePreviousMonth(value: unknown, month: string): Boxes['costHelp']['previous'] | undefined {
+  if (value === null) return null;
+  if (!isObject(value) || !hasExactKeys(value, ['month', 'creditedCents', 'excessCents'])) return undefined;
+  const { creditedCents, excessCents } = value;
+  if (value.month !== monthBefore(month) || !isCents(creditedCents, 0) || !isCents(excessCents, 0)) return undefined;
+  if (excessCents > creditedCents) return undefined;
+  return { month: monthBefore(month), creditedCents, excessCents };
+}
+
+/**
+ * The two boxes of schema 5 (site-data 10.2): exact keys at every level, whole cents, the month of `feesThrough`, what is
+ * missing this month recomputed, the past excess within what that month credited, and never more in the boxes than was received. `pendingCents` (promised, not received) is required
+ * and stays outside every sum.
+ */
+function parseBoxes(value: unknown, feesThrough: string, totalCents: number): Boxes | undefined {
+  if (!isObject(value) || !hasExactKeys(value, ['costHelp', 'projectFund'])) return undefined;
+  const { costHelp, projectFund } = value;
+  if (!isObject(costHelp) || !hasExactKeys(costHelp, ['month', 'targetCents', 'creditedCents', 'missingCents', 'previous'])) return undefined;
+  if (!isObject(projectFund) || !hasExactKeys(projectFund, ['givenCents', 'pendingCents', 'fromCostHelpCents'])) return undefined;
+  const month = feesThrough.slice(0, 7);
+  const { targetCents, creditedCents, missingCents } = costHelp;
+  if (costHelp.month !== month || !isCents(targetCents, 1) || !isCents(creditedCents, 0) || !isCents(missingCents, 0)) return undefined;
+  if (missingCents !== Math.max(0, targetCents - creditedCents)) return undefined;
+  const previous = parsePreviousMonth(costHelp.previous, month);
+  if (previous === undefined) return undefined;
+  const { givenCents, pendingCents, fromCostHelpCents } = projectFund;
+  if (!isCents(givenCents, 0) || !isCents(pendingCents, 0) || !isCents(fromCostHelpCents, 0)) return undefined;
+  if (fromCostHelpCents < (previous?.excessCents ?? 0)) return undefined;
+  if (givenCents + creditedCents + (previous?.creditedCents ?? 0) > totalCents) return undefined;
+  return { costHelp: { month, targetCents, creditedCents, missingCents, previous }, projectFund: { givenCents, pendingCents, fromCostHelpCents } };
+}
+
 /** Validates an untrusted JSON value; `undefined` when anything is wrong (fail closed, never a partial snapshot). */
 export function parseSnapshot(input: unknown): Snapshot | undefined {
   if (!isObject(input)) return undefined;
-  if (!hasExactKeys(input, ['schema', 'generatedAt', 'received', 'donations', 'out', 'adjustments', 'balance', 'voided', 'sources', 'audit'])) return undefined;
   const { schema, generatedAt, received, donations, out, adjustments, balance, voided, sources, audit } = input;
-  // 3 is never published and 5 waits for its own amendment (site-data 1.6).
-  if ((schema !== 2 && schema !== 4) || !isInstant(generatedAt)) return undefined;
+  // 3 is never published (site-data 1.6). Each schema has its own exact keys: only 5 has `boxes`.
+  if ((schema !== 2 && schema !== 4 && schema !== 5) || !isInstant(generatedAt)) return undefined;
+  const keys = ['schema', 'generatedAt', 'received', 'donations', 'out', 'adjustments', 'balance', 'voided', 'sources', 'audit'];
+  if (!hasExactKeys(input, schema === 5 ? [...keys, 'boxes'] : keys)) return undefined;
   const money = parseMoney(schema, generatedAt, received, balance);
   if (money === undefined) return undefined;
   if (!arrayOf(donations, isDonation, MAX_LISTED_DONATIONS)) return undefined;
@@ -317,6 +379,7 @@ export function parseSnapshot(input: unknown): Snapshot | undefined {
   // output (donations contract section 2, site side), so the script checks the label's shape, not its spelling; the
   // service's own tests pin the value. The panel never prints it.
   if (typeof sources.received !== 'string' || !/^[a-z]{1,32}$/.test(sources.received)) return undefined;
+  if (schema === 5 && sources.received !== 'gateways') return undefined;
   if (sources.out !== 'owner' || sources.adjustments !== 'owner' || sources.balance !== 'calculated') return undefined;
   if (!isObject(voided) || !hasExactKeys(voided, ['out', 'adjustments']) || !isCents(voided.out, 0) || !isCents(voided.adjustments, 0)) return undefined;
   if (!isObject(audit) || !hasExactKeys(audit, ['head', 'entries'])) return undefined;
@@ -325,8 +388,7 @@ export function parseSnapshot(input: unknown): Snapshot | undefined {
   // Donations contract section 6, "Empty history" (site-data 1.8): there is no head exactly while there is no entry.
   if ((head === null) !== (entries === 0)) return undefined;
 
-  const snapshot: Snapshot = {
-    ...money,
+  const rows = {
     generatedAt,
     donations: donations.map((row) => ({ seq: row.seq, date: row.date, cents: row.cents, name: row.name })),
     out: out.map((row) => ({ date: row.date, category: row.category, cents: row.cents, payee: row.payee, justification: { ...row.justification }, ...(row.corrected === true ? { corrected: true as const } : {}) })),
@@ -334,6 +396,13 @@ export function parseSnapshot(input: unknown): Snapshot | undefined {
     voided: { out: voided.out, adjustments: voided.adjustments },
     audit: { head, entries },
   };
+  let snapshot: Snapshot;
+  if (money.schema !== 5) snapshot = { ...money, ...rows };
+  else {
+    const boxes = parseBoxes(input.boxes, money.received.feesThrough, money.received.totalCents);
+    if (boxes === undefined) return undefined;
+    snapshot = { ...money, ...rows, boxes };
+  }
   return consistent(snapshot) ? snapshot : undefined;
 }
 

@@ -13,10 +13,6 @@ import { isReaisInput, maskTyped, readReais } from '../lib/amount-mask.ts';
 import type { DecimalSign } from '../lib/amount-mask.ts';
 import { summaryText } from '../lib/contribution-summary.ts';
 
-const form = document.querySelector<HTMLFormElement>('#donation-form');
-const field = form?.querySelector<HTMLInputElement>('#amount') ?? null;
-const presets = form?.querySelector<HTMLElement>('[data-amount-presets]') ?? null;
-
 // Typed digits are cents; pasted, dropped, autofilled, restored and preset values are reais (Design Site IA 17.1).
 function maskAmount(input: HTMLInputElement, decimal: DecimalSign): void {
   const caretToEnd = (): void => {
@@ -67,56 +63,66 @@ function maskAmount(input: HTMLInputElement, decimal: DecimalSign): void {
   if (format?.dataset.mask) format.textContent = format.dataset.mask;
 }
 
-const decimal = field?.dataset.maskDecimal;
-if (field !== null && (decimal === ',' || decimal === '.')) maskAmount(field, decimal);
+// One form, or with monthly open three (site-data 10.2): each is enhanced on its own, its fields found by name inside it.
+function enhance(form: HTMLFormElement): void {
+  const field = form.querySelector<HTMLInputElement>('input[name="amount"]');
+  const presets = form.querySelector<HTMLElement>('[data-amount-presets]');
 
-if (field !== null && presets !== null) {
-  presets.hidden = false;
-  presets.addEventListener('click', (event) => {
-    const button = (event.target as Element | null)?.closest<HTMLButtonElement>('button[data-amount]');
-    if (button === null || button === undefined) return;
-    field.value = button.dataset.amount ?? '';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    field.focus();
-  });
-}
+  const decimal = field?.dataset.maskDecimal;
+  if (field !== null && (decimal === ',' || decimal === '.')) maskAmount(field, decimal);
 
-const consent = form?.querySelector<HTMLInputElement>('#consent') ?? null;
-const consentError = form?.querySelector<HTMLElement>('#consent-error') ?? null;
-
-if (form !== null && consent !== null && consentError !== null) {
-  const showError = (visible: boolean): void => {
-    consentError.hidden = !visible;
-    // Described by the error only while it shows: a hidden element named by aria-describedby is still read out.
-    if (visible) consent.setAttribute('aria-describedby', consentError.id);
-    else consent.removeAttribute('aria-describedby');
-  };
-  consent.addEventListener('invalid', (event) => {
-    event.preventDefault();
-    showError(true);
-    if (form.querySelector(':invalid') === consent) consent.focus();
-  });
-  consent.addEventListener('change', () => {
-    if (consent.checked) showError(false);
-  });
-}
-
-const summary = form?.querySelector<HTMLElement>('[data-summary]') ?? null;
-const email = form?.querySelector<HTMLInputElement>('#email') ?? null;
-
-if (form !== null && summary !== null && field !== null && email !== null && consent !== null) {
-  const update = (): void => {
-    const method = form.querySelector<HTMLInputElement>('input[name="method"]:checked');
-    const next = summaryText({
-      template: summary.dataset.template ?? '',
-      amount: field.value,
-      methodPhrase: method?.dataset.summaryMethod,
-      emailTyped: email.value.trim() !== '',
-      consentTicked: consent.checked,
+  if (field !== null && presets !== null) {
+    presets.hidden = false;
+    presets.addEventListener('click', (event) => {
+      const button = (event.target as Element | null)?.closest<HTMLButtonElement>('button[data-amount]');
+      if (button === null || button === undefined) return;
+      field.value = button.dataset.amount ?? '';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      field.focus();
     });
-    // Written only when it changes: rewriting the same text in an aria-live region can repeat the announcement (Ensaio S3).
-    if (summary.textContent !== next) summary.textContent = next;
-  };
-  form.addEventListener('input', update);
-  form.addEventListener('change', update);
+  }
+
+  const consent = form.querySelector<HTMLInputElement>('input[name="consent"]');
+  const consentError = form.querySelector<HTMLElement>('[id^="consent-error"]');
+
+  if (consent !== null && consentError !== null) {
+    const showError = (visible: boolean): void => {
+      consentError.hidden = !visible;
+      // Described by the error only while it shows: a hidden element named by aria-describedby is still read out.
+      if (visible) consent.setAttribute('aria-describedby', consentError.id);
+      else consent.removeAttribute('aria-describedby');
+    };
+    consent.addEventListener('invalid', (event) => {
+      event.preventDefault();
+      showError(true);
+      if (form.querySelector(':invalid') === consent) consent.focus();
+    });
+    consent.addEventListener('change', () => {
+      if (consent.checked) showError(false);
+    });
+  }
+
+  const summary = form.querySelector<HTMLElement>('[data-summary]');
+  const email = form.querySelector<HTMLInputElement>('input[name="email"]');
+  const cycles = form.querySelector<HTMLInputElement>('input[name="cycles"]');
+
+  if (summary !== null && field !== null && email !== null && consent !== null) {
+    const update = (): void => {
+      const method = form.querySelector<HTMLInputElement>('input[name="method"]:checked');
+      const next = summaryText({
+        template: summary.dataset.template ?? '',
+        amount: field.value,
+        methodPhrase: method?.dataset.summaryMethod,
+        emailTyped: email.value.trim() !== '',
+        consentTicked: consent.checked,
+        ...(cycles === null ? {} : { cycles: cycles.value }),
+      });
+      // Written only when it changes: rewriting the same text in an aria-live region can repeat the announcement (Ensaio S3).
+      if (summary.textContent !== next) summary.textContent = next;
+    };
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+  }
 }
+
+for (const form of document.querySelectorAll<HTMLFormElement>('[data-donations="open"] form')) enhance(form);

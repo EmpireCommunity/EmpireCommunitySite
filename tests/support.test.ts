@@ -20,7 +20,19 @@ describe('support schema (D-28)', () => {
     assert.equal(SupportSchema.safeParse({ ...support, donations: { status: 'open' } }).success, true, 'open is a valid state (P2-09)');
     assert.equal(SupportSchema.safeParse({ ...support, donations: { status: 'open', openPhases: [] } }).success, true, 'no phase 3 path open');
     assert.equal(SupportSchema.safeParse({ ...support, donations: { status: 'open', openPhases: ['a'] } }).success, true, 'path A (P3-SITE-A)');
-    assert.equal(SupportSchema.safeParse({ ...support, donations: { status: 'open', openPhases: ['a', 'c'] } }).success, true, 'paths A and C (P3-C-8)');
+    const portalUrl = 'https://billing.stripe.com/p/login/aB3';
+    const parses = (donations: Record<string, unknown>) => SupportSchema.safeParse({ ...support, donations: { status: 'open', ...donations } }).success;
+    assert.equal(parses({ openPhases: ['a', 'b'], portalUrl }), true, 'monthly (MS-2)');
+    assert.equal(parses({ openPhases: ['a'], portalUrl }), true, 'the portal link is kept without b');
+    assert.equal(parses({ openPhases: ['a', 'b'] }), false, 'b needs the portal link');
+    assert.equal(parses({ openPhases: ['b'], portalUrl }), false, 'b needs a');
+    assert.equal(parses({ openPhases: ['a', 'c'] }), false, 'c waits for b (D-150)');
+    assert.equal(parses({ openPhases: ['a', 'b', 'c'], portalUrl }), false, 'c waits for its own release');
+    for (const bad of [
+      'https://billing.stripe.com/p/login/test_aB3', 'https://billing.stripe.com/p/login/aB3?x=1', 'https://billing.stripe.com/p/login/aB3#x',
+      'https://billing.stripe.com/p/login/', `https://billing.stripe.com/p/login/${'a'.repeat(101)}`, 'https://billing.stripe.com.example/p/login/aB3',
+      'http://billing.stripe.com/p/login/aB3',
+    ]) assert.equal(parses({ openPhases: ['a'], portalUrl: bad }), false, bad);
     assert.equal(SupportSchema.safeParse({ ...support, donations: { status: 'open', openPhases: ['c'] } }).success, false, 'C needs A');
   });
 

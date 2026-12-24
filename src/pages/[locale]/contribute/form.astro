@@ -26,7 +26,9 @@ const donationsOpen = support.donations.status === 'open';
 // Phase 3 path A (`donations.openPhases` holds `a`) replaces the phase 2 form; until the opening release the phase 2 form stays
 // (donations contract phase 3, section 0 "Transition": the service refuses the new keys while `a` is closed).
 const pathA = support.donations.openPhases.includes('a');
-// Phase (c) adds the international card to the path A form; the schema refuses `c` without `a`.
+// Phase (b) adds the two monthly forms; the schema refuses `b` without `a` and without the portal link.
+const pathB = support.donations.openPhases.includes('b');
+// Phase (c) adds the international card to the path A form; refused until its own release (schema and build).
 const pathC = support.donations.openPhases.includes('c');
 ---
 
@@ -36,7 +38,7 @@ const pathC = support.donations.openPhases.includes('c');
     <Index closed>
       {
         donationsOpen ? (
-          <DonationsOpen locale={locale} pathA={pathA} pathC={pathC} />
+          <DonationsOpen locale={locale} pathA={pathA} pathB={pathB} pathC={pathC} />
         ) : (
           <IndexSection title={t(locale, 'contributeForm.section')}>
             <p data-donations="not-open" class="max-w-[72ch] text-body text-papel">{t(locale, 'support.donations.notOpen')}</p>

@@ -292,9 +292,74 @@ test('critical: schema 4 refuses the whole snapshot on any broken check or shape
     ['schema 4 keys under schema 2', schema4((s) => { s.schema = 2; })],
     ['schema 2 keys under schema 4', withEdit((s) => { s.schema = 4; })],
     ['schema 3, never published', schema4((s) => { s.schema = 3; })],
-    ['schema 5, not built yet', schema4((s) => { s.schema = 5; })],
+    ['schema 5 without boxes', schema4((s) => { s.schema = 5; })],
     ['an extra key in balance', schema4((s) => { s.balance.checkedBy = 'owner'; })],
     ['schema 4 as a string', schema4((s) => { s.schema = '4'; })],
+  ];
+  for (const [label, input] of bad) assert.equal(parseSnapshot(input), undefined, label);
+});
+
+// Schema 5 (donations contract phase 3, MO-8; site-data 10.2): schema 4 plus the two boxes of the monthly contributions.
+const schema5 = (edit: (snapshot: Record<string, any>) => void = () => {}): unknown => schema4((s) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  s.schema = 5;
+  s.sources.received = 'gateways';
+  s.boxes = {
+    costHelp: { month: '2026-12', targetCents: 1000, creditedCents: 450, missingCents: 550, previous: { month: '2026-11', creditedCents: 3000, excessCents: 2000 } },
+    projectFund: { givenCents: 10000, pendingCents: 7500, fromCostHelpCents: 2000 },
+  };
+  edit(s);
+});
+
+test('critical: schema 5 is accepted with a previous month and without one, across the turn of the year, beside 2 and 4', () => {
+  const parsed = parseSnapshot(schema5());
+  assert.ok(parsed?.schema === 5);
+  assert.deepEqual(parsed.boxes.costHelp.previous, { month: '2026-11', creditedCents: 3000, excessCents: 2000 });
+  assert.deepEqual(parsed.boxes.projectFund, { givenCents: 10000, pendingCents: 7500, fromCostHelpCents: 2000 });
+  const january = parseSnapshot(schema5((s) => {
+    s.generatedAt = '2027-01-05T06:00:00Z';
+    s.received.feesThrough = '2027-01-04';
+    Object.assign(s.boxes.costHelp, { month: '2027-01', previous: { month: '2026-12', creditedCents: 3000, excessCents: 2000 } });
+  }));
+  assert.ok(january?.schema === 5 && january.boxes.costHelp.month === '2027-01');
+  const accepted: [string, unknown][] = [
+    ['no previous month', schema5((s) => { s.boxes.costHelp.previous = null; s.boxes.projectFund.fromCostHelpCents = 0; })],
+    ['more promised than was ever received', schema5((s) => { s.boxes.projectFund.pendingCents = 9_999_900; })],
+    ['a previous month under another target', schema5((s) => { s.boxes.costHelp.previous.excessCents = 500; })],
+    ['the target passed', schema5((s) => { Object.assign(s.boxes.costHelp, { creditedCents: 1200, missingCents: 0 }); })],
+    ['schema 4', schema4()],
+    ['schema 2', fixture],
+  ];
+  for (const [label, input] of accepted) assert.ok(parseSnapshot(input), label);
+});
+
+test('critical: schema 5 refuses the whole snapshot on any one broken check or shape (site-data 10.2)', () => {
+  const cost = (patch: Record<string, unknown>) => schema5((s) => { Object.assign(s.boxes.costHelp, patch); });
+  const fund = (patch: Record<string, unknown>) => schema5((s) => { Object.assign(s.boxes.projectFund, patch); });
+  const previous = (patch: Record<string, unknown>) => schema5((s) => { Object.assign(s.boxes.costHelp.previous, patch); });
+  const bad: [string, unknown][] = [
+    ['no boxes', schema5((s) => { delete s.boxes; })],
+    ['boxes under schema 4', schema5((s) => { s.schema = 4; })],
+    ['another source label', schema5((s) => { s.sources.received = 'gateway'; })],
+    ['an extra key in boxes', schema5((s) => { s.boxes.other = 0; })],
+    ['no promised figure', schema5((s) => { delete s.boxes.projectFund.pendingCents; })],
+    ['a negative promised figure', fund({ pendingCents: -1 })],
+    ['a promised figure as a string', fund({ pendingCents: '7500' })],
+    ['a projected figure on Cost Help', cost({ pendingCents: 0 })],
+    ['a projected figure beside the boxes', schema5((s) => { s.boxes.pendingCents = 0; })],
+    ['a kind on a contribution row', schema5((s) => { s.donations[0].kind = 'monthly'; })],
+    ['a month that is not that of feesThrough', cost({ month: '2026-11' })],
+    ['no target', cost({ targetCents: 0, missingCents: 0 })],
+    ['a fraction of a cent', cost({ creditedCents: 450.5, missingCents: 549.5 })],
+    ['a negative figure', cost({ creditedCents: -1, missingCents: 1001 })],
+    ['a missing figure that does not follow', cost({ missingCents: 551 })],
+    ['a previous month that is not the one just before', previous({ month: '2026-10' })],
+    ['an excess above what that month credited', schema5((s) => { s.boxes.costHelp.previous.excessCents = 3001; s.boxes.projectFund.fromCostHelpCents = 3001; })],
+    ['an extra key in previous', previous({ note: '' })],
+    ['less passed to the fund than the last excess', fund({ fromCostHelpCents: 1999 })],
+    ['boxes above what was received', fund({ givenCents: 27500 - 450 - 3000 + 1 })],
+    ['a fee figure schema 4 would refuse', schema5((s) => { withFees(s, 3000); })],
+    ['schema 3', schema5((s) => { s.schema = 3; })],
+    ['schema 6', schema5((s) => { s.schema = 6; })],
   ];
   for (const [label, input] of bad) assert.equal(parseSnapshot(input), undefined, label);
 });
@@ -308,4 +373,24 @@ test('money, day and time formatting follow the page language and never read the
   assert.equal(formatDay('2026-12-03', 'en-US'), '12/03/2026');
   const sampa = formatGeneratedAt('2026-12-04T06:30:00.000Z', 'pt-BR');
   assert.ok(sampa.includes('04/12/2026') && sampa.includes('03:30'), sampa);
+});
+
+test('critical: schema 5 refuses a box figure that is not whole cents of at least zero, one field at a time', () => {
+  const bad: [string, unknown][] = [
+    ['previous credited with a fraction of a cent', schema5((s) => { s.boxes.costHelp.previous.creditedCents = 3000.5; })],
+    ['previous excess below zero', schema5((s) => { s.boxes.costHelp.previous.excessCents = -1; })],
+    ['given below zero', schema5((s) => { s.boxes.projectFund.givenCents = -1; })],
+    ['passed from Cost Help with a fraction of a cent', schema5((s) => { s.boxes.projectFund.fromCostHelpCents = 2000.5; })],
+  ];
+  for (const [label, input] of bad) assert.equal(parseSnapshot(input), undefined, label);
+});
+
+test('critical: schema 5 accepts the equal cases: the contract example of an empty month, and boxes holding all that was received', () => {
+  const empty = schema5((s) => {
+    Object.assign(s.boxes.costHelp, { creditedCents: 0, missingCents: 1000, previous: { month: '2026-11', creditedCents: 0, excessCents: 0 } });
+    Object.assign(s.boxes.projectFund, { givenCents: 0, pendingCents: 0, fromCostHelpCents: 0 });
+  });
+  assert.ok(parseSnapshot(empty), 'previous month with nothing');
+  const whole = schema5((s) => { s.boxes.projectFund.givenCents = s.received.totalCents - 450 - 3000; });
+  assert.ok(parseSnapshot(whole), 'the boxes sum to the total');
 });

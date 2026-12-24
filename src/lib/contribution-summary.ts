@@ -12,13 +12,21 @@ export interface SummaryInput {
   methodPhrase: string | undefined;
   emailTyped: boolean;
   consentTicked: boolean;
+  /** The number of charges of a Project Fund contribution, as typed; only a template with `{cycles}` reads it. */
+  cycles?: string | undefined;
 }
 
+/** 2 to 12, the values of the `cycles` field (`CYCLES` of donation-amount.ts). */
+const CYCLES_TYPED = /^(?:[2-9]|1[0-2])$/;
+
 /** The sentence, or `''` while any required field is still empty (Design P3 1.4: shown only when every one has a value). */
-export function summaryText({ template, amount, methodPhrase, emailTyped, consentTicked }: SummaryInput): string {
+export function summaryText({ template, amount, methodPhrase, emailTyped, consentTicked, cycles = '' }: SummaryInput): string {
   const typed = amount.trim();
   if (typed === '' || methodPhrase === undefined || methodPhrase === '' || !emailTyped || !consentTicked) return '';
   if (!template.includes('{amount}') || !template.includes('{method}')) return '';
+  // The monthly Project Fund line also names the charges: not before the field holds a whole number it accepts.
+  if (template.includes('{cycles}') && !CYCLES_TYPED.test(cycles)) return '';
   // One pass, so text the donor typed is never read as a placeholder.
-  return template.replace(/\{(amount|method)\}/g, (_placeholder, name: string) => (name === 'amount' ? typed : methodPhrase));
+  const words: Record<string, string> = { amount: typed, method: methodPhrase, cycles };
+  return template.replace(/\{(amount|method|cycles)\}/g, (placeholder, name: string) => words[name] ?? placeholder);
 }

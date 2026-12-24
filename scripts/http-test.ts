@@ -7,7 +7,7 @@ import { INTEGRITY_PENDING } from './lib/integrity-pending.ts';
 // Usage: BASE_URL=http://127.0.0.1:18080 node scripts/http-test.ts      (add PUBLIC=1 for the proxy-layer headers)
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
-import { DEFAULT_CSP, STRICT_CSP, SUPPORT_CSP, SUPPORT_CSP_PHASE_C, PERMISSIONS_POLICY, hstsProblem, htmlCharsetProblem } from './lib/security-headers.ts';
+import { DEFAULT_CSP, STRICT_CSP, PERMISSIONS_POLICY, formPageCsp, hstsProblem, htmlCharsetProblem } from './lib/security-headers.ts';
 import { PENDING } from './lib/pending.ts';
 import { isIntendedEdgeBlock } from './lib/edge-block.ts';
 import { membersAnswerSide, workerMembersProblems } from './lib/members-headers.ts';
@@ -20,9 +20,9 @@ if (base === '') {
 }
 
 const NO_CACHE = 'no-cache';
-// The support policy the checked-out site data asks for: the two phase (c) hosts only while `donations.openPhases` holds `c`.
+// The policy of the form page that the checked-out site data asks for: each phase's host only while `donations.openPhases` holds it.
 const supportData = parse(readFileSync('src/data/support.yaml', 'utf8')) as { donations?: { openPhases?: string[] } };
-const supportPolicy = supportData.donations?.openPhases?.includes('c') === true ? SUPPORT_CSP_PHASE_C : SUPPORT_CSP;
+const supportPolicy = formPageCsp(supportData.donations?.openPhases);
 // Values of the routing contract section 6 (snippets/security-headers.conf).
 const COOP = 'same-origin';
 

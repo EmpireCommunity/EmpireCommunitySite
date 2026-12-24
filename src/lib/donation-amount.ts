@@ -19,6 +19,19 @@ export type PathAMethod = (typeof PATH_A_METHODS)[number];
 export const PATH_A_FIXED = { kind: 'one_off', currency: 'BRL' } as const;
 /** Phase 3 (c) adds the international card (Stripe, priced in BRL) to the same form; the fixed keys do not change. */
 export const PATH_C_METHODS = [...PATH_A_METHODS, 'card_intl'] as const;
+/**
+ * Phase 3 (b), monthly contributions (donations contract phase 3, "(b) First opening"; site-data 10.2): two more forms beside
+ * the one-off, one per box, each with its own submit button. Only the Project Fund form posts `cycles`.
+ */
+export const MONTHLY_KIND = 'monthly';
+export const MONTHLY_METHODS = ['pix', 'credit'] as const;
+export const MONTHLY_FORMS = [
+  { id: 'monthly-project-form', box: 'project_fund' },
+  { id: 'monthly-cost-form', box: 'cost_help' },
+] as const;
+export type Box = (typeof MONTHLY_FORMS)[number]['box'];
+/** The charges of a Project Fund contribution. */
+export const CYCLES = { min: 2, max: 12 } as const;
 /** The consent value the server requires (C11): exactly `1`. */
 export const CONSENT_VALUE = '1';
 /** The e-mail field's length cap, the contract's 254 bytes (C10); the server is the only validator. */

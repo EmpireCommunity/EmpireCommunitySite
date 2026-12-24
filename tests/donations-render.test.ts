@@ -232,3 +232,21 @@ test('the withdrawn counts are formatted for the page language', () => {
   assert.equal(fieldValues(view, 'en-US').voidedOut, '1,200');
   assert.equal(fieldValues(view, 'en-US').voidedAdjustments, '0');
 });
+
+test('critical: each box field of schema 5 shows its own figure and its own period (site-data 10.2)', () => {
+  const five = fieldValues({
+    ...snapshot, schema: 5,
+    received: { ...snapshot.received, feesCents: 5000, feesThrough: '2027-02-03', netCents: 22500 },
+    balance: { calculatedCents: 18500, reconciledOn: '2027-02-01', reconciledBy: 'report' },
+    boxes: {
+      costHelp: { month: '2027-02', targetCents: 50000, creditedCents: 450, missingCents: 49550, previous: { month: '2027-01', creditedCents: 53000, excessCents: 3000 } },
+      projectFund: { givenCents: 1100, pendingCents: 7500, fromCostHelpCents: 3200 },
+    },
+  }, 'pt-BR');
+  const expected: Record<string, string> = {
+    boxFrom: '01/02/2027', boxTo: '28/02/2027', costCredited: 'R$ 4,50', costTarget: 'R$ 500,00', costMissing: 'R$ 495,50',
+    previousFrom: '01/01/2027', previousTo: '31/01/2027', previousCredited: 'R$ 530,00', previousExcess: 'R$ 30,00',
+    projectGiven: 'R$ 11,00', projectFromCost: 'R$ 32,00', projectPending: 'R$ 75,00', sumNet: 'R$ 225,00', feesThrough: '03/02/2027',
+  };
+  for (const [name, value] of Object.entries(expected)) assert.equal(five[name]?.replace(/\s/g, ' '), value, name);
+});
