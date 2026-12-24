@@ -407,14 +407,16 @@ export function charsetFirst(html: string, file: string): Finding[] {
 }
 
 const HIDING_TAGS = new Set(['noscript', 'dialog', 'template']);
-const HIDING_CLASSES = new Set(['hidden', 'invisible', 'sr-only']);
+const HIDING_CLASSES = new Set(['hidden', 'invisible', 'sr-only', 'opacity-0']);
+/** The utility a class applies, without its variants (`max-sm:`) or `!` mark: hidden for some readers is not shown. */
+const utilityOf = (name: string): string => name.slice(name.lastIndexOf(':') + 1).replace(/^!|!$/g, '');
 
 /** Whether a reader of the form sees an element without any script: nothing on its way up to the document hides it. */
 function shownInForm(element: Element, form: Element): boolean {
   let inForm = false;
   for (let node: Element['parentNode'] = element; node !== null && isElement(node); node = node.parentNode) {
     const attrs = attrsOf(node);
-    if (HIDING_TAGS.has(node.tagName) || attrs.has('hidden') || (attrs.get('class') ?? '').split(/\s+/).some((name) => HIDING_CLASSES.has(name))) return false;
+    if (HIDING_TAGS.has(node.tagName) || attrs.has('hidden') || (attrs.get('class') ?? '').split(/\s+/).some((name) => HIDING_CLASSES.has(utilityOf(name)))) return false;
     if (node === form) inForm = true;
     // A closed `details` inside the form would fold the sentence away; the one around the whole form is the donor's choice.
     else if (!inForm && node.tagName === 'details') return false;
