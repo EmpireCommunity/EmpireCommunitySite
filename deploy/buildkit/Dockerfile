@@ -4,5 +4,5 @@
 # scripts/check-workflows.ts fails CI when they differ, when an SBOM job has no setup-buildx step, or when an SBOM is attached another way
 # (an `attests` input with type=sbom, a `docker buildx build` run step with another --sbom). Bump both together, 2 weeks after the upstream release (the Dependabot cooldown is 14 days).
 # A Dependabot bump PR stays red in Workflow lint until release.yml is edited in the same PR: by design, so the pin never moves alone.
-FROM moby/buildkit:v0.34.1@sha256:99368f3e46177c6405b9740e4461d91cee004128daeecca78d4ceac50ec1da5c
-FROM docker/buildkit-syft-scanner:1.12.1@sha256:873a7458c3c8ac8e32c7b796c10e1600b07b963d2aa000a72a2d97aaaa2d6315
+FROM moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+FROM docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430

@@ -9,6 +9,7 @@ release happens and which version it gets. The release PR (`chore/release-X.Y.Z`
 
 ## [Unreleased]
 
+- Release builder and SBOM generator (S20-OPS, replaces Dependabot PR 112; Guindaste; High: supply chain): `moby/buildkit` 0.34.1 to 0.35.2 (which fixes the 9 advisories published on 2026-12-10, two of them High, among them GHSA-43mw-2ggh-m759) and `docker/buildkit-syft-scanner` 1.12.1 to 1.13.0 (Syft 1.57.2), both pinned by digest in `release.yml` and `deploy/buildkit/Dockerfile`. Nothing shipped changes until the next release.
 - Scheduled scan of the released images (B-SCAN-SCHED; Guindaste; High: supply chain): `scan-release.yml` scans the site and relay images of the latest release by digest every day, with the scanner and rules of the release. The BuildKit tracker moves to `deploy/buildkit/Dockerfile`, because GitHub refused Dependabot's pull request for a file under `.github/`.
 - Contribution form, not visible while monthly contributions are closed: the title of an open choice is underlined only with the pointer on its heading, not anywhere over the form.
 - Development dependencies (Dependabot, PR 99; supply chain): among them Astro 7.4.14 (three security fixes), ESLint 10.16.0 and typescript-eslint 8.75.0. `pnpm-workspace.yaml` now moves `css-select` to 7.0.0 and `css-what` to 8.1.0 under svgo, which clears the `css-what` and `domutils` advisories; `postcss-selector-parser` is 7.2.1. The build does not run svgo. The pages do not change; the transparency script is minified differently (one number written as `1e12`), which changes file names.
