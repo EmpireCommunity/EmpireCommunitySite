@@ -489,3 +489,21 @@ test('stale dates warn, never fail (site-data section 12)', () => {
   // Exactly at the limit is not stale: 180 and 90 days.
   assert.deepEqual(staleDates({ whatsappAsOf: '2026-05-15', supportVerifiedOn: '2026-08-13', reviewOns: [] }, today), []);
 });
+
+test('critical: check-dist refuses the CI fixture value in the folder that ships, and only there', () => {
+  const root = mkdtempSync(join(tmpdir(), 'check-dist-'));
+  const refused = (folder: string) => {
+    const page = join(root, folder, 'en-us/support/index.html');
+    mkdirSync(dirname(page), { recursive: true });
+    writeFileSync(page, '<a href="https://billing.stripe.com/p/login/ciFixtureOnly">x</a>');
+    const out = spawnSync(process.execPath, ['scripts/check-dist.ts', join(root, folder)], { encoding: 'utf8' }).stdout;
+    assert.match(out, /^check-dist: /m, 'the run reached its summary');
+    return out.split('\n').some((line) => line.startsWith('::error file=en-us/support/index.html::') && line.includes('ciFixtureOnly is in the folder that ships'));
+  };
+  try {
+    assert.equal(refused('dist'), true);
+    assert.equal(refused('dist-open-forms'), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
